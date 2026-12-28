@@ -304,7 +304,7 @@ const stems=[
 const topics={shop:'聽店名',sort:'物品命名與歸類',feeling:'情緒形容詞'};
 const wordCompanions={湯匙:['碗','杯子','盤子'],牙刷:['漱口杯','衛生紙','梳子']};
 const countCards=n=>n*2+1;
-const ruleText=n=>`評估 ${n} 項 × 2 ＋ 1 ＝ ${countCards(n)} 張圖卡`;
+const ruleText=n=>`每題 ${n} 個答案 × 2 ＋ 1 ＝ ${countCards(n)} 張圖卡`;
 function cardsFor(targets,candidates,fixed=[],phonetic=false){
 const chosen=[],seen=new Set(),arts=new Set(),total=countCards(targets.length);
 function add(t,must=false){
@@ -335,7 +335,8 @@ const avoid=target.some(t=>t.name==='內')?'裡':target.some(t=>t.name==='裡')?
 const pool=soundPool.filter(t=>t.name.length===target[0].name.length&&t.name!==avoid&&readings[t.name]);
 const bare=n=>readings[n].replace(/[ˊˇˋ˙]/g,'');
 const close=pool.filter(c=>target.some(t=>bare(t.name)[0]===bare(c.name)[0]||bare(t.name).slice(1)===bare(c.name).slice(1)));
-return cardsFor(target,pool,close,true)
+// Every prompt asks for one answer, even when the group has two or three sounds.
+return cardsFor([target[0]], [...shuffle(close),...pool],target.slice(1),true)
 }
 function batch(pool,n,times,make,preferred){
 let remaining=[],out=[];
@@ -359,8 +360,8 @@ return order.slice(0,c.count).map(idx=>({m,idx,week,oral:c.level==='open',n:1}))
 }
 const pool=topic==='feeling'?moods:shops;
 return batch(pool,n,sets,(selected,g)=>{
-const cards=cardsFor(selected,pool);
-return selected.map(t=>({m,topic,n,week,idx:pool.indexOf(t),item:topic==='sort'?(g===0&&pool[c.focus]===t&&c.focusItem>=0?c.focusItem:Math.floor(Math.random()*3)):null,deck:cards}))
+
+return selected.map(t=>({m,topic,n:1,week,idx:pool.indexOf(t),item:topic==='sort'?(g===0&&pool[c.focus]===t&&c.focusItem>=0?c.focusItem:Math.floor(Math.random()*3)):null,deck:cardsFor([t],pool)}))
 },pool[+c.focus])
 }
 function prepareWeekly(q){
@@ -371,7 +372,7 @@ q.opts=cardsFor([t],t.wrong.map(i=>stems[i]));q.n=1;
 return
 }
 const pool=q.topic==='feeling'?moods:shops,t=pool[q.idx];
-q.n=q.n||1;q.opts=q.deck||cardsFor([t],pool);q.answer=[t.name];q.art=t.art;
+q.n=1;q.opts=q.deck?.length===3?q.deck:cardsFor([t],pool);q.answer=[t.name];q.art=t.art;
 if(q.topic==='sort'){
 const object=t.items[q.item];q.object=object;
 q.cues=['這是什麼？','在哪一家店看得到？'];
@@ -416,7 +417,7 @@ const maxDelaySeconds=10;
 const validDelay=n=>Number.isInteger(n)&&n>=0&&n<=maxDelaySeconds;
 if(!validDelay(db.settings.delaySeconds))db.settings.delaySeconds=defaults.delaySeconds;
 if(typeof db.settings.autoPlay!=='boolean')db.settings.autoPlay=defaults.autoPlay;
-function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{volatile=true;toast('瀏覽器無法儲存，請先匯出本次紀錄。')}}
+function save(){try{localStorage.setItem(key,JSON.stringify(db));return true}catch{volatile=true;toast('瀏覽器無法儲存，請先匯出本次紀錄。');return false}}
 function toast(t){
 clearTimeout(notifyTimer);
 let out=$('#toast');out.classList.remove('on');
@@ -442,7 +443,7 @@ return [...map.values()]
 }
 const reviews=()=>progress().filter(w=>w.retry&&playableQuestion(w.r)&&(!w.r.m?findWord(w.r.name):true));
 function nav(home=false){
-return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode">本機版</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight"><span class="glass nuts">${acorn}${db.log.length}</span>${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
+return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight"><span class="glass nuts">${acorn}<span class="nutTotal">${db.log.length}</span></span>${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
 }
 function showPage(name,html){
 screen=name;document.body.className=name;
@@ -454,6 +455,7 @@ function close(){
 const restart=resumeAfterSettings&&modal.open&&modal.querySelector('#delaySeconds');
 const refresh=modal.open&&(family.inStudio()||modal.querySelector('#rate'));
 if(!family.confirmLeave())return;
+sync.forgetScreen();
 stop();if(modal.open)modal.close();
 if(refresh&&screen==='inner'&&qnow()){
 if(restart)enterQuestion();else play()
@@ -474,8 +476,8 @@ showPage('home',`${nav(true)}<main class="lobby">
 <div class="quick">${r?btn('resume',I('play')+'繼續練習','gold')+btn('discard','結束這回合','textBtn'):btn('quick',I('play')+'今日挑戰 <small>5 題</small>','gold')}</div></section>
 <section class="tiles" aria-label="選擇遊戲">${modes.slice(0,4).map((m,i)=>btn('setup',`${sprite(i)}<strong>${m}</strong><span class="desc">${subtitles[i]}</span>`,'tile '+themes[i],i)).join('')}</section>
 ${weeklyStrip()}
-<nav class="extras">${btn('studio',I('mic')+'爸媽錄音','glass studioBtn')}${btn('review',I('bag')+'複習背包 <b>'+review+'</b>','glass')}${btn('custom',I('cards')+'自訂題庫','glass')}<a class="glass backLobby" href="../">${I('home')}遊戲大廳</a></nav>
-<div class="localNotice">錄音和紀錄只留在這個瀏覽器</div>
+<nav class="extras">${btn('studio',I('mic')+'爸媽錄音','glass studioBtn')}${btn('review',I('bag')+'複習背包 <b class="reviewTotal">'+review+'</b>','glass')}${btn('custom',I('cards')+'自訂題庫','glass')}${sync.badge()}</nav>
+<div class="localNotice"><span class="saveWhere">${sync.note()}</span><a href="../">${I('home')} 遊戲大廳</a></div>
 </main>`)
 }
 const chooser=(k,values,sel)=>`<div class="opts">${values.map(x=>{let [v,t]=Array.isArray(x)?x:[x,x];let active=String(sel)===String(v);return btn('pick',esc(t),active?'active':'',k+'|'+v,'aria-pressed="'+active+'"')}).join('')}</div>`;
@@ -505,7 +507,7 @@ const options=bank().filter(t=>cat==='全部'||t.cat===cat);
 cfg.n=Math.min(cfg.n,options.length);
 h+=selectField('focusWord','指定一個練習詞（選填）',[['','隨機選詞'],...options.map(t=>[t.name,t.name])],cfg.focusWord);
 h+=field('回答方式',chooser('level',[['0','看圖選答案'],['2','口說'],['auto','自動調整']],level));
-if(level==='auto')h+='<p class="hint">從 1 項開始，每組都能獨立答對就加 1 項，需要幫忙就減 1 項。</p>';
+if(level==='auto')h+='<p class="hint">從每組 1 題開始，全對就多練 1 題，需要幫忙就減 1 題。</p>';
 }else{
 h+=field('本週主題',chooser('topic',Object.entries(topics),topic));
 const pool=topic==='feeling'?moods:shops;
@@ -518,17 +520,17 @@ h+=selectField('focusItem','想練習哪一樣物品？',[[-1,'隨機選物品']
 }
 }
 const max=m===0&&cat==='我的題目'?Math.min(4,db.user.length):4;
-if(level!=='auto')h+=field('每組評估幾項？',chooser('n',Array.from({length:max},(_,i)=>[i+1,(i+1)+' 項']),cfg.n));
+if(level!=='auto')h+=field('每組練習幾題？',chooser('n',Array.from({length:max},(_,i)=>[i+1,(i+1)+' 題']),cfg.n));
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
-rule=level==='2'?`口說練習共 ${cfg.n*sets} 題，需提示時才顯示 ${countCards(cfg.n)} 張圖卡。`:level==='auto'?'第一組從 1 項、3 張圖卡開始。':ruleText(cfg.n)+`<small>同一組圖卡輪流出題，共 ${cfg.n*sets} 題。</small>`
+rule=level==='2'?`口說練習共 ${cfg.n*sets} 題，需要提示時才顯示 3 張圖卡。`:level==='auto'?'每題 1 個答案，從 3 張圖卡中選 1 張。':ruleText(1)+`<small>每題選 1 張，共 ${cfg.n*sets} 題。</small>`
 }
 if(m===1){
 const ids=[16,17,18,19,14,...pairIds.filter(i=>i>=20),...pairIds.filter(i=>i<16&&i!==14)].filter(i=>pairIds.includes(i));
 h+=selectField('pair','相似音組合',[[-1,'全部混合'],...ids.map(i=>[i,pairTitle(i)])],pair);
 if(pair>=0)h+=soundGroupUI(pair);
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
-rule=pair<0?'每組 2 項配 5 張，3 項配 7 張。':ruleText(sidesOf(pair).length);
-rule+='<small>每個詞都會考一次，注音與聲調相同的詞不會同時出現。</small>'
+rule=ruleText(1);
+rule+='<small>每組的詞輪流當答案。兩個詞加一張陪選，三個詞直接三選一。完整注音和聲調相同的詞不會同時出現。</small>'
 }
 if(m===2){
 h+=field('一次記幾個詞？',chooser('level',[['auto','自動調整'],[1,'1 個'],[2,'2 個'],[3,'3 個'],[4,'4 個']],level));
@@ -574,8 +576,8 @@ const pool=guessPool(config);
 if(!pool.length)return [];
 n=Math.min(n,pool.length);
 return batch(pool,n,sets,(selected,g)=>{
-const deck=guessCards(selected);
-return selected.map(t=>({m:0,word:t.name,n,deck,group:g,variant:0}))
+
+return selected.map(t=>({m:0,word:t.name,n:1,span:n,deck:guessCards([t]),group:g,variant:0}))
 },pool.find(w=>w.name===first)||pool[0])
 }
 function newRun(config,rs){
@@ -598,26 +600,26 @@ const ids=pair<0?shuffle(pairIds).slice(0,sets):Array(sets).fill(+pair);
 for(const id of ids){
 if(!pairIds.includes(id))continue;
 const deck=soundCards(id),sides=shuffle(sidesOf(id));
-qs.push(...sides.map(side=>({m,pair:id,side,deck,n:sides.length})))
+qs.push(...sides.map(side=>({m,pair:id,side,deck,n:1})))
 }
 }else if(m===2)qs=Array.from({length:count},()=>({m}));
 else if(m===3)qs=tales.map((_,i)=>({m,scene:i}));
 else qs=weeklyRound(config);
 qs=qs.filter(q=>playableQuestion(q)&&(q.m!==0||findWord(q.word)));
 if(!qs.length)return toast('請先加入題目');
-db.run={config,qs,i:0,id:Date.now(),level:level==='auto'?m===2?1:0:level==='open'?2:level==='cards'?0:Number(level),wins:0,title:config.recorded?family.studioTitle(config.reader):rs?'複習背包':config.quick?'今日挑戰':modes[m],retry:!!rs,groupsDone:0,edition:2};
+db.run={config,qs,i:0,id:Date.now(),level:level==='auto'?m===2?1:0:level==='open'?2:level==='cards'?0:Number(level),wins:0,title:config.recorded?family.studioTitle(config.reader):rs?'複習背包':config.quick?'今日挑戰':modes[m],retry:!!rs,groupsDone:0,edition:3};
 close();prepare();
 }
 function prepare(){
 const r=db.run,q=r.qs[r.i],m=q.m;
 q.lv=q.level??r.level;q.tries=0;q.slow=false;q.plays=0;q.hints=0;q.selected=[];
 if(m===0){
-const w=questionWord(q);q.answer=[w.name];q.art=w.art;q.n=q.n||1;
+const w=questionWord(q);q.answer=[w.name];q.art=w.art;q.n=1;
 q.cues=w.clues.slice(0,4);
-q.opts=q.deck||guessCards([w]);
+q.opts=q.deck?.length===3?q.deck:guessCards([w]);
 }else if(m===1){
 const p=pairs[q.pair];q.answer=[p[q.side]];q.art=p[q.side+1];q.cues=q.answer;
-q.n=sidesOf(q.pair).length;q.opts=q.deck||soundCards(q.pair);
+q.n=1;q.opts=q.deck?.length===3?q.deck:soundCards(q.pair);
 }else if(m===2){
 const pool=shuffle(memPool());q.answer=q.seq||pool.slice(0,q.lv).map(x=>x.name);
 q.n=q.answer.length;q.cues=q.answer;q.opts=cardsFor(q.answer.map(findWord),pool)
@@ -627,17 +629,22 @@ save();enterQuestion();
 }
 function upgradeRound(){
 const run=db.run;
-if(!run||run.edition===2)return;
-run.edition=2;
+if(!run||run.edition===3)return;
+run.edition=3;
 if(run.config?.cat==='日用品')run.config.cat='日常用品';
 for(const q of run.qs.slice(run.i)){
-if(q.outcome||!q.answer)continue;
+if(q.m!==2&&q.m!==3){
+ if(q.m===0)q.span=q.span||q.n||1;
+ q.n=1;if(q.deck?.length!==3)delete q.deck;
+}
+if(q.outcome||!q.answer||q.m===2&&q.opts?.length===countCards(q.answer.length))continue;
+if(q.m===4||q.m===5)prepareWeekly(q);
 if(q.m===0){
 const w=questionWord(q);
 if(!q.plays)q.cues=w.clues.slice(0,4);
 q.n=1;q.opts=guessCards([w])
 }else if(q.m===1){
-q.n=sidesOf(q.pair).length;q.opts=soundCards(q.pair)
+q.n=1;q.opts=soundCards(q.pair)
 }else if(q.m===2){
 q.n=q.answer.length;q.opts=cardsFor(q.answer.map(findWord),memPool())
 }
@@ -652,8 +659,8 @@ r.wins=q.outcome==='solo'?r.wins+1:0;
 if(r.wins>=2){r.level=Math.min(4,r.level+1);r.wins=0}
 if(q.outcome!=='solo')r.level=Math.max(1,r.level-1)
 }else if(q.m===0&&r.i+1===r.qs.length&&++r.groupsDone<(r.config.sets||1)){
-const all=r.qs.slice(-q.n).every(x=>x.outcome==='solo');
-const n=Math.min(4,Math.max(1,q.n+(all?1:-1)));
+const all=r.qs.slice(-(q.span||1)).every(x=>x.outcome==='solo');
+const n=Math.min(4,Math.max(1,(q.span||1)+(all?1:-1)));
 r.qs.push(...guessRound(r.config,n,1))
 }
 }
@@ -699,8 +706,8 @@ const bgPieces=m=>`<div class="wave">${Array.from({length:9},(_,i)=>`<i style="-
 function modeType(q){
 if(q.m===3)return '親子共讀';
 if(asksOral(q))return q.m===5?'口說接句':'口說';
-const n=q.n||1;
-const info=n+' 項 · '+countCards(n)+' 張';
+const n=q.answer.length;
+const info=n+' 個答案 · '+countCards(n)+' 張';
 return q.m===4?topics[q.topic]+' · '+info:info
 }
 let leadIn=null;
@@ -858,7 +865,7 @@ const r=db.run,q=qnow();if(!q?.outcome)return;
 let name=q.m===5?q.modelLine:q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、');
 let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,q.item].join(':'):q.m+':'+name;
 const x={session:r.id,idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,date:day(),time:Date.now(),name,k,m:q.m,lv:q.lv,type:modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
-db.log.push(x);
+db.log.push(x);sync.newLog(x);
 practiceMore(r,q);
 r.i++;
 if(r.i<r.qs.length)return prepare();
@@ -924,14 +931,14 @@ $('#voiceHint').textContent=voiceHint();
 function settings(){
 const s=db.settings;
 if(!modal.open)resumeAfterSettings=!!leadIn;
-popup(I('gear')+'練習設定',`${playbackControls(s)}${family.menu()}${voicePanel(s)}
+popup(I('gear')+'練習設定',`${playbackControls(s)}<div class="row">${sync.badge('secondary syncButton')}</div>${family.menu()}${voicePanel(s)}
 ${field('圖卡下方顯示文字',chooser('labels',[[1,'顯示'],[0,'隱藏']],+s.labels))}
 ${field('聽聽猜猜口說時使用語音辨識',Rec?chooser('mic',[[0,'關閉'],[1,'允許按鍵收音']],+s.mic):'<p>目前瀏覽器沒有支援語音辨識，仍可由家長確認答案。</p>')}
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。</p>
-<p>每組評估 1、2、3、4 項，依序搭配 3、5、7、9 張圖卡。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
-<p>這個公開網頁只在目前的瀏覽器儲存練習資料。清除本機網站資料會移除已存的題目、錄音和紀錄。請在紀錄頁匯出備份。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
+<p>每題答案數乘以 2 再加 1，就是圖卡總數。答 1 個有 3 張，記憶小火車答 2、3、4 個時分別有 5、7、9 張。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }
 function review(){
@@ -959,6 +966,7 @@ let f=new FormData(e.target),name=f.get('word').trim(),clues=[0,1,2,3].map(i=>f.
 if(!name||new Set(clues).size<2)return toast('請填答案和至少兩句不同的線索。');
 if(bank().some(w=>w.name===name&&w!==db.user[editIdx]))return toast('已有這個答案，請換一個。');
 let obj={name,art:stamp,clues:[...new Set(clues)],cat:'我的題目'};
+sync.changeWord(db.user[editIdx],obj);
 if(editIdx===-1)db.user.push(obj);else db.user[editIdx]=obj;
 save();custom();toast('題目已儲存');modal.scrollTop=modal.scrollHeight;
 });
@@ -1040,7 +1048,7 @@ if(el.id==='memo'&&qnow()){qnow().note=el.value;save()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
-if(family.click(a,v))return;
+if(sync.click(a,v)||family.click(a,v))return;
 switch(a){
 case 'home':return home();
 case 'close':return close();
@@ -1088,8 +1096,8 @@ case 'compare':{const p=pairs[+$('#testPair').value];if(distinctPair(p))return r
 case 'custom':return custom();
 case 'edit':return custom(+v);
 case 'stamp':stamp=v;for(const i of b.parentElement.children)i.classList.toggle('active',i===b);return;
-case 'delete':if(db.run)return toast('請先結束目前回合，再移除題目。');return popup('移除這一題？',`<p>${esc(db.user[+v].name)} 將從自訂題庫移除，過去的練習紀錄會保留。</p><div class="row">${btn('custom','取消','secondary')}${btn('remove','確認移除','primary',v)}</div>`);
-case 'remove':{db.user.splice(+v,1);save();home();return custom()}
+case 'delete':if(db.run)return toast('請先結束目前回合，再移除題目。');return popup('移除這一題？',`<p>${esc(db.user[+v].name)} 將從自訂題庫移除，過去的練習紀錄會保留。${sync.warning()}</p><div class="row">${btn('custom','取消','secondary')}${btn('remove','確認移除','primary',v)}</div>`);
+case 'remove':{sync.changeWord(db.user[+v],null);db.user.splice(+v,1);save();home();return custom()}
 case 'playCustom':return newRun({m:0,n:Math.min(db.user.length,3),sets:1,level:'0',cat:'我的題目'});
 case 'report':return report();
 case 'review':return review();
@@ -1099,8 +1107,8 @@ case 'copyRound':return copy(db.log.filter(x=>x.session===+v));
 case 'copy':return copy(filtered());
 case 'csv':return csv(filtered());
 case 'allCsv':return csv(db.log);
-case 'clear':return popup('清除所有練習紀錄？',`<p>橡果、複習進度及本次回合都會清除，無法復原。自訂題目與語音設定會保留。</p><div class="row">${btn('report','保留紀錄','secondary')}${btn('erase','確認清除','danger')}</div>`);
-case 'erase':db.log=[];db.run=null;save();return home();
+case 'clear':return popup('清除所有練習紀錄？',`<p>橡果、複習進度及本次回合都會清除，無法復原。自訂題目與語音設定會保留。${sync.warning()}</p><div class="row">${btn('report','保留紀錄','secondary')}${btn('erase','確認清除','danger')}</div>`);
+case 'erase':db.log=[];db.run=null;sync.clearProgress();save();return home();
 }
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){family.interrupt();stop()}});
@@ -1346,7 +1354,7 @@ const choices=list.map((x,i)=>`<option value="${i}" ${i===index?'selected':''}>$
 const common=recorded.filter(it=>has(speaker==='dad'?'mom':'dad',it.id));
 const bothOK=m===1?common.some(it=>sidesOf(it.pair).every(j=>common.some(x=>x.pair===it.pair&&x.side===j))):common.length>0;
 const controls=modal.querySelector('.inside');
-controls.innerHTML=`<div class="clipAlert">錄音只留在這個瀏覽器。</div><div class="who">${['dad','mom'].map(p=>btn('familyWho',`<b>${titles[p]}</b><span>${count(p)} 段</span>`,speaker===p?'active':'',p,`aria-pressed="${p===speaker}"`)).join('')}</div>
+controls.innerHTML=`<div class="clipAlert"><span class="saveWhere">${sync.note()}</span> ${sync.paired()?sync.mark():'請從首頁的「家庭同步」配對。'}</div><div class="who">${['dad','mom'].map(p=>btn('familyWho',`<b>${titles[p]}</b><span>${count(p)} 段</span>`,speaker===p?'active':'',p,`aria-pressed="${p===speaker}"`)).join('')}</div>
 <div class="gameTabs">${names.map((n,i)=>btn('familyMode',sprite(i)+n,i===m?'active':'',i,`aria-pressed="${i===m}"`)).join('')}</div>
 <div class="clipTitle"><label for="clipSelect">選擇要錄的題目</label><small>已錄 ${recorded.length} / ${list.length}</small></div>
 <select id="clipSelect">${choices}</select>
@@ -1451,16 +1459,16 @@ async function commit(remove){
 if(busy())return;
 const p=pane,k=itemKey(),draft=p.draft;
 if(!remove&&!draft)return;
-if(remove&&!window.confirm('確定刪除'+titles[p.speaker]+'的「'+current().name+'」錄音？另一位家長的錄音會保留。'))return;
+if(remove&&!window.confirm('確定刪除'+titles[p.speaker]+'的「'+current().name+'」錄音？另一位家長的錄音會保留。'+sync.warning()))return;
 p.saving=true;disableOther(true);preview?.pause();
 try{
 if(remove){await removeLocal(k)}
 else{
 const bytes=await draft.arrayBuffer();
 if(bytes.byteLength>8*1024*1024)throw new Error('size');
-const data={bytes,type:audioType(draft),at:Date.now()};
+const data={bytes,type:audioType(draft),at:Date.now(),rev:sync.id()};
 await query('put',k,data);
-ids.add(k);db.settings.reader=p.speaker;save()
+ids.add(k);sync.rememberClip(k,data);db.settings.reader=p.speaker;save()
 }
 forget(k);p.draft=null;
 p.note=remove?'已移除這段錄音。':titles[p.speaker]+'的錄音已儲存。'+(p.m===1?'可以繼續錄同一組的其他詞。':'');
@@ -1573,7 +1581,7 @@ case 'familyDiscard':pane.draft=null;pane.note='';render();break;
 case 'familySave':commit(false);break;
 case 'familyDelete':commit(true);break;
 case 'familyOrphan':{
-if(!window.confirm('確定移除兩位家長已失效的舊題錄音？目前題庫的錄音會保留。'))break;
+if(!window.confirm('確定移除兩位家長已失效的舊題錄音？目前題庫的錄音會保留。'+sync.warning()))break;
 const here=pane;here.saving=true;
 Promise.all(orphanList().map(k=>removeLocal(k)))
 .then(()=>{if(pane===here){here.note='已移除舊題錄音。';render()}})
@@ -1597,12 +1605,326 @@ if(draft.type?.startsWith('audio/'))return draft.type;
 return ({webm:'audio/webm',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg'})[draft.name?.split('.').pop().toLowerCase()]||'audio/mp4'
 }
 async function removeLocal(k){
-await query('delete',k);ids.delete(k);forget(k);
+await query('delete',k);ids.delete(k);forget(k);sync.rememberClip(k,null);
 save()
 }
+async function applyClips(delta,cache){
+for(const c of delta)if(!c.deleted&&(!(cache.get(c.rev) instanceof ArrayBuffer)||cache.get(c.rev).byteLength!==c.size))throw Error('錄音檔不完整，稍後將再同步。');
+await new Promise((resolve,reject)=>{
+const tx=library.transaction('clips','readwrite'),st=tx.objectStore('clips');
+tx.oncomplete=()=>resolve();
+tx.onabort=tx.onerror=()=>reject(tx.error||Error('無法儲存錄音。'));
+try{
+ for(const c of delta){
+  if(c.deleted)st.delete(c.slot);
+  else st.put({bytes:cache.get(c.rev),type:c.type,at:c.at,rev:c.rev},c.slot)
+ }
+}catch(e){tx.abort();reject(e)}
+});
+for(const c of delta){
+ if(c.deleted)ids.delete(c.slot);
+ else ids.add(c.slot);
+ forget(c.slot)
+}
+}
 return {menu,prime,halt,confirmLeave,interrupt,click,label,speak,shownCues,storyVoice,answer,remember,source,plan,
+storageReady:async()=>{await loaded;if(failed)throw Error('無法開啟錄音庫。')},
+keys:()=>query('getAllKeys'),readClip:slot=>query('get',slot),writeClip:(slot,c)=>query('put',slot,c),
+clipCount:count,recording:()=>!!(busy()||pane?.draft),applyClips,
+refreshClips:()=>{
+ if(pane&&!busy()&&!pane.draft){
+  const id=current()?.id;pane.list=catalog(pane.m);
+  pane.index=Math.max(0,pane.list.findIndex(x=>x.id===id));render()
+ }
+},
 inStudio:()=>!!pane,studioTitle:p=>p==='both'?'爸媽錄音出題':titles[p]+'的錄音'}
 })();
-const localPrivacy='本機版的錄音、題目和學習紀錄只存在這個瀏覽器。';
-upgradeRound();voices();home();
+const localPrivacy='未加入家庭時，資料留在這個瀏覽器。加入家庭後，配對裝置會同步錄音、自訂題目、紀錄和筆記。';
+const sync=(()=>{
+const V=window.ForestVault;
+const roles={dad:'爸爸手機',mom:'媽媽手機',ipad:'練習 iPad',other:'其他裝置'};
+const initial=()=>/iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'ipad':'other';
+let room=null,access=null,vault=null,role='other',phase='start',ready=false,busy=false,epoch=0,tag='',timer,late=false;
+let scanned=false;
+let state='未配對',detail='',errorText='',pairing=false,seen=0;
+const ok=()=>V&&window.isSecureContext&&window.crypto?.subtle&&window.indexedDB;
+const stamp=()=>({at:Date.now(),rev:V.uid()});
+function metadata(x){
+ return {slot:x.slot,at:x.at,rev:x.rev,type:x.type,size:x.bytes.byteLength}
+}
+function pairingStore(){
+ return new Promise((resolve,reject)=>{
+  const r=indexedDB.open('forest-device-v1'+deviceSuffix,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('private');
+  r.onerror=r.onblocked=()=>reject(Error('無法開啟配對設定。'));
+  r.onsuccess=()=>resolve(r.result)
+ })
+}
+function setting(value){
+ return new Promise((resolve,reject)=>{
+  const tx=access.transaction('private',value===undefined?'readonly':'readwrite');
+  const st=tx.objectStore('private');
+  const req=value===undefined?st.get('active'):value===null?st.delete('active'):st.put(value,'active');
+  tx.oncomplete=()=>resolve(req.result);
+  tx.onabort=tx.onerror=()=>reject(Error('無法儲存配對，請確認裝置容量。'))
+ })
+}
+async function start(){
+ if(!ok())return;
+ try{
+  await family.storageReady();
+  access=await pairingStore();room=(await setting())||null;
+  if(room){role=room.role;vault=await V.connect(room.code);state='待同步';wake(300)}
+  else role=initial();
+  ready=true
+ }catch{errorText='無法開啟本機儲存空間，請用一般瀏覽模式重試。'}
+ paint();
+ if(document.querySelector('#syncPanel')&&phase==='start')panel()
+}
+function icon(){
+ return '<svg class="ic" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 18A4.6 4.6 0 0 1 5.4 9a7 7 0 0 1 13.7.1A4.6 4.6 0 0 1 19 18M9 15l3-3 3 3m-3-3v9"/></svg>'
+}
+function badge(cls='glass syncButton'){
+ return btn('sync-open',icon()+'家庭同步'+mark(),cls)
+}
+function mark(){
+ return '<small class="syncState">'+esc(state)+'</small>'
+}
+function note(){
+ return room?'已配對的裝置會同步錄音、題庫和練習紀錄。':'未配對時，錄音與紀錄只存在這個瀏覽器。'
+}
+function counts(){
+ return '爸爸 '+family.clipCount('dad')+' 段 · 媽媽 '+family.clipCount('mom')+' 段 · 練習 '+db.log.length+' 題'
+}
+function paint(){
+ if(!document.querySelectorAll)return;
+ for(const e of document.querySelectorAll('.syncState')){e.textContent=state;e.classList.toggle('trouble',!!errorText)}
+ for(const e of document.querySelectorAll('.deviceMode'))e.textContent=room?roles[role]:'本機版';
+ for(const e of document.querySelectorAll('.saveWhere'))e.textContent=note();
+ const summary=$('#syncCounts');if(summary)summary.textContent=counts();
+ const info=$('#syncInfo');if(info){
+  info.textContent=errorText||detail||(room&&room.time?'上次同步完成於 '+new Date(room.time).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'');
+  info.classList.toggle('trouble',!!errorText)
+ }
+ for(const e of document.querySelectorAll('[data-sync-wait]'))e.disabled=busy||pairing;
+ for(const e of document.querySelectorAll('.nutTotal'))e.textContent=db.log.length;
+ for(const e of document.querySelectorAll('.reviewTotal'))e.textContent=reviews().length;
+}
+const explain='同步包含現有和日後儲存的爸媽錄音、自訂題目、完成的練習紀錄與觀察筆記。當前回合、聲音和語速設定留在各裝置。';
+const caution='配對碼就是家庭鑰匙。持有者能讀取、修改及刪除資料。只交給信任的家人，請勿貼到公開網頁或對話中。';
+function choice(){
+ return field('這台裝置是',`<div class="opts syncRoles">${Object.entries(roles).map(([k,label])=>btn('sync-role',label,role===k?'active':'',k,'aria-pressed="'+(role===k)+'"')).join('')}</div>`)
+}
+function panel(next='start'){
+ phase=next;
+ if(!room&&phase!=='join'&&phase!=='create')phase='start';
+ const controls=(a,label,cls='secondary')=>btn('sync-'+a,label,cls,'','data-sync-wait');
+ const back=btn('sync-open','返回','subtle');
+ let h='<div id="syncPanel">';
+ if(!ok()||!ready){
+  h+='<p>'+esc(!ok()?'請使用新版 Safari 或 Chrome 開啟正式 HTTPS 網址，並允許儲存網站資料。':errorText||'正在開啟裝置設定…')+'</p>';
+ }else if(!room){
+  h+=`<p class="intro">第一台裝置建立一次家庭，其他裝置用同一組配對碼加入。</p>${choice()}`;
+  if(phase==='start'){
+   h+=`<div class="syncWays">${controls('create','建立家庭','primary') }${controls('join','加入已有家庭')}</div><p class="hint">只想在這台裝置玩，可以直接關閉。</p>`
+  }else{
+   const create=phase==='create';
+   if(!create)h+='<label class="pairField">私人配對碼<input type="password" id="pairEntry" maxlength="70" placeholder="貼上 8 組配對碼" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>';
+   h+=`<p class="safeNote">${create?'建立後會產生一組隨機配對碼。':'只輸入自己家人的配對碼。'}連線後，本機現有資料會與家庭合併，已配對成員都能存取。</p><div class="row">${back}${controls(create?'begin':'pair',create?'建立並同步':'加入並合併資料','primary')}</div>`
+  }
+ }else if(phase==='code'){
+  h+=`<h3>私人配對碼</h3><p class="safeNote">${caution}</p><input id="pairDisplay" readonly autocomplete="off" spellcheck="false" aria-label="家庭配對碼" value="${V.display(room.code)}"><div class="row">${btn('sync-copy','複製配對碼','primary') }${btn('sync-open','隱藏配對碼','secondary')}</div><p>另一台裝置開啟同一個遊戲網址，點「家庭同步」後選「加入已有家庭」。請另外妥善備份配對碼，所有裝置都遺失時無法代為找回。</p>`
+ }else if(phase==='leave'||phase==='destroy'){
+  const wipe=phase==='destroy';
+  h+=`<h3>${wipe?'永久刪除整個家庭的雲端資料？':'停止這台裝置的同步？'}</h3><p>${wipe?'雲端錄音、題庫與學習紀錄都會刪除，配對碼也會失效，無法復原。其他裝置將停止同步。':'這台裝置會清除配對碼。其他裝置仍可同步，日後可用原本的配對碼重新加入。'}</p><p class="safeNote">各台裝置已下載的本機副本會保留。若要轉交裝置，請另外清除該瀏覽器的網站資料。</p>
+  ${wipe?'<label class="pairField">輸入「刪除家庭」確認<input id="cloudConfirm" autocomplete="off"></label>':''}<div class="row">${back}${controls(wipe?'wipe':'disconnect',wipe?'永久刪除家庭':'停止同步',wipe?'danger':'primary')}</div>`
+ }else{
+  h+=`<div class="syncBanner">${icon()}<div><b>${roles[role]} · <span class="syncState">${esc(state)}</span></b><small>遊戲開啟時會自動更新</small></div></div>
+  <div class="row">${controls('now','立即同步','primary') }${btn('sync-code','顯示配對碼','secondary')}</div>
+  <p class="hint">爸爸、媽媽各自錄音。iPad 配對時預設會輪流播放爸媽的聲音，也可以在設定中更改。</p>
+  <details><summary>管理這台裝置與家庭</summary>${choice()}<p>同一位家長重錄同一題時，保留時間較新的版本。刪除錄音、題目或清空紀錄時也會同步。若配對碼外洩，可刪除雲端家庭，再由保有本機資料的裝置重新建立。</p><div class="row">${controls('leave','停止這台裝置同步') }${controls('destroy','刪除雲端家庭','subtle')}</div></details>`
+ }
+ h+=`<p id="syncInfo" role="status" aria-live="polite"></p><div class="syncFoot"><b id="syncCounts">${counts()}</b><p>${explain}</p><p>裝置加密後才上傳。配對碼保存在這台裝置，請勿在公用裝置開啟同步。</p></div></div>`;
+ popup(icon()+'家庭同步',h,'syncDialog');paint()
+}
+function forgetScreen(){
+ const e=$('#pairDisplay')||$('#pairEntry');if(e)e.value='';
+ if($('#syncPanel'))modal.innerHTML='';
+ phase='start'
+}
+function wake(delay=600){
+ clearTimeout(timer);
+ if(!room||!vault)return;
+ timer=setTimeout(()=>{if(!document.hidden)run()},delay)
+}
+function dirty(){
+ epoch++;tag='';
+ if(room){state='待同步';detail='';paint();wake()}
+}
+function setClip(c){
+ db.clipIndex=(db.clipIndex||[]).filter(x=>x.slot!==c.slot);db.clipIndex.push(c);dirty()
+}
+function rememberClip(slot,data){
+ if(!V||!window.crypto?.getRandomValues)return;
+ if(data)setClip(metadata({...data,slot}));
+ else if(room)setClip({slot,...stamp(),deleted:true});
+ else db.clipIndex=(db.clipIndex||[]).filter(c=>c.slot!==slot)
+}
+function changeWord(old,obj){
+ if(!V||!window.crypto?.getRandomValues)return;
+ const remove=new Set([old?.name,obj?.name]);
+ db.removedWords=(db.removedWords||[]).filter(x=>!remove.has(x.name));
+ if(old&&old.name!==obj?.name&&room)db.removedWords.push({name:old.name,...stamp(),deleted:true});
+ if(obj)Object.assign(obj,stamp());
+ dirty()
+}
+function clearProgress(){
+ if(room)db.erased=Date.now();dirty()
+}
+function newLog(x){
+ if(V&&window.crypto?.getRandomValues)x.sid=V.uid();
+ dirty()
+}
+async function snapshot(){
+ const clips=new Map((db.clipIndex||[]).map(c=>[c.slot,c]));
+ const revision=epoch;
+ const slots=await family.keys();
+ const present=new Set(slots);
+ for(const slot of slots){
+  if(scanned&&clips.has(slot)&&!clips.get(slot).deleted)continue;
+  const c=await family.readClip(slot);if(!c)continue;
+  if(!c.rev){c.rev=V.uid();await family.writeClip(slot,c)}
+  clips.set(slot,metadata({...c,slot}))
+ }
+ if(revision!==epoch){scanned=false;return null}
+ scanned=true;
+ db.clipIndex=[...clips.values()].filter(c=>c.deleted||present.has(c.slot));
+ for(const word of db.user)if(!word.rev)Object.assign(word,{rev:V.uid(),at:1});
+ save();
+ return {v:1,erased:db.erased||0,log:db.log.slice(),users:db.user.concat(db.removedWords||[]),clips:db.clipIndex.slice()}
+}
+async function localFile(c){
+ const file=await family.readClip(c.slot);
+ if(!file||file.rev!==c.rev)throw Error('本機錄音剛剛更新，將重新同步。');
+ return file.bytes
+}
+function safeToApply(){
+ return !family.recording()&&!(modal.open&&modal.querySelector('#custom, [data-a=remove], #ui-cat'))&&!(modal.open&&modal.querySelector('.reviewList'))&&!speaking
+}
+async function apply(data,revision){
+ const {state:s,cache}=data;
+ const before=new Map((db.clipIndex||[]).map(x=>[x.slot,x.rev]));
+ if(!safeToApply()||revision!==epoch)return false;
+ const delta=s.clips.filter(c=>before.get(c.slot)!==c.rev);
+ if(delta.length)await family.applyClips(delta,cache);
+ if(revision!==epoch){scanned=false;return false}
+ if(db.run)for(const q of db.run.qs.slice(db.run.i)){
+  if(q.m===0&&!q.frozen){const custom=db.user.find(w=>w.name===q.word);if(custom)q.frozen=custom}
+ }
+ db.clipIndex=s.clips;db.user=s.users.filter(x=>!x.deleted&&!words.some(w=>w.name===x.name));
+ db.removedWords=s.users.filter(x=>x.deleted);db.log=s.log;db.erased=s.erased;
+ if(!save())throw Error('這台裝置空間不足，請匯出紀錄並檢查儲存空間。');
+ if(delta.length)family.refreshClips();
+ if(modal.open&&modal.classList.contains('report'))report();
+ if(screen==='inner'&&qnow()&&!qnow().outcome&&!modal.open&&!speaking)family.prime(qnow());
+ return true
+}
+function failure(e){
+ return e?.name==='QuotaExceededError'?'本機容量不足，請先備份資料並釋出空間。':e?.name==='TypeError'||e?.name==='AbortError'||e?.name==='NetworkError'?'連線中斷。請確認網路，恢復後會自動重試。':e?.message&&/[\u3400-\u9fff]/.test(e.message)?e.message:'暫時無法同步，本機資料會保留，請稍後重試。'
+}
+async function run(force=false){
+ if(!room||!vault)return;
+ if(busy||pairing){late=true;return}
+ if(!safeToApply()){wake(3500);return}
+ busy=true;late=false;state='同步中';detail='正在比對各裝置的資料…';errorText='';paint();
+ const rev=epoch;
+ let next=30000;
+ try{
+  const active=await setting();
+  if(!active||active.code!==room.code){if($('#pairDisplay')){forgetScreen();if(modal.open)modal.close()}clearTimeout(timer);room=null;vault=null;state='未配對';detail='這台裝置的配對已變更，請重新整理。';return}
+  const local=await snapshot();
+  if(rev!==epoch){late=true;return}
+  const result=await vault.reconcile(local,localFile,force?null:tag,(i,n)=>{detail='正在同步錄音 '+i+' / '+n;paint()});
+  if(result){
+   if(!await apply(result,rev)){late=true;return}
+   tag=result.version
+  }
+  if(rev!==epoch){late=true;return}
+  room.time=Date.now();state='已同步';detail='';seen=0;
+  if((force||result)&&(await setting())?.code===room.code)await setting(room)
+ }catch(e){
+  tag='';state='待同步';errorText=failure(e);detail='';next=Math.min(120000,5000*2**Math.min(5,seen++))
+ }finally{
+  busy=false;if(late&&room){tag='';state='待同步';detail='';next=1800}
+  paint();wake(next)
+ }
+}
+async function pair(create){
+ if(await setting())throw Error('這個瀏覽器已配對，請重新整理後再操作。');
+ const raw=create?V.newCode():V.tidy($('#pairEntry')?.value||'');
+ const target=await V.connect(raw);
+ if(create)await target.create();else await target.read();
+ const data={code:raw,role,time:0};
+ await setting(data);room=data;vault=target;tag='';state='待同步';
+ db.settings.reader=role==='ipad'?'both':role==='other'?db.settings.reader:role;save();
+ if(modal.open&&$('#syncPanel'))panel(create?'code':'start')
+}
+async function stopHere(wipe){
+ if(wipe){
+  if($('#cloudConfirm')?.value.trim()!=='刪除家庭')throw Error('請輸入「刪除家庭」確認。');
+  await vault.destroy()
+ }
+ await setting(null);room=null;vault=null;clearTimeout(timer);tag='';epoch++;state='未配對';errorText='';
+ db.erased=0;db.removedWords=[];db.clipIndex=(db.clipIndex||[]).filter(c=>!c.deleted);save();
+ detail=wipe?'雲端家庭已刪除，本機副本已保留。':'已停止這台裝置的同步。';
+ if(modal.open&&$('#syncPanel'))panel()
+}
+async function action(a,v){
+ if(a==='open'||a==='code'){if(!room&&ready)errorText='';return panel(a==='code'?'code':'start')}
+ if(a==='copy'){
+  const e=$('#pairDisplay');if(!e)return;
+  try{await navigator.clipboard.writeText(e.value);toast('配對碼已複製，請私下交給家人。')}
+  catch{e.focus();e.select();toast('請長按複製配對碼。')}return
+ }
+ if(a==='role'&&Object.hasOwn(roles,v)){
+  if(pairing||busy)return;
+  role=v;
+  for(const el of document.querySelectorAll('.syncRoles button')){
+   const on=el.dataset.v===role;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on)
+  }
+  if(room){
+   room.role=role;await setting(room);
+   if(role!=='other'){db.settings.reader=role==='ipad'?'both':role;save()}
+   paint();panel()
+  }
+  return
+ }
+ if(pairing||busy)return;
+ if(['create','join','leave','destroy'].includes(a)){
+  errorText='';detail='';return panel(a)
+ }
+ if(a==='now')return run(true);
+ pairing=true;errorText='';detail='正在處理…';paint();
+ try{
+  if(a==='begin'||a==='pair')await pair(a==='begin');
+  if(a==='disconnect'||a==='wipe')await stopHere(a==='wipe')
+ }finally{pairing=false;paint()}
+ if(room)await run(true)
+}
+function click(a,v){
+ if(!a.startsWith('sync-'))return false;
+ action(a.slice(5),v).catch(e=>{errorText=failure(e);detail='';paint()});return true
+}
+window.addEventListener?.('online',()=>wake(250));
+window.addEventListener?.('pageshow',()=>wake(500));
+window.addEventListener?.('focus',()=>wake(900));
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if($('#pairDisplay')&&modal.open)panel()}
+ else wake(500)
+});
+return {start,badge,click,note,mark,newLog,rememberClip,changeWord,clearProgress,forgetScreen,
+ warning:()=>room?'這項刪除也會同步到家庭的其他裝置。':'',id:()=>V&&window.crypto?.getRandomValues?V.uid():undefined,paired:()=>!!room,device:()=>room?roles[role]:'本機版'}
+})();
+
+upgradeRound();voices();home();sync.start();
 })();
