@@ -537,7 +537,7 @@ h+=field('一次記幾個詞？',chooser('level',[['auto','自動調整'],[1,'1 
 h+=field('每回合題數',chooser('count',[3,5,10].map(n=>[n,n+' 題']),count));
 rule=level==='auto'?'從 1 個詞、3 張圖開始。每多記 1 個詞，就多 2 張圖。':ruleText(+level)
 }
-if(m===3)h+=`<div class="strip">${tales.map((s,i)=>`<div class="story f${i}"></div>`).join('')}</div><p>讓孩子先看圖說故事，再用小問題引導。</p>`;
+if(m===3)h+=`<div class="strip">${tales.map((s,i)=>`<div class="story f${i}"></div>`).join('')}</div><p>先看圖，再聽第一個問題。可以在設定中關閉自動播放，讓孩子自己說故事。</p>`;
 if(m===5){
 h+=`<div class="modelSentence">${pic('end:0')}<span>快點出門吧，<strong>要不然</strong>會塞車。</span></div>`;
 h+=btn('hearModel',I('sound')+'聽例句','secondary',stems[0].example);
@@ -710,42 +710,115 @@ const n=q.answer.length;
 const info=n+' 個答案 · '+countCards(n)+' 張';
 return q.m===4?topics[q.topic]+' · '+info:info
 }
-let leadIn=null;
+let leadIn=null,resumePreview=null;
+function visualQuestion(q){return q.m===3||!asksOral(q)}
+function storyPrompt(q){return [1,2].find(n=>!q.parts||q.parts.includes(n))}
+function currentPreview(w){
+return leadIn===w&&w.q===qnow()&&screen==='inner'&&!document.hidden&&!modal.open&&!w.q.outcome&&!w.q.plays
+}
 function paintLeadIn(){
-const title=$('#questionTitle'),label=$('#listenLabel');
-if(title)title.textContent=leadIn.seconds+' 秒後播放';
-if(label)label.textContent='先不播放';
+const w=leadIn;if(!w)return;
+const title=$('#questionTitle'),label=$('#listenLabel'),pause=$('#storyPause');
+const prefix=w.visual?'先看圖，':'';
+if(title)title.textContent=w.loading?'圖卡載入中…':prefix+w.seconds+(w.auto?' 秒後播放':' 秒後可點播');
+if(label){label.textContent=w.auto?'先不播放':'聽題目';label.closest('button').disabled=!w.auto}
+if(pause)pause.hidden=!w.auto;
+for(const b of app.querySelectorAll?.('.storyLayout [data-a="prompt"],.storyLayout [data-a="example"]')||[])b.disabled=true
 }
 function cancelLeadIn(){
 if(!leadIn)return;
-clearTimeout(leadIn.tick);clearTimeout(leadIn.start);
-leadIn=null;
-const title=$('#questionTitle'),label=$('#listenLabel');
-if(title)title.textContent='準備好了嗎？';
-if(label)label.textContent='聽題目';
+const w=leadIn;leadIn=null;
+clearTimeout(w.tick);clearTimeout(w.start);clearTimeout(w.loadTimer);
+if(w.frame)window.cancelAnimationFrame(w.frame);
+const title=$('#questionTitle'),label=$('#listenLabel'),pause=$('#storyPause');
+if(title)title.textContent=w.q.m===3?'看圖說說看':w.visual?'先看圖，再聽題目':'準備好了嗎？';
+if(label){label.textContent='聽題目';label.closest('button').disabled=false}
+if(pause)pause.hidden=true;
+for(const b of app.querySelectorAll?.('.storyLayout [data-a="prompt"],.storyLayout [data-a="example"]')||[])b.disabled=false
 }
-function enterQuestion(){
+function pausePreview(){
+if(!leadIn)return;
+if(leadIn.visual){leadIn.auto=false;paintLeadIn()}else cancelLeadIn()
+}
+// The pictures are a mix of inline SVG, emoji and cropped CSS background sheets.
+// Wait for every sheet used by the prompt and its choices, then allow a frame to paint.
+function afterPictures(w,ready){
+if(!w.visual||!window.requestAnimationFrame)return ready();
+const urls=new Set();
+const pictures=app.querySelectorAll('.choices .artSheet,.promptObject .artSheet,.storyLayout .story');
+for(const el of pictures){
+ const match=/^url\(["']?(.+?)["']?\)$/.exec(getComputedStyle(el).backgroundImage);
+ if(match)urls.add(match[1]);
+}
+function painted(){
+ if(!currentPreview(w))return;
+ clearTimeout(w.loadTimer);
+ w.frame=requestAnimationFrame(()=>{
+  if(currentPreview(w))w.frame=requestAnimationFrame(()=>{if(currentPreview(w))ready()})
+ })
+}
+function failed(){
+ if(!currentPreview(w))return;
+ cancelLeadIn();
+ const title=$('#questionTitle');
+ if(title)title.textContent='圖片未載入，請重試';
+ const button=$('[data-a="listen"]')||$('#storyPause');
+ if(button){button.hidden=false;button.dataset.a='retryPics';button.textContent='重新載入圖片'}
+ for(const b of app.querySelectorAll('.storyLayout [data-a="prompt"],.storyLayout [data-a="example"]'))b.disabled=true
+}
+if(!urls.size)return painted();
+w.loadTimer=setTimeout(failed,20000);
+w.images=Array.from(urls,url=>{
+ const img=new Image();img.src=url;return img
+});
+Promise.all(w.images.map(img=>img.decode?img.decode():new Promise((resolve,reject)=>{
+ if(img.complete)return img.naturalWidth?resolve():reject();
+ img.onload=resolve;img.onerror=reject
+}))).then(painted,failed)
+}
+function enterQuestion(auto=db.settings.autoPlay){
 if(qnow()&&!qnow().answer)return prepare();
 play();
 const q=qnow();
-if(!q||q.m===3||q.outcome||q.plays||q.manual||document.hidden||modal.open||leadIn)return;
-const {autoPlay,delaySeconds}=db.settings;
-if(!autoPlay)return;
-if(delaySeconds===0)return hear();
-const wait=leadIn={q,seconds:delaySeconds};
-function countdown(){
-if(leadIn!==wait)return;
+if(!q||q.outcome||q.plays||q.manual||document.hidden||modal.open||leadIn)return;
+const visual=visualQuestion(q);
+if(q.m===3&&!storyPrompt(q))auto=false;
+if(!visual&&!auto)return;
+const delay=auto?db.settings.delaySeconds:defaults.delaySeconds;
+const w=leadIn={q,visual,auto,seconds:delay,loading:true};
 paintLeadIn();
-if(wait.seconds>1)wait.tick=setTimeout(()=>{
-wait.seconds--;countdown()
-},1000)
+function countdown(){
+ if(!currentPreview(w))return;
+ paintLeadIn();
+ if(w.seconds>1)w.tick=setTimeout(()=>{w.seconds--;countdown()},1000)
 }
-countdown();
-wait.start=setTimeout(()=>{
-if(leadIn!==wait)return;
-cancelLeadIn();
-if(db.settings.autoPlay&&q===qnow()&&screen==='inner'&&!document.hidden&&!modal.open&&!q.outcome&&!q.plays&&!q.manual)hear();
-},delaySeconds*1000);
+function begin(){
+ if(!currentPreview(w))return;
+ cancelLeadIn();
+ if(!w.auto||!db.settings.autoPlay)return;
+ if(q.m===3){
+  const part=storyPrompt(q);
+  if(part){q.plays++;save();family.storyVoice(q,part)}
+ }else hear()
+}
+afterPictures(w,()=>{
+ w.loading=false;
+ if(!delay)return begin();
+ countdown();w.start=setTimeout(begin,delay*1000)
+})
+}
+function questionTitle(q){
+const oral=asksOral(q);
+return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪一家店？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?'照聽到的順序點圖卡':'你聽到的是哪一個？'
+}
+// Keep the very same DOM nodes and order when the first sound starts.
+function unlockPictures(q){
+const task=$('.task.preview');
+if(!task||q.manual||asksOral(q))return false;
+task.classList.remove('preview');
+for(const button of task.querySelectorAll('.choice'))button.disabled=false;
+$('#questionTitle').textContent=questionTitle(q);
+return true
 }
 function play(){
 const r=db.run,q=qnow();
@@ -759,12 +832,13 @@ if(q.outcome)h=feedback(q);
 else if(m===3)h=story(q);
 else{
 const oral=asksOral(q);
-const msg=q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?'準備好了嗎？':m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪一家店？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':m===2?'照聽到的順序點圖卡':'你聽到的是哪一個？';
-h=`<div class="task">${family.label(q)}<h1 id="questionTitle">${msg}</h1>
-<div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${q.plays?btn('slow',I('slow')+'慢慢說','secondary'):''}</div>
+const msg=questionTitle(q);
+const preview=!q.plays&&!oral;
+h=`<div class="task${preview?' preview':''}">${family.label(q)}<h1 id="questionTitle">${msg}</h1>
+<div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${q.plays||preview?btn('slow',I('slow')+'慢慢說','secondary'):''}</div>
 ${q.manual?'<p class="hint">無法播放台灣華語，請點「聽題目」再試，或由家長讀題。</p>':''}
-${q.plays?weekLead(q):''}${q.plays?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，再照順序點圖。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
-<div class="assist">${btn('parent',I('book')+'家長讀題','subtle')}${q.plays&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture','看圖選答案','subtle'):''}${q.plays?btn('reveal','一起看答案','subtle'):''}</div>
+${q.plays||preview?weekLead(q):''}${q.plays||preview?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，再照順序點圖。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
+<div class="assist">${btn('parent',I('book')+'家長讀題','subtle')}${(q.plays||preview)&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture','看圖選答案','subtle'):''}${q.plays||preview?btn('reveal','一起看答案','subtle'):''}</div>
 ${q.plays&&q.m!==3?`<div class="effort">${[q.plays>1?'重聽 '+(q.plays-1)+' 次':'',q.slow?'已慢聽':'',q.hints?'有提示':'',q.tries?'再試 '+q.tries+' 次':''].filter(Boolean).join(' · ')}</div>`:''}</div>`;
 }
 showPage('inner',top+h+'</main>');
@@ -774,7 +848,7 @@ function choices(q){
 const memory=q.m===2;
 const rail=memory?`<div class="rail">${q.answer.map((n,i)=>`<div class="slot">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):i+1}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
 const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）','subtle'):'';
-return rail+`<div class="choices n${q.opts.length}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(n)}</span>`:''),'choice',i,`aria-label="${esc(n)}" ${q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
+return rail+`<div class="choices n${q.opts.length}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(n)}</span>`:''),'choice',i,`aria-label="${esc(n)}" ${!q.plays||q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
 }
 function oralUI(q){
 if(q.m===5)return `<div class="speakingBox"><p>請孩子說出可能的結果，說得通就可以。</p><div class="row">${btn('right','接得合理','primary')}${btn('assistRight','提示後說出','secondary')}${btn('wrong','再試一次','secondary')}</div></div>`;
@@ -801,8 +875,9 @@ rec.start();micTimer=setTimeout(()=>result('收音已結束，請家長確認。
 }catch{result('無法開啟麥克風，請家長確認。')}
 }
 function hear(slow=false){
-const q=qnow(),prevPlays=q.plays,wasSlow=q.slow;q.plays++;q.slow||=slow;q.manual=false;q.miss=false;
-save();play();
+const q=qnow(),prevPlays=q.plays,wasSlow=q.slow,firstPreview=!q.plays&&!q.manual&&!asksOral(q);
+q.plays++;q.slow||=slow;q.manual=false;q.miss=false;
+save();if(!firstPreview||!unlockPictures(q))play();
 family.speak(q,q.cues,slow,ok=>{
 if(!ok){q.manual=true;q.plays=prevPlays;q.slow=wasSlow;save();play();return}
 if($('#listenLabel'))$('#listenLabel').textContent='再聽一次'
@@ -817,6 +892,7 @@ function extra(){
 const q=qnow(),w=questionWord(q);q.hints++;q.extra=w.clues.find(c=>!family.shownCues(q).includes(c))||'他的名字有'+Array.from(q.word).length+'個字。';save();play();say([q.extra],false,ok=>{if(!ok)popup('請家長讀出提示','<p class="model">'+esc(q.extra)+'</p>'+btn('close','讀完了','primary'))});
 }
 function choose(i){
+if(!qnow()?.plays)return;
 if(speaking&&qnow()?.m===2)return toast('先聽完所有詞，再開始點圖。');
 stop();const q=qnow();if(!q||q.outcome||q.selected.includes(i))return;
 q.selected.push(i);q.miss=false;
@@ -832,7 +908,7 @@ save();play()
 }
 function story(q){
 const s=tales[q.scene];
-return `<div class="storyLayout"><div class="story f${q.scene}" role="img" aria-label="${s[0]}"></div><section>${family.label(q)}<h1>看圖說說看</h1><p>你看到了什麼？</p>
+return `<div class="storyLayout"><div class="story f${q.scene}" role="img" aria-label="${s[0]}"></div><section>${family.label(q)}<h1 id="questionTitle">看圖說說看</h1><p>你看到了什麼？</p><button id="storyPause" type="button" class="subtle" data-a="pauseStory" hidden>先不播放</button>
 ${s.slice(1,3).map((x,j)=>!q.parts||q.parts.includes(j+1)?btn('prompt',I('sound')+x,'prompt',j+1):'').join('')}
 ${!q.parts||q.parts.includes(3)?btn('example',I('book')+'聽示範句','subtle'):''}
 ${q.model?`<p class="model">${s[3]}</p>`:''}
@@ -894,8 +970,8 @@ return `<div class="field">
 <label for="delaySeconds">語音延遲播放</label>
 <select id="delaySeconds">${options}</select>
 </div>
-<p class="hint" id="manualHelp" ${s.autoPlay?'hidden':''}>按「聽題目」才會播放語音。</p>
-<p class="hint">適用於系統朗讀和爸媽錄音。重聽會立即播放。設定會保存在這台裝置的瀏覽器。</p>
+<p class="hint" id="manualHelp" ${s.autoPlay?'hidden':''}>有圖片時先看 2 秒，之後可按「聽題目」或故事提問播放。</p>
+<p class="hint">有圖片時，等圖片顯示後才開始倒數。系統朗讀和爸媽錄音都適用，重聽不必再等。</p>
 </div>`
 }
 function systemVoiceOptions(){
@@ -1068,7 +1144,9 @@ return popup('先認識這些圖卡',`<p>選一張圖試聽。這題會記為使
 case 'pick':return pick(b,v);
 case 'quick':return newRun({m:0,count:5,level:'0',cat:'全部',quick:true});
 case 'go':case 'again':return newRun(cfg);
-case 'listen':return leadIn ? cancelLeadIn() : hear();
+case 'listen':return leadIn ? pausePreview() : hear();
+case 'pauseStory':return pausePreview();
+case 'retryPics':return enterQuestion();
 case 'slow':return hear(true);
 case 'choose':return choose(+v);
 case 'undoSel':q.selected.pop();save();return play();
@@ -1082,8 +1160,8 @@ case 'assistRight':q.hints++;return finish();
 case 'wrong':return miss();
 case 'reveal':return finish(true);
 case 'mic':return mic();
-case 'prompt':q.hints++;save();return family.storyVoice(q,+v);
-case 'example':q.model=true;q.hints++;save();play();return family.storyVoice(q,3);
+case 'prompt':if(leadIn)return;q.hints++;save();return family.storyVoice(q,+v);
+case 'example':if(leadIn)return;q.model=true;q.hints++;save();play();return family.storyVoice(q,3);
 case 'storyDone':return finish();
 case 'sample':return family.answer(q);
 case 'next':return record();
@@ -1111,7 +1189,15 @@ case 'clear':return popup('清除所有練習紀錄？',`<p>橡果、複習進�
 case 'erase':db.log=[];db.run=null;sync.clearProgress();save();return home();
 }
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){family.interrupt();stop()}});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  resumePreview=leadIn&&{q:leadIn.q,auto:leadIn.auto};
+  family.interrupt();stop()
+ }else{
+  const paused=resumePreview;resumePreview=null;
+  if(paused&&paused.q===qnow()&&screen==='inner'&&!modal.open)enterQuestion(paused.auto)
+ }
+});
 'use strict';
 const family=(()=>{
 const titles={system:'系統',dad:'爸爸',mom:'媽媽',both:'爸媽輪流'};
@@ -1217,7 +1303,7 @@ function forget(k){
 const f=prepared.get(k);if(f?.url)URL.revokeObjectURL(f.url);prepared.delete(k)
 }
 function prime(q){
-if(!ready){loaded.then(()=>{if(q===qnow()&&screen==='inner'&&!modal.open&&!speaking)play()});return}
+if(!ready){loaded.then(()=>{if(q===qnow()&&screen==='inner'&&!modal.open&&!speaking){if(leadIn)prime(q);else play()}});return}
 const parts=q.m===3?[1,2,3]:[undefined,'answer'],needed=new Set(parts.flatMap(part=>plan(q,part)?.keys||[]));
 for(const k of prepared.keys())if(!needed.has(k))forget(k);
 for(const k of needed)fetchURL(k);

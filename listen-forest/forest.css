@@ -37,3 +37,24 @@
  .extras .syncState{padding:2px 5px;font-size:.72rem}
  #syncPanel .syncWays{grid-template-columns:1fr}
 }
+
+/* Keep preview cards clear and in place during the listening countdown. */
+.task.preview .choice:disabled{opacity:1;cursor:default}
+.task.preview :is([data-a="slow"],[data-a="reveal"],[data-a="familiar"],[data-a="hint"]),#storyPause[hidden]{display:none}
+#questionTitle{font-variant-numeric:tabular-nums}
+#storyPause{min-height:40px;padding:5px 13px}
+@media(max-width:470px){
+ .task .listenRow{flex-wrap:nowrap}
+ .task .listenRow button{white-space:nowrap;padding-inline:10px;gap:5px}
+ .task .listenRow .secondary .ic{display:none}
+ #questionTitle{font-size:clamp(1.13rem,5.3vw,1.5rem)}
+}
+@media(max-height:820px){
+ .inner .panel{margin-top:14px;padding-top:13px}
+ .task{padding-top:12px}
+ .task .listenRow,.task .choices{margin-block:12px}
+ .task .rail{margin-top:8px}
+ .task .choices:is(.n7,.n9) .choice{min-height:0;padding-block:6px;gap:3px}
+ .task .choices:is(.n7,.n9) .picture{font-size:clamp(34px,6.2svh,53px)}
+ .task .choices:is(.n7,.n9){row-gap:10px}
+}
