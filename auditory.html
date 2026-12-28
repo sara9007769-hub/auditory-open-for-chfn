@@ -1,0 +1,2558 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="聽覺描述開放式遊戲" />
+  <title>聽覺描述開放式遊戲</title>
+  <style>
+    /* =====================================================================
+       全域樣式與童趣繪本視覺系統（針對 iPad / iPhone Safari 最佳化）
+       ===================================================================== */
+    :root {
+      --bg-sky: #E3F4FF;
+      --bg-cream: #FFFBF0;
+      --bg-warm: #FFF2D8;
+      --ink: #2D3748;
+      --ink-soft: #64748B;
+      --adult-bg: #EAF0EC;
+      --adult-card: #FFFFFF;
+      --border-dark: #2D3748;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --shadow-soft: 0 8px 24px rgba(45, 55, 72, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "jf-openhuninn", "PingFang TC", "Hiragino Maru Gothic ProN", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 48%, var(--bg-warm) 100%);
+    }
+
+    .hidden { display: none !important; }
+
+    /* 飄動雲朵與閃爍星星背景 */
+    @keyframes floatRight {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      50% { transform: translateX(18px) translateY(-5px); }
+    }
+    @keyframes floatLeft {
+      0%, 100% { transform: translateX(0px) translateY(0px); }
+      50% { transform: translateX(-16px) translateY(6px); }
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.9) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.18) rotate(12deg); }
+    }
+    .deco-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .cloud-a { position: absolute; top: 18px; left: 16px; opacity: 0.85; animation: floatRight 10s ease-in-out infinite; }
+    .cloud-b { position: absolute; top: 44px; right: 20px; opacity: 0.78; animation: floatLeft 12s ease-in-out infinite; }
+    .twinkle-a { position: absolute; top: 16%; left: 22%; font-size: 22px; animation: twinkle 3.2s ease-in-out infinite; }
+    .twinkle-b { position: absolute; bottom: 22%; right: 10%; font-size: 24px; animation: twinkle 4s ease-in-out 1s infinite; }
+
+    /* 糖果立體按鈕 */
+    .btn {
+      border: 3px solid var(--border-dark);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+    }
+    .btn:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    /* Toast 提示 */
+    #toast {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 300;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: #1E293B;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    /* =====================================================================
+       畫面 1：首頁（7 大類別選擇大廳）
+       ===================================================================== */
+    #homeScreen {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .home-wrap {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1020px;
+      margin: auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .home-header {
+      background: rgba(255, 255, 255, 0.9);
+      border: 4px solid #FFFFFF;
+      border-radius: 26px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .mascot-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #FDE68A, #FDBA74);
+      border: 3px solid var(--border-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: clamp(19px, 3vw, 27px); line-height: 1.15; }
+    .brand p { margin: 3px 0 0; font-size: 12px; font-weight: 700; color: #B45309; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .chip-star {
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      font-size: 13px;
+      font-weight: 800;
+      color: #92400E;
+    }
+    .btn-header {
+      padding: 8px 13px;
+      font-size: 13px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-dark);
+      box-shadow: 0 3px 0 #CBD5E1;
+      color: var(--ink);
+    }
+
+    #categoryGrid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    @media (min-width: 768px) {
+      #categoryGrid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    }
+    .fallback-notice {
+      grid-column: 1 / -1;
+      background: #FFFBEB;
+      border: 3px dashed #F59E0B;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #92400E;
+      line-height: 1.6;
+    }
+    .cat-card {
+      position: relative;
+      border: 3px solid var(--border-dark);
+      border-radius: 22px;
+      padding: 13px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 122px;
+      box-shadow: 0 6px 0 rgba(45, 55, 72, 0.16);
+      transition: transform 0.12s ease;
+    }
+    .cat-card:active { transform: translateY(3px); }
+    .cat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .cat-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.88);
+      border: 2px solid rgba(45,55,72,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 23px;
+    }
+    .cat-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+    .badge-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge-special { background: #FFFFFF; color: #6D28D9; border: 1.5px solid #C4B5FD; }
+    .badge-retrain { background: #F97316; color: #FFFFFF; }
+    .cat-title-row { display: flex; align-items: baseline; justify-content: space-between; }
+    .cat-name { font-size: 18px; font-weight: 900; }
+    .cat-count { font-size: 12px; font-weight: 700; color: #475569; }
+    .prog-track {
+      width: 100%;
+      height: 9px;
+      background: rgba(255,255,255,0.88);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 5px;
+      border: 1.5px solid rgba(45,55,72,0.15);
+    }
+    .prog-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    .cat-meta { font-size: 11px; font-weight: 700; color: #475569; margin-top: 3px; }
+
+    .quick-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .quick-row { grid-template-columns: 1fr 1fr; gap: 12px; } }
+    .btn-quick { padding: 14px 18px; border-radius: 22px; justify-content: space-between; color: #FFFFFF; text-align: left; }
+    .btn-mixed { background: linear-gradient(135deg, #2DD4BF, #10B981); box-shadow: 0 6px 0 #0F766E; }
+    .btn-retry-mode { background: linear-gradient(135deg, #FB923C, #F59E0B); box-shadow: 0 6px 0 #C2410C; }
+
+    /* =====================================================================
+       畫面 2：遊戲頁（嚴格平板上下角色分區隔離 62% / 38%）
+       ===================================================================== */
+    #playScreen {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* 上方：孩子區（唯一允許出現「🔊 再聽一次」重聽按鈕） */
+    #childZone {
+      position: relative;
+      flex: 1 1 62%;
+      min-height: 55%;
+      background: linear-gradient(180deg, #E3F4FF 0%, #FFF9E6 60%, #FFEFD0 100%);
+      border-bottom: 4px dashed #FBBF24;
+      padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+    .child-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .btn-home-mini {
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.92);
+      border: 2px solid #94A3B8;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    #starTrack {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.9);
+      border: 2px solid #FDE68A;
+      overflow-x: auto;
+      max-width: calc(100% - 86px);
+    }
+    .star-slot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid #CBD5E1;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .star-slot.current { border-color: #F59E0B; background: #FEF3C7; transform: scale(1.16); }
+    .star-slot.done-ind { border-color: #F59E0B; background: #FEF08A; }
+    .star-slot.done-ast { border-color: #F472B6; background: #FCE7F3; }
+
+    .child-stage {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+    }
+
+    /* 大耳朵呼吸脈衝按鈕 */
+    @keyframes earPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 0 #D97706, 0 18px 30px rgba(245, 158, 11, 0.35); }
+      50% { transform: scale(1.05); box-shadow: 0 12px 0 #D97706, 0 24px 40px rgba(245, 158, 11, 0.5); }
+    }
+    #bigEarStartBtn {
+      width: clamp(136px, 24vh, 172px);
+      height: clamp(136px, 24vh, 172px);
+      border-radius: 50%;
+      border: 6px solid #FFFFFF;
+      background: linear-gradient(135deg, #FEF08A, #FDBA74);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      animation: earPulse 2.3s ease-in-out infinite;
+    }
+    #bigEarStartBtn:active { animation: none; transform: translateY(5px) scale(0.96); }
+    .ear-label {
+      margin-top: 12px;
+      padding: 6px 18px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.94);
+      border: 3px solid #FBBF24;
+      font-size: clamp(16px, 3vw, 20px);
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    /* 播音狀態：垂直 1→2→3→4 與問號 / 10 秒語音作答區 */
+    #stateListenView {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(14px, 4vw, 28px);
+      width: 100%;
+      max-width: 720px;
+    }
+    #cueStack { display: flex; flex-direction: column; gap: 8px; }
+    .cue-block {
+      width: 68px;
+      height: 42px;
+      border-radius: 999px;
+      border: 3px dashed #CBD5E1;
+      background: rgba(255,255,255,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 22px;
+      font-weight: 900;
+      color: #CBD5E1;
+      transition: all 0.25s ease;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateX(-14px) scale(0.7); }
+      70% { opacity: 1; transform: translateX(3px) scale(1.08); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .cue-block.lit { border-style: solid; border-color: #FFFFFF; color: #FFFFFF; animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .cue-block.c1.lit { background: #FB7185; box-shadow: 0 4px 0 #E11D48; }
+    .cue-block.c2.lit { background: #FBBF24; box-shadow: 0 4px 0 #D97706; }
+    .cue-block.c3.lit { background: #34D399; box-shadow: 0 4px 0 #059669; }
+    .cue-block.c4.lit { background: #38BDF8; box-shadow: 0 4px 0 #0284C7; }
+    .cue-wave { display: none; font-size: 14px; }
+    .cue-block.speaking .cue-wave { display: inline; }
+
+    .listen-right {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 170px;
+      max-width: 280px;
+    }
+    .ear-circle-small {
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 5px solid #38BDF8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+    }
+
+    @keyframes qPop {
+      0% { opacity: 0; transform: scale(0.3) rotate(-14deg); }
+      65% { opacity: 1; transform: scale(1.12) rotate(6deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes qFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .q-bubble {
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FDE047, #FB923C);
+      border: 6px solid #FFFFFF;
+      color: #FFFFFF;
+      font-size: 68px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.4);
+      animation: qPop 0.42s ease forwards, qFloat 2.2s ease-in-out 0.45s infinite;
+    }
+
+    /* 10 秒語音作答麥克風 + SVG 圓形倒數環 */
+    .mic-ring-wrap {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mic-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 132px;
+      height: 132px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    .mic-ring-bg { fill: none; stroke: #E2E8F0; stroke-width: 10; }
+    .mic-ring-fg {
+      fill: none;
+      stroke: #0EA5E9;
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 345.58;
+      stroke-dashoffset: 0;
+      transition: stroke-dashoffset 0.15s linear, stroke 0.25s ease;
+    }
+    .mic-ring-fg.warn { stroke: #F59E0B; }
+    @keyframes micBounce {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    #bigMicBtn {
+      position: relative;
+      z-index: 2;
+      width: 98px;
+      height: 98px;
+      border-radius: 50%;
+      border: 4px solid #FFFFFF;
+      background: linear-gradient(135deg, #38BDF8, #0284C7);
+      color: #FFFFFF;
+      font-size: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #0369A1;
+    }
+    #bigMicBtn.listening {
+      background: linear-gradient(135deg, #34D399, #059669);
+      box-shadow: 0 6px 0 #047857;
+      animation: micBounce 1.1s ease-in-out infinite;
+    }
+    #bigMicBtn.need-tap {
+      background: linear-gradient(135deg, #FBBF24, #F97316);
+      box-shadow: 0 6px 0 #C2410C;
+      animation: micBounce 0.9s ease-in-out infinite;
+    }
+    .mic-sec-badge {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      z-index: 4;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #1E293B;
+      color: #FFFFFF;
+      border: 3px solid #FFFFFF;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .live-transcript {
+      margin-top: 8px;
+      min-height: 28px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.92);
+      border: 2px solid #BAE6FD;
+      font-size: 14px;
+      font-weight: 800;
+      color: #0369A1;
+      text-align: center;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .prompt-pill {
+      margin-top: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      font-size: 14px;
+      font-weight: 900;
+      color: #92400E;
+      text-align: center;
+    }
+
+    /* 四選一救援網格 */
+    #stateRescueView { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #rescueGrid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .rescue-card {
+      background: #FFFFFF;
+      border: 4px solid #FDE68A;
+      border-radius: 22px;
+      padding: 8px;
+      box-shadow: 0 6px 0 #FCD34D;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      min-height: 116px;
+      transition: transform 0.1s ease;
+    }
+    .rescue-card:active { transform: translateY(3px); }
+    .rescue-svg { width: 72px; height: 72px; }
+    .rescue-name { font-size: 17px; font-weight: 900; color: var(--ink); margin-top: 2px; }
+    @keyframes shakeWrong { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .shake-wrong { animation: shakeWrong 0.35s ease; border-color: #FDA4AF !important; opacity: 0.6; }
+
+    /* 答對陽光放射大貼紙卡 */
+    #stateRevealView { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    @keyframes spinRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .sun-rays {
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.35) 0deg 15deg, transparent 15deg 30deg);
+      animation: spinRays 20s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes revealPop {
+      0% { opacity: 0; transform: scale(0.45) rotate(-6deg); }
+      70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+    @keyframes jellyBounce {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.16, 0.85); }
+      55% { transform: scale(0.92, 1.1); }
+      80% { transform: scale(1.05, 0.95); }
+      100% { transform: scale(1, 1); }
+    }
+    #heardAutoBadge {
+      position: relative;
+      z-index: 3;
+      margin-bottom: 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: #D1FAE5;
+      border: 2px solid #10B981;
+      color: #065F46;
+      font-size: 13px;
+      font-weight: 900;
+    }
+    #revealCard {
+      position: relative;
+      z-index: 2;
+      background: #FFFFFF;
+      border: 5px solid #10B981;
+      border-radius: 28px;
+      padding: 12px 24px;
+      box-shadow: 0 14px 32px rgba(16, 185, 129, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      animation: revealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    #revealCard.jelly { animation: jellyBounce 0.45s ease-in-out; }
+    #revealPraise {
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      font-size: 13px;
+      font-weight: 900;
+      color: #92400E;
+      margin-bottom: 6px;
+    }
+    #revealVisual {
+      width: 118px;
+      height: 118px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #FFFBEB, #FFFFFF);
+      border: 2px solid #FDE68A;
+      padding: 5px;
+    }
+    #revealAnswerName { font-size: 28px; font-weight: 900; margin-top: 4px; }
+    #revealStarsRow { font-size: 22px; letter-spacing: 3px; }
+    #revealCrownBadge {
+      margin-top: 3px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FACC15, #F59E0B);
+      color: #78350F;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    /* 孩子區底部按鈕（唯一重聽按鈕＋再說一次） */
+    .child-bottom {
+      position: relative;
+      z-index: 12;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .btn-child-pill {
+      padding: 9px 18px;
+      min-height: 44px;
+      border-radius: 999px;
+      border: 3px solid #FFFFFF;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #childRetryMicBtn { background: #10B981; box-shadow: 0 4px 0 #047857; }
+    #childReplayBtn { background: #0EA5E9; box-shadow: 0 4px 0 #0369A1; }
+    @keyframes replayGlow {
+      0%, 100% { transform: scale(1); box-shadow: 0 4px 0 #0369A1, 0 0 0 0 rgba(14,165,233,0.5); }
+      50% { transform: scale(1.06); box-shadow: 0 4px 0 #0369A1, 0 0 0 12px rgba(14,165,233,0); }
+    }
+    #childReplayBtn.hint { animation: replayGlow 1.1s ease-in-out infinite; }
+
+    /* 彩帶紙花 */
+    #confettiLayer, #sumConfettiLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 25; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece { position: absolute; top: 0; width: 11px; height: 15px; border-radius: 4px; animation: confettiFall 1.85s ease-out forwards; }
+
+    /* 下方：大人區（鐵律：完全不出現重聽按鈕！） */
+    #adultZone {
+      flex: 0 0 auto;
+      max-height: 44%;
+      background: var(--adult-bg);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .hud-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; font-weight: 800; }
+    .hud-pill { padding: 3px 9px; border-radius: 10px; background: #FFFFFF; border: 1.5px solid #CBD5E1; color: var(--ink); }
+    .hud-retrain { background: #F97316; border-color: #EA580C; color: #FFFFFF; }
+    .hud-assist-no { background: #D1FAE5; border-color: #34D399; color: #065F46; }
+    .hud-assist-yes { background: #FEF3C7; border-color: #FBBF24; color: #92400E; }
+
+    #micTogglePill {
+      margin-left: auto;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid #0284C7;
+      background: #E0F2FE;
+      color: #075985;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    #micTogglePill.off { border-color: #94A3B8; background: #F1F5F9; color: #475569; }
+
+    #peekDrawer {
+      background: #FFFFFF;
+      border: 2px solid #FBBF24;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* 沒把握 / 10 秒超時：大人確認卡 */
+    #adultConfirmCard {
+      background: #FFFBEB;
+      border: 2.5px solid #F59E0B;
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #adultConfirmText { font-size: 13px; font-weight: 900; color: #92400E; }
+    .confirm-btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .confirm-btn-row .btn { font-size: 13px; padding: 8px 4px; border-width: 2px; min-height: 44px; }
+
+    .adult-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .adult-actions .btn { padding: 8px 4px; font-size: 12px; min-height: 44px; border-width: 2px; }
+    .btn-adult-start { background: #0D9488; color: #FFFFFF; box-shadow: 0 3px 0 #115E59; }
+    .btn-adult-slow { background: #F97316; color: #FFFFFF; box-shadow: 0 3px 0 #C2410C; }
+    .btn-adult-peek { background: #FEF3C7; color: #92400E; box-shadow: 0 3px 0 #FCD34D; }
+    .btn-adult-voice { background: #E0F2FE; color: #075985; box-shadow: 0 3px 0 #7DD3FC; }
+
+    .judge-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-correct { padding: 10px; font-size: 16px; background: #10B981; color: #FFFFFF; box-shadow: 0 4px 0 #047857; min-height: 48px; }
+    .btn-wrong { padding: 10px; font-size: 16px; background: #F43F5E; color: #FFFFFF; box-shadow: 0 4px 0 #BE123C; min-height: 48px; }
+    #rescueAdultNote {
+      padding: 9px;
+      border-radius: 12px;
+      background: #FEF3C7;
+      border: 2px solid #F59E0B;
+      color: #92400E;
+      font-size: 13px;
+      font-weight: 800;
+      text-align: center;
+    }
+    #undoAutoBtn {
+      width: 100%;
+      padding: 9px;
+      font-size: 13px;
+      background: #FFE4E6;
+      color: #9F1239;
+      border-color: #FDA4AF;
+      border-width: 2px;
+      margin-bottom: 6px;
+    }
+    #nextBtn {
+      width: 100%;
+      padding: 12px;
+      font-size: 18px;
+      background: linear-gradient(135deg, #10B981, #0D9488);
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #0F766E;
+    }
+
+    /* =====================================================================
+       畫面 3：結算總結 & Modal 彈窗
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 150;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-box {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      max-height: 90dvh;
+      background: #FFFFFF;
+      border: 4px solid #FDE68A;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.28);
+    }
+    .modal-head { padding: 12px 16px; background: #FFFBEB; border-bottom: 2px solid #FDE68A; display: flex; align-items: center; justify-content: space-between; }
+    .modal-head h3 { margin: 0; font-size: 18px; font-weight: 900; }
+    .modal-body { padding: 14px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; }
+    .close-x { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #CBD5E1; background: #FFFFFF; font-weight: 900; cursor: pointer; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { border-radius: 14px; padding: 8px; text-align: center; border: 2px solid #E2E8F0; }
+    .stat-num { font-size: 24px; font-weight: 900; }
+    .stat-lbl { font-size: 11px; font-weight: 800; color: #475569; }
+    .setting-box { padding: 11px; border-radius: 14px; background: #F8FAFC; border: 2px solid #E2E8F0; font-size: 13px; font-weight: 700; }
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1.5px solid #E2E8F0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+    .tag-ok { background: #D1FAE5; color: #065F46; }
+    .tag-ast { background: #FEF3C7; color: #92400E; }
+    .tag-res { background: #FFE4E6; color: #9F1239; }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="hidden"></div>
+
+  <!-- ==================== 畫面 1：首頁 7 大類別選擇大廳 ==================== -->
+  <section id="homeScreen">
+    <div class="deco-layer">
+      <div class="cloud-a">
+        <svg width="110" height="50" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/></svg>
+      </div>
+      <div class="cloud-b">
+        <svg width="96" height="44" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#FDE68A" stroke-width="3"/></svg>
+      </div>
+      <div class="twinkle-a">✨</div>
+      <div class="twinkle-b">🎵</div>
+    </div>
+
+    <div class="home-wrap">
+      <header class="home-header">
+        <div class="brand">
+          <div class="mascot-box">
+            <svg viewBox="0 0 100 100" width="46" height="46">
+              <path d="M52 14 C28 14 16 32 18 52 C20 68 32 82 44 86 C56 90 66 82 66 72 C66 64 58 60 52 56 C46 52 44 44 50 38 C56 32 64 34 66 42 C68 50 76 50 76 40 C76 24 66 14 52 14 Z" fill="#FFFBEB" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/>
+              <circle cx="44" cy="48" r="4" fill="#2D3748"/>
+              <circle cx="56" cy="48" r="4" fill="#2D3748"/>
+              <path d="M44 58 Q50 64 56 58" fill="none" stroke="#2D3748" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M78 28 Q86 38 78 48" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1>聽覺描述開放式遊戲</h1>
+            <p>iPad / iPhone Safari 半自動語音判題版・7 大類共 74 題</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span class="chip-star">⭐ 已收集 <span id="homeTotalStars">0</span> 顆星</span>
+          <button id="homeHistoryBtn" class="btn btn-header">📊 練習紀錄</button>
+          <button id="homeVoiceBtn" class="btn btn-header">🎙️ 語音與麥克風</button>
+        </div>
+      </header>
+
+      <div id="categoryGrid">
+        <!-- 若 JavaScript 正常載入，此提示會立刻被 7 大類別卡片取代 -->
+        <div class="fallback-notice">
+          📱 若在 iPhone / iPad「檔案」App 預覽看不到類別，是因為預覽模式停用了互動程式，請上傳至 GitHub Pages 後用 Safari 開啟。
+        </div>
+      </div>
+
+      <div class="quick-row">
+        <button id="mixedModeBtn" class="btn btn-quick btn-mixed">
+          <div>
+            <div style="font-size:18px;">🎲 全部混和 10 題</div>
+            <div style="font-size:12px; opacity:0.9;">74 題隨機抽考・優先混入待重練題</div>
+          </div>
+          <span style="font-size:22px;">→</span>
+        </button>
+        <button id="retryModeBtn" class="btn btn-quick btn-retry-mode">
+          <div>
+            <div id="retryTitle" style="font-size:18px;">🔁 重練專區 (0)</div>
+            <div style="font-size:12px; opacity:0.9;">累積 3 次獨立答對就畢業移出</div>
+          </div>
+          <span style="font-size:22px;">→</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 畫面 2：遊戲頁（嚴格上下角色分區） ==================== -->
+  <section id="playScreen" class="hidden">
+    <!-- 上方：孩子區（唯一允許出現「🔊 再聽一次」重聽按鈕） -->
+    <main id="childZone">
+      <div id="confettiLayer"></div>
+      <div class="child-top">
+        <button id="backHomeBtn" class="btn-home-mini">← 首頁</button>
+        <div id="starTrack"></div>
+        <div style="width:54px;"></div>
+      </div>
+
+      <div class="child-stage">
+        <!-- 準備狀態：呼吸脈衝大耳朵 -->
+        <div id="stateWaitView" style="display:flex; flex-direction:column; align-items:center;">
+          <button id="bigEarStartBtn" aria-label="點耳朵開始聽">
+            <svg viewBox="0 0 120 120" width="112" height="112">
+              <path d="M56 16 C28 16 14 38 18 62 C20 82 34 98 48 102 C62 106 74 96 74 84 C74 74 64 68 58 62 C50 56 48 48 54 40 C60 32 72 34 74 44 C76 54 84 54 84 42 C84 24 72 16 56 16 Z" fill="#FFFBEB" stroke="#2D3748" stroke-width="6" stroke-linejoin="round"/>
+              <circle cx="46" cy="54" r="4.5" fill="#2D3748"/>
+              <circle cx="60" cy="54" r="4.5" fill="#2D3748"/>
+              <path d="M46 66 Q53 74 60 66" fill="none" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/>
+              <path d="M88 42 Q98 54 88 66" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
+              <path d="M98 30 Q114 54 98 78" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="ear-label">👂 點耳朵開始聽！</div>
+        </div>
+
+        <!-- 播音狀態：垂直 1→2→3→4 ＋ 問號 / 10 秒語音作答區 -->
+        <div id="stateListenView" class="hidden">
+          <div id="cueStack">
+            <div id="cueBadge1" class="cue-block c1"><span>1</span><span class="cue-wave">🔊</span></div>
+            <div id="cueBadge2" class="cue-block c2"><span>2</span><span class="cue-wave">🔊</span></div>
+            <div id="cueBadge3" class="cue-block c3"><span>3</span><span class="cue-wave">🔊</span></div>
+            <div id="cueBadge4" class="cue-block c4"><span>4</span><span class="cue-wave">🔊</span></div>
+          </div>
+          <div class="listen-right">
+            <div id="listeningEar">
+              <div class="ear-circle-small">
+                <svg viewBox="0 0 120 120" width="82" height="82">
+                  <path d="M56 18 C30 18 18 38 22 60 C24 78 36 92 48 96 C60 100 70 92 70 80 C70 72 62 66 56 60 C50 54 48 48 54 40" fill="#FDE68A" stroke="#2D3748" stroke-width="5.5" stroke-linejoin="round"/>
+                  <line x1="82" y1="38" x2="82" y2="70" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/>
+                  <line x1="95" y1="28" x2="95" y2="80" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+                  <line x1="108" y1="40" x2="108" y2="68" stroke="#10B981" stroke-width="7" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="prompt-pill" style="background:#E0F2FE; border-color:#38BDF8; color:#075985;">仔細聽喔...</div>
+            </div>
+
+            <!-- 純手動模式：問號氣泡 -->
+            <div id="questionPrompt" class="hidden" style="display:flex; flex-direction:column; align-items:center;">
+              <div class="q-bubble">?</div>
+              <div id="guessPromptText" class="prompt-pill">可以猜囉！</div>
+            </div>
+
+            <!-- 半自動模式：大麥克風 + SVG 10 秒倒數環 -->
+            <div id="micAnswerZone" class="hidden" style="display:flex; flex-direction:column; align-items:center;">
+              <div class="mic-ring-wrap">
+                <svg class="mic-ring-svg" viewBox="0 0 132 132">
+                  <circle class="mic-ring-bg" cx="66" cy="66" r="55"></circle>
+                  <circle id="micRingFg" class="mic-ring-fg" cx="66" cy="66" r="55"></circle>
+                </svg>
+                <button id="bigMicBtn" aria-label="點麥克風說話">🎤</button>
+                <div id="micSecBadge" class="mic-sec-badge">10</div>
+              </div>
+              <div id="liveTranscript" class="live-transcript">準備聽小朋友說答案…</div>
+              <div id="micPromptPill" class="prompt-pill">換小朋友說答案囉！</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 三錯救援：同類別四選一圖片網格 -->
+        <div id="stateRescueView" class="hidden">
+          <div class="prompt-pill">點點看，是哪一個呢？</div>
+          <div id="rescueGrid"></div>
+        </div>
+
+        <!-- 答對正增強慶祝：陽光放射大貼紙卡 -->
+        <div id="stateRevealView" class="hidden">
+          <div class="sun-rays"></div>
+          <div id="heardAutoBadge" class="hidden">🎉 聽到你說：「」！</div>
+          <div id="revealCard">
+            <div id="revealPraise">答對了！太棒了！</div>
+            <div id="revealVisual"></div>
+            <div id="revealAnswerName"></div>
+            <div id="revealStarsRow"></div>
+            <div id="revealCrownBadge" class="hidden">👑 太厲害！過關移出重練！</div>
+          </div>
+          <div style="font-size:11px; font-weight:700; color:#64748B; margin-top:4px;">點點看大貼紙會有驚喜喔 ✨</div>
+        </div>
+      </div>
+
+      <!-- 孩子區唯一重聽按鈕＋再說一次 -->
+      <div class="child-bottom">
+        <button id="childRetryMicBtn" class="btn-child-pill hidden">🎤 再說一次</button>
+        <button id="childReplayBtn" class="btn-child-pill hidden">🔊 再聽一次</button>
+      </div>
+    </main>
+
+    <!-- 下方：大人區（鐵律：完全不出現重聽按鈕！） -->
+    <footer id="adultZone">
+      <div class="hud-row">
+        <span class="hud-pill">第 <span id="hudIndex">1</span>/<span id="hudTotal">10</span> 題</span>
+        <span id="hudCatBadge" class="hud-pill">餐具</span>
+        <span id="hudStateBadge" class="hud-pill">一般題・0/3</span>
+        <span id="hudAssistBadge" class="hud-pill hud-assist-no">無輔助</span>
+        <span id="hudWrongBadge" class="hud-pill">錯 0/3</span>
+        <button id="micTogglePill">🎤 語音判題：開</button>
+      </div>
+
+      <div id="peekDrawer" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:900; color:#B45309;">謎底：<span id="peekAnswer"></span></span>
+        </div>
+        <div id="peekClues" style="display:flex; flex-wrap:wrap; gap:4px 10px;"></div>
+        <div style="font-size:11px; color:#64748B;">可接受說法：<span id="peekAliases"></span></div>
+      </div>
+
+      <!-- 沒把握 / 10 秒超時：大人確認卡 -->
+      <div id="adultConfirmCard" class="hidden">
+        <div id="adultConfirmText">系統好像聽到：「」</div>
+        <div class="confirm-btn-row">
+          <button id="confirmRightBtn" class="btn" style="background:#10B981; color:#FFFFFF; box-shadow:0 3px 0 #047857;">✅ 其實講對了！</button>
+          <button id="confirmWrongBtn" class="btn" style="background:#F43F5E; color:#FFFFFF; box-shadow:0 3px 0 #BE123C;">❌ 猜錯</button>
+          <button id="confirmRetryMicBtn" class="btn" style="background:#0EA5E9; color:#FFFFFF; box-shadow:0 3px 0 #0369A1;">🎤 再收音10秒</button>
+        </div>
+      </div>
+
+      <div class="adult-actions">
+        <button id="adultStartBtn" class="btn btn-adult-start">▶ 開始聽題</button>
+        <button id="slowBtn" class="btn btn-adult-slow">🐢 慢慢說</button>
+        <button id="togglePeekBtn" class="btn btn-adult-peek">👀 偷看題目</button>
+        <button id="adultVoiceBtn" class="btn btn-adult-voice">🎙️ 設定</button>
+      </div>
+
+      <div id="judgeRow" class="judge-row">
+        <button id="correctBtn" class="btn btn-correct">✅ 答對了</button>
+        <button id="wrongBtn" class="btn btn-wrong">❌ 猜錯</button>
+      </div>
+
+      <div id="rescueAdultNote" class="hidden">請讓小朋友在上方點選正確圖片（選對才能前進）</div>
+
+      <div id="nextRow" class="hidden">
+        <button id="undoAutoBtn" class="btn hidden">↩️ 聽錯了，改判沒答對</button>
+        <button id="nextBtn" class="btn">➡️ 下一題</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ==================== 彈窗 1：回合結算總結 ==================== -->
+  <div id="summaryModal" class="modal-backdrop hidden">
+    <div id="sumConfettiLayer"></div>
+    <div class="modal-box" style="max-width:640px;">
+      <div class="modal-head">
+        <h3>🎉 本回合總結報告</h3>
+        <button id="sumCloseBtn" class="close-x">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="sumMetaText" style="font-size:13px; font-weight:800; color:#475569; text-align:center;"></div>
+        <div class="stat-grid">
+          <div class="stat-card" style="background:#ECFDF5; border-color:#6EE7B7;">
+            <div id="sumInd" class="stat-num" style="color:#059669;">0</div>
+            <div class="stat-lbl">獨立無輔助答對</div>
+          </div>
+          <div class="stat-card" style="background:#E0F2FE; border-color:#7DD3FC;">
+            <div id="sumAuto" class="stat-num" style="color:#0284C7;">0</div>
+            <div class="stat-lbl">自動語音判對</div>
+          </div>
+          <div class="stat-card" style="background:#FEF2F2; border-color:#FCA5A5;">
+            <div id="sumRetrainCount" class="stat-num" style="color:#E11D48;">0</div>
+            <div class="stat-lbl">目前待重練總數</div>
+          </div>
+        </div>
+        <div class="setting-box" style="background:#F0F9FF; border-color:#7DD3FC;">
+          <div>👑 本回合移出重練：<span id="sumGrad">無</span></div>
+          <div style="margin-top:4px;">🔁 新增／留在重練：<span id="sumRetrainNames">無</span></div>
+        </div>
+        <div id="sumList" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto;"></div>
+        <button id="copyReportBtn" class="btn" style="width:100%; padding:13px; background:#0EA5E9; color:#FFFFFF; box-shadow:0 4px 0 #0369A1;">
+          📋 複製紀錄給老師
+        </button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <button id="sumRetryBtn" class="btn" style="padding:11px; background:#10B981; color:#FFFFFF; box-shadow:0 4px 0 #047857;">🔁 再玩一回合</button>
+          <button id="sumHomeBtn" class="btn" style="padding:11px; background:#E2E8F0; color:#1E293B; box-shadow:0 4px 0 #94A3B8;">🏠 回首頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：🎙️ 語音與麥克風設定 ==================== -->
+  <div id="voiceModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:540px;">
+      <div class="modal-head">
+        <h3>🎙️ 語音與麥克風設定</h3>
+        <button id="closeVoiceModalBtn" class="close-x">✕</button>
+      </div>
+      <div class="modal-body">
+        <!-- iPad / iPhone 麥克風偵測與測試 -->
+        <div class="setting-box" style="background:#ECFDF5; border-color:#6EE7B7;">
+          <div style="font-weight:900; color:#065F46; margin-bottom:4px;">🎤 iPad / iPhone 麥克風狀態與測試</div>
+          <div id="micEnvStatus" style="font-size:12px; color:#047857; margin-bottom:8px;">偵測中…</div>
+          <button id="testMic5sBtn" class="btn" style="width:100%; padding:10px; background:#10B981; color:#FFFFFF; box-shadow:0 3px 0 #047857;">
+            🎤 測試麥克風收音（5 秒）
+          </button>
+          <div id="testMicResult" style="margin-top:6px; font-size:12px; font-weight:800; color:#065F46;"></div>
+        </div>
+
+        <div class="setting-box" style="background:#FFFBEB; border-color:#FCD34D; font-size:12px; color:#92400E; line-height:1.55;">
+          <div style="font-weight:900; margin-bottom:3px;">📱 iPad / iPhone Safari 小提醒</div>
+          1. 請透過正式 <b>https://</b> 網址用 <b>Safari</b> 打開（預覽框或本機檔案可能擋住麥克風）。<br/>
+          2. 首次點擊麥克風請選擇「<b>允許</b>」。<br/>
+          3. 確認側邊靜音鍵沒有開啟、媒體音量夠大。<br/>
+          4. 若 Safari 自動開啟麥克風被擋，只要請小朋友點一下畫面上的大麥克風即可！
+        </div>
+
+        <div class="setting-box">
+          <div style="margin-bottom:6px;">選擇語音角色（台灣腔 zh-TW 優先）</div>
+          <select id="voiceSelect" style="width:100%; padding:9px; border-radius:10px; border:2px solid #CBD5E1; font-weight:700;"></select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="setting-box">
+            <div>正常語速：<span id="normalRateVal">0.90</span></div>
+            <input id="normalRateInput" type="range" min="0.70" max="1.15" step="0.01" style="width:100%; margin-top:6px;" />
+          </div>
+          <div class="setting-box">
+            <div>慢慢說：<span id="slowRateVal">0.65</span></div>
+            <input id="slowRateInput" type="range" min="0.45" max="0.85" step="0.01" style="width:100%; margin-top:6px;" />
+          </div>
+        </div>
+        <label class="setting-box" style="display:flex; align-items:center; justify-content:space-between; cursor:pointer;">
+          <div>
+            <div>破音字校正（長→ㄔㄤˊ / 盛→ㄔㄥˊ）</div>
+            <div style="font-size:11px; color:#64748B;">自動保護「長在、長大、長的…」與顯示原文</div>
+          </div>
+          <input id="polyphoneToggle" type="checkbox" style="width:22px; height:22px;" />
+        </label>
+        <div style="display:grid; grid-template-columns:1fr; gap:7px;">
+          <button id="testBtn1" class="btn" style="padding:9px; background:#E0F2FE; color:#075985;">🔊 試聽：他細細長長的</button>
+          <button id="testBtn2" class="btn" style="padding:9px; background:#E0F2FE; color:#075985;">🔊 試聽：他長在果樹上面</button>
+          <button id="testBtn3" class="btn" style="padding:9px; background:#E0F2FE; color:#075985;">🔊 試聽：他可以幫忙盛飯</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：📊 練習紀錄與重練清單 ==================== -->
+  <div id="historyModal" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:620px;">
+      <div class="modal-head">
+        <h3>📊 練習紀錄與重練清單</h3>
+        <button id="closeHistoryBtn" class="close-x">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-box" style="background:#FFF7ED; border-color:#FDBA74;">
+          <div style="font-weight:900; color:#9A3412; margin-bottom:4px;">🔁 目前所有待重練題目（<span id="histRetrainCount">0</span>）</div>
+          <div id="histRetrainList" style="font-size:12px; color:#7C2D12; line-height:1.6;"></div>
+        </div>
+        <div>
+          <div style="font-weight:900; font-size:14px; margin-bottom:6px;">歷次練習紀錄</div>
+          <div id="histLogs" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
+        </div>
+        <button id="resetAllBtn" class="btn" style="padding:11px; background:#FFE4E6; color:#9F1239; border-color:#FDA4AF;">
+          🗑️ 重置全部進度與紀錄
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 二次確認重置彈窗 -->
+  <div id="confirmModal" class="modal-backdrop hidden" style="z-index:200;">
+    <div class="modal-box" style="max-width:360px; padding:22px; text-align:center;">
+      <div style="font-size:38px;">⚠️</div>
+      <h4 style="margin:6px 0; font-size:19px;">確定要重置全部紀錄嗎？</h4>
+      <p style="margin:0 0 16px; font-size:13px; color:#64748B;">74 題累積次數、重練清單與星星將全部歸零。</p>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <button id="confirmCancelBtn" class="btn" style="padding:10px; background:#E2E8F0; color:#1E293B;">取消</button>
+        <button id="confirmOkBtn" class="btn" style="padding:10px; background:#F43F5E; color:#FFFFFF;">確定重置</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 一、定稿類別與完整 74 題逐字題庫（id 1~74，100% 照錄）
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'cutlery', name: '餐具', color: '#FF9E64', bg: '#FFF3E8', emoji: '🍽️' },
+      { id: 'appliances', name: '電器', color: '#5BA4F5', bg: '#ECF5FF', emoji: '🔌' },
+      { id: 'daily', name: '日常用品', color: '#45B89E', bg: '#E9FAF6', emoji: '🧴' },
+      { id: 'food', name: '食物', color: '#F59E0B', bg: '#FFFBEB', emoji: '🍱' },
+      { id: 'fruit', name: '水果', color: '#F46B7A', bg: '#FFF0F2', emoji: '🍎' },
+      { id: 'animals', name: '動物', color: '#9D7BF0', bg: '#F4F0FF', badge: '加強練習', emoji: '🐾' },
+      { id: 'vehicles', name: '交通工具', color: '#38BDF8', bg: '#EDF9FF', emoji: '🚌' }
+    ];
+    const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+    const ITEM_DATA = [
+      // 一、餐具（10 題）
+      { id: 1, category: 'cutlery', answer: '湯匙', fixedDistractors: ['碗', '杯子', '盤子'], clues: ['他是一種餐具', '他會出現在廚房', '他長長圓圓的', '他可以挖東西吃'] },
+      { id: 2, category: 'cutlery', answer: '叉子', clues: ['他是一種餐具', '他會出現在餐桌', '他前面尖尖的', '他可以把食物叉起來'] },
+      { id: 3, category: 'cutlery', answer: '筷子', clues: ['他是一種餐具', '他是一雙的', '他細細長長的', '他可以夾東西吃'] },
+      { id: 4, category: 'cutlery', answer: '碗', clues: ['他是一種餐具', '他放在飯桌上面', '他圓圓深深的', '他可以拿來裝飯'] },
+      { id: 5, category: 'cutlery', answer: '盤子', clues: ['他是一種餐具', '他會出現在廚房', '他圓圓扁扁的', '他可以拿來裝菜'] },
+      { id: 6, category: 'cutlery', answer: '杯子', clues: ['他是一種餐具', '他放在桌子上', '他圓圓高高的', '他可以裝水來喝'] },
+      { id: 7, category: 'cutlery', answer: '吸管', clues: ['他是一種餐具', '他會插在飲料上', '他細細長長的', '他可以拿來吸飲料'] },
+      { id: 8, category: 'cutlery', answer: '鍋子', clues: ['他是一種餐具', '他會在瓦斯爐上', '他大大深深的', '他可以煮很多湯'] },
+      { id: 9, category: 'cutlery', answer: '飯匙', clues: ['他是一種餐具', '他站在電鍋旁邊', '他扁扁白白的', '他可以幫忙盛飯'] },
+      { id: 10, category: 'cutlery', answer: '水壺', clues: ['他是一種餐具', '他會帶去上學', '他有蓋子跟吸管', '他可以帶出門喝'] },
+
+      // 二、電器（10 題）
+      { id: 11, category: 'appliances', answer: '電視', clues: ['他是一種電器', '他掛在客廳牆上', '他方方大大的', '他可以看卡通節目'] },
+      { id: 12, category: 'appliances', answer: '冰箱', clues: ['他是一種電器', '他在廚房裡面', '他裡面冰冰的', '他可以把食物冰起來'] },
+      { id: 13, category: 'appliances', answer: '電風扇', clues: ['他是一種電器', '他夏天常常出現', '他會一直轉', '他可以吹出涼涼的風'] },
+      { id: 14, category: 'appliances', answer: '冷氣', clues: ['他是一種電器', '他裝在很高的地方', '他吹出來好冰涼', '他讓夏天變得很舒服'] },
+      { id: 15, category: 'appliances', answer: '洗衣機', clues: ['他是一種電器', '他放在陽台角落', '他會不停地轉圈圈', '他可以幫忙洗衣服'] },
+      { id: 16, category: 'appliances', answer: '電鍋', clues: ['他是一種電器', '他放在廚房', '他圓圓的有蓋子', '他可以煮米'] },
+      { id: 17, category: 'appliances', answer: '吸塵器', clues: ['他是一種電器', '他在家裡地上跑', '他可以把地板吸乾淨', '他聲音嗡嗡大聲響'] },
+      { id: 18, category: 'appliances', answer: '吹風機', clues: ['他是一種電器', '他會出現在浴室', '他吹出來暖暖的風', '他可以把頭髮吹乾'] },
+      { id: 19, category: 'appliances', answer: '微波爐', clues: ['他是一種電器', '他放在廚房桌上', '他方方的會叮一聲', '他可以把菜很快加熱'] },
+      { id: 20, category: 'appliances', answer: '檯燈', clues: ['他是一種電器', '他放在書桌上面', '他按一下就會發亮', '他可以照亮書'] },
+
+      // 三、日常用品（10 題）
+      { id: 21, category: 'daily', answer: '牙刷', fixedDistractors: ['漱口杯', '衛生紙', '梳子'], clues: ['他是日常用品', '他會出現在廁所', '他長長細細的', '他可以把牙齒清乾淨'] },
+      { id: 22, category: 'daily', answer: '漱口杯', clues: ['他是日常用品', '他放在洗手台邊', '他小小圓圓的', '他刷牙時用來裝水'] },
+      { id: 23, category: 'daily', answer: '衛生紙', clues: ['他是日常用品', '他放在餐廳的桌上', '他白白軟軟的', '他可以拿來擦嘴巴'] },
+      { id: 24, category: 'daily', answer: '梳子', clues: ['他是日常用品', '他會出現在廁所', '他有一排小小齒', '他可以把頭髮梳整齊'] },
+      { id: 25, category: 'daily', answer: '毛巾', clues: ['他是日常用品', '他掛在浴室裡面', '他方方的', '他可以把臉擦乾'] },
+      { id: 26, category: 'daily', answer: '雨傘', clues: ['他是日常用品', '他下雨天會出來', '他張開像大蘑菇', '他可以幫我們擋雨水'] },
+      { id: 27, category: 'daily', answer: '肥皂', clues: ['他是日常用品', '他放在洗手台邊', '他滑滑的會起泡泡', '他可以把小手洗香香'] },
+      { id: 28, category: 'daily', answer: '剪刀', clues: ['他是日常用品', '他放在抽屜裡面', '他可以把紙剪斷', '他會發出喀擦喀嚓的聲音'] },
+      { id: 29, category: 'daily', answer: '時鐘', clues: ['他是日常用品', '他掛在家裡牆上', '他圓圓的有指針', '他可以告訴我們幾點'] },
+      { id: 30, category: 'daily', answer: '枕頭', clues: ['他是日常用品', '他放在床上面', '他是長方形軟軟的', '他睡覺時會用到'] },
+
+      // 四、食物（10 題）
+      { id: 31, category: 'food', answer: '白飯', clues: ['他是一種食物', '他常常裝在碗裡', '他一粒一粒的', '他是白色的'] },
+      { id: 32, category: 'food', answer: '麵條', clues: ['他是一種食物', '他泡在熱湯裡', '他細細長長的', '他會滑滑的吸進嘴'] },
+      { id: 33, category: 'food', answer: '雞蛋', clues: ['他是一種食物', '他冰在冰箱', '他是橢圓形', '他有白色硬硬的外殼'] },
+      { id: 34, category: 'food', answer: '麵包', clues: ['他是一種食物', '他可以當早餐', '他是黃色的', '他軟軟香香的'] },
+      { id: 35, category: 'food', answer: '披薩', clues: ['他是一種食物', '他裝在大紙盒裡', '他會切成三角形', '他上面有起司'] },
+      { id: 36, category: 'food', answer: '餃子', clues: ['他是一種食物', '他要煮熟再來吃', '他像是小元寶', '他皮裡面包肉肉'] },
+      { id: 37, category: 'food', answer: '優格', clues: ['他是一種食物', '他冰在冰箱裡面', '他白白酸酸甜甜的', '他要用小湯匙挖著吃'] },
+      { id: 38, category: 'food', answer: '玉米', clues: ['他是一種食物', '他常放在火鍋裡', '他黃黃一顆一顆的', '他咬下去甜甜脆脆'] },
+      { id: 39, category: 'food', answer: '豆腐', clues: ['他是一種食物', '他煮在湯裡面', '他白白嫩嫩方方的', '他咬下去軟軟的'] },
+      { id: 40, category: 'food', answer: '包子', clues: ['他是一種食物', '他要用電鍋蒸', '他圓圓胖胖的', '他裡面會包肉'] },
+
+      // 五、水果（10 題）
+      { id: 41, category: 'fruit', answer: '蘋果', clues: ['他是一種水果', '他長在果樹上面', '他圓圓紅紅的', '他咬下去脆脆的'] },
+      { id: 42, category: 'fruit', answer: '香蕉', clues: ['他是一種水果', '他黃黃一串', '他彎彎長長的', '他要剝開外皮再吃'] },
+      { id: 43, category: 'fruit', answer: '西瓜', clues: ['他是一種水果', '他長的又大又圓', '他皮是綠色裡面是紅色的', '他吃起來好甜又多汁'] },
+      { id: 44, category: 'fruit', answer: '草莓', clues: ['他是一種水果', '他長在矮矮地上', '他是紅色的', '他吃起來酸酸甜甜'] },
+      { id: 45, category: 'fruit', answer: '葡萄', clues: ['他是一種水果', '他一串一串掛著', '他小小圓圓的', '他是紫色或綠色的'] },
+      { id: 46, category: 'fruit', answer: '橘子', clues: ['他是一種水果', '他冬天常常吃得到', '他橘色圓圓的', '他剝皮裡面一瓣一瓣'] },
+      { id: 47, category: 'fruit', answer: '鳳梨', clues: ['他是一種水果', '他長在地上草叢', '他頭上有綠色葉子', '他外皮刺刺裡面黃黃'] },
+      { id: 48, category: 'fruit', answer: '芭樂', clues: ['他是一種水果', '他裡面是白色外皮綠色', '他圓圓的', '他咬下去脆脆的'] },
+      { id: 49, category: 'fruit', answer: '芒果', clues: ['他是一種水果', '他夏天才吃得到', '他黃黃香香', '他中間有大大的籽'] },
+      { id: 50, category: 'fruit', answer: '奇異果', clues: ['他是一種水果', '他外皮毛毛的', '他是咖啡色的', '他切開綠綠有黑籽'] },
+
+      // 六、動物（12 題）
+      { id: 51, category: 'animals', answer: '狗狗', clues: ['他是一種動物', '他喜歡吃骨頭', '他有毛毛的尾巴', '他會汪汪叫'] },
+      { id: 52, category: 'animals', answer: '貓咪', clues: ['他是一種動物', '他喜歡曬太陽', '他喜歡吃魚', '他會喵喵叫'] },
+      { id: 53, category: 'animals', answer: '大象', clues: ['他是一種動物', '他住在動物園裡', '他身體是灰色的', '他有長長的鼻子'] },
+      { id: 54, category: 'animals', answer: '長頸鹿', clues: ['他是一種動物', '他住在草原', '他身上有棕色斑點', '他有長長的脖子'] },
+      { id: 55, category: 'animals', answer: '兔子', clues: ['他是一種動物', '他喜歡吃紅蘿蔔', '他有長長的耳朵', '他會蹦蹦跳跳的'] },
+      { id: 56, category: 'animals', answer: '獅子', clues: ['他是一種動物', '他住在草原上面', '他有鬃毛', '他會發出吼的聲音'] },
+      { id: 57, category: 'animals', answer: '猴子', clues: ['他是一種動物', '他住在高高樹上', '他愛爬樹', '他愛吃香蕉'] },
+      { id: 58, category: 'animals', answer: '企鵝', clues: ['他是一種動物', '他喜歡很冷的地方', '他肚子是白色的', '他走路搖搖晃晃的'] },
+      { id: 59, category: 'animals', answer: '青蛙', clues: ['他是一種動物', '他住在池塘邊', '他是綠色的', '他會呱呱叫'] },
+      { id: 60, category: 'animals', answer: '烏龜', clues: ['他是一種動物', '他住在水池裡面', '他背著硬硬的殼', '他走路慢慢吞吞的'] },
+      { id: 61, category: 'animals', answer: '魚兒', clues: ['他是一種動物', '他住在水裡面', '他身上有亮亮魚鱗', '他會擺尾巴游來游去'] },
+      { id: 62, category: 'animals', answer: '恐龍', clues: ['他是一種動物', '他是很久以前的生物', '他身體超級無敵大', '他張開嘴會吼吼叫'] },
+
+      // 七、交通工具（12 題）
+      { id: 63, category: 'vehicles', answer: '公車', clues: ['他是交通工具', '他在馬路上面跑', '他車身大大長長的', '他可以載好多人'] },
+      { id: 64, category: 'vehicles', answer: '火車', clues: ['他是交通工具', '他在鐵軌上面開', '他一節一節接起來', '他會發出嘟嘟聲'] },
+      { id: 65, category: 'vehicles', answer: '捷運', clues: ['他是交通工具', '他常在地下跑', '他車門開會嗶嗶叫', '他可以很快到市區'] },
+      { id: 66, category: 'vehicles', answer: '飛機', clues: ['他是交通工具', '他在天空白雲飛', '他有大大的翅膀', '他帶我們出國旅行'] },
+      { id: 67, category: 'vehicles', answer: '輪船', clues: ['他是交通工具', '他在水面上開著', '他身體大大浮著', '他可以帶人過大海'] },
+      { id: 68, category: 'vehicles', answer: '消防車', clues: ['他是交通工具', '他全身紅通通的', '他車頂有高高雲梯', '他趕去幫忙撲滅火'] },
+      { id: 69, category: 'vehicles', answer: '救護車', clues: ['他是交通工具', '他車身白白有紅線', '他會喔伊喔伊響', '他載病人去醫院'] },
+      { id: 70, category: 'vehicles', answer: '警車', clues: ['他是交通工具', '他有閃閃紅藍燈', '他載著警察叔叔', '他會去抓壞人'] },
+      { id: 71, category: 'vehicles', answer: '垃圾車', clues: ['他是交通工具', '他傍晚會來巷口', '他會播放音樂聲', '他幫忙收走垃圾'] },
+      { id: 72, category: 'vehicles', answer: '挖土機', clues: ['他是交通工具', '他出現在工地裡', '他有黃色長手臂', '他可以幫忙挖泥土'] },
+      { id: 73, category: 'vehicles', answer: '腳踏車', clues: ['他是交通工具', '他只有兩個輪子', '他不用加汽油喔', '他要用雙腳踩著騎'] },
+      { id: 74, category: 'vehicles', answer: '汽車', clues: ['他是交通工具', '他在馬路上開', '他有四個圓圓輪子', '他載著全家去玩'] }
+    ];
+
+    // 全部 74 題台灣口語別名與 ASR 常見同音/近音錯字庫
+    const ALIAS_MAP = {
+      '湯匙': ['湯匙','湯池','湯瓷','湯持','湯食','調羹','勺子','小湯匙','大湯匙'],
+      '叉子': ['叉子','插子','茶子','小叉子'],
+      '筷子': ['筷子','快子','怪子','一雙筷子'],
+      '碗': ['碗','飯碗','小碗','大碗','晚'],
+      '盤子': ['盤子','菜盤','圓盤','小盤子','盤'],
+      '杯子': ['杯子','水杯','馬克杯','飲料杯','小杯子','杯'],
+      '吸管': ['吸管','西管','稀管','細管'],
+      '鍋子': ['鍋子','湯鍋','煮鍋','大鍋子','鍋'],
+      '飯匙': ['飯匙','飯勺','飯池','范匙','範匙','盛飯匙'],
+      '水壺': ['水壺','水瓶','水湖','水胡','飲料壺'],
+      '電視': ['電視','電視機','客廳電視'],
+      '冰箱': ['冰箱','兵箱','賓箱','電冰箱'],
+      '電風扇': ['電風扇','風扇','電扇'],
+      '冷氣': ['冷氣','冷氣機','空調'],
+      '洗衣機': ['洗衣機','洗衣','喜衣機'],
+      '電鍋': ['電鍋','電子鍋','大同電鍋','店鍋','墊鍋','電果'],
+      '吸塵器': ['吸塵器','吸塵機','吸城器','掃地機'],
+      '吹風機': ['吹風機','吹風','風筒'],
+      '微波爐': ['微波爐','微波','唯波爐','叮咚'],
+      '檯燈': ['檯燈','台燈','抬燈','桌燈','書桌燈'],
+      '牙刷': ['牙刷','芽刷','鴨刷','壓刷','小牙刷'],
+      '漱口杯': ['漱口杯','刷牙杯','牙刷杯','樹口杯','素口杯'],
+      '衛生紙': ['衛生紙','面紙','紙巾','擦嘴紙','衛生指'],
+      '梳子': ['梳子','書子','輸子','蘇子','梳頭'],
+      '毛巾': ['毛巾','毛金','毛精','洗臉巾','小毛巾'],
+      '雨傘': ['雨傘','傘','雨善','雨閃','大傘','小傘'],
+      '肥皂': ['肥皂','香皂','肥造','費皂','洗手皂'],
+      '剪刀': ['剪刀','減刀','簡刀','撿刀','小剪刀'],
+      '時鐘': ['時鐘','鐘','鬧鐘','掛鐘','實中','石中','食中','時中'],
+      '枕頭': ['枕頭','診頭','整頭','震頭','小枕頭'],
+      '白飯': ['白飯','飯','米飯','白範','白帆'],
+      '麵條': ['麵條','麵','面條','陽春麵','拉麵','麵麵'],
+      '雞蛋': ['雞蛋','蛋','機蛋','激蛋','白煮蛋'],
+      '麵包': ['麵包','面包','吐司','餐包'],
+      '披薩': ['披薩','比薩','pizza','批薩'],
+      '餃子': ['餃子','水餃','煎餃','鍋貼','角子','腳子'],
+      '優格': ['優格','優哥','油格','優歌','酸奶'],
+      '玉米': ['玉米','玉蜀黍','遇米','預米','育米'],
+      '豆腐': ['豆腐','豆付','豆富','嫩豆腐','板豆腐'],
+      '包子': ['包子','肉包','菜包','抱子','報子','包紙'],
+      '蘋果': ['蘋果','apple','平果','評果'],
+      '香蕉': ['香蕉','banana','相蕉','香嬌'],
+      '西瓜': ['西瓜','希瓜','惜瓜','大西瓜'],
+      '草莓': ['草莓','草梅','吵莓','小草莓'],
+      '葡萄': ['葡萄','蒲萄','普桃','紫葡萄','綠葡萄'],
+      '橘子': ['橘子','柑橘','舉子','局子','小橘子'],
+      '鳳梨': ['鳳梨','風梨','豐梨','黃梨'],
+      '芭樂': ['芭樂','番石榴','巴樂','八樂','霸樂'],
+      '芒果': ['芒果','盲果','忙果','大芒果'],
+      '奇異果': ['奇異果','kiwi','奇藝果','七一果'],
+      '狗狗': ['狗狗','小狗','狗','汪汪','大狗','狗兒'],
+      '貓咪': ['貓咪','小貓','貓','喵喵','貓兒','大貓'],
+      '大象': ['大象','大像','大項','小象','象'],
+      '長頸鹿': ['長頸鹿','常頸鹿','長景鹿','小長頸鹿'],
+      '兔子': ['兔子','小兔','小兔子','小白兔','兔','兔兔'],
+      '獅子': ['獅子','師子','詩子','失子','大獅子','獅'],
+      '猴子': ['猴子','小猴','小猴子','候子','後子','猴'],
+      '企鵝': ['企鵝','氣鵝','起鵝','汽鵝','小企鵝'],
+      '青蛙': ['青蛙','小青蛙','清蛙','輕蛙','蛙','呱呱'],
+      '烏龜': ['烏龜','小烏龜','屋龜','五龜','龜','龜龜'],
+      '魚兒': ['魚兒','小魚','魚','金魚','大魚'],
+      '恐龍': ['恐龍','大恐龍','暴龍','小恐龍','孔龍'],
+      '公車': ['公車','巴士','工車','功車','大公車'],
+      '火車': ['火車','小火車','區間車','蒸汽火車','活車'],
+      '捷運': ['捷運','地鐵','mrt','節運','潔運'],
+      '飛機': ['飛機','大飛機','飛雞','小飛機'],
+      '輪船': ['輪船','大船','船','郵輪','渡輪','倫船','論船'],
+      '消防車': ['消防車','救火車','雲梯車','消房車'],
+      '救護車': ['救護車','喔伊喔伊','救戶車','救互車'],
+      '警車': ['警車','警察車','景車','井車'],
+      '垃圾車': ['垃圾車','清潔車','回收車','樂色車','垃色車'],
+      '挖土機': ['挖土機','怪手','挖泥機','哇土機','蛙土機','挖掘機'],
+      '腳踏車': ['腳踏車','自行車','單車','鐵馬','角踏車','腳他車'],
+      '汽車': ['汽車','小汽車','車子','轎車','車車','車']
+    };
+
+    // 防誤判兄弟詞表
+    const CONFLICT_SIBLINGS = {
+      '杯子': ['漱口杯', '刷牙杯', '牙刷杯', '樹口杯', '素口杯'],
+      '湯匙': ['飯匙', '飯勺', '飯池', '范匙', '範匙'],
+      '白飯': ['飯匙', '飯勺'],
+      '鍋子': ['電鍋', '電子鍋', '大同電鍋'],
+      '汽車': ['公車', '火車', '消防車', '救護車', '警車', '垃圾車', '腳踏車', '巴士', '救火車', '警察車', '清潔車', '自行車'],
+      '牙刷': ['漱口杯', '梳子', '書子', '輸子']
+    };
+
+    // =========================================================================
+    // 二、全 74 題可愛粗線條繪本風內聯 SVG 插畫庫
+    // =========================================================================
+    const SVGS = {
+      '湯匙': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="34" rx="22" ry="26" fill="#CBD5E1" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="34" rx="12" ry="14" fill="#F1F5F9"/><rect x="52" y="56" width="16" height="52" rx="8" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/></svg>`,
+      '叉子': `<svg viewBox="0 0 120 120"><path d="M40 16 V46 C40 62 80 62 80 46 V16 M53 16 V46 M67 16 V46" fill="none" stroke="#2D3748" stroke-width="6" stroke-linecap="round"/><rect x="52" y="54" width="16" height="54" rx="8" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/></svg>`,
+      '筷子': `<svg viewBox="0 0 120 120"><line x1="36" y1="16" x2="54" y2="106" stroke="#D97706" stroke-width="11" stroke-linecap="round"/><line x1="68" y1="16" x2="86" y2="106" stroke="#B45309" stroke-width="11" stroke-linecap="round"/><line x1="36" y1="16" x2="54" y2="106" stroke="#FDE68A" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '碗': `<svg viewBox="0 0 120 120"><path d="M16 46 H104 C104 82 84 100 60 100 C36 100 16 82 16 46 Z" fill="#FDE68A" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="46" rx="44" ry="12" fill="#FFFBEB" stroke="#2D3748" stroke-width="5"/><rect x="40" y="98" width="40" height="10" rx="5" fill="#F59E0B" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '盤子': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="62" rx="50" ry="28" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="60" rx="34" ry="17" fill="#E2E8F0" stroke="#64748B" stroke-width="4"/></svg>`,
+      '杯子': `<svg viewBox="0 0 120 120"><path d="M82 40 C106 40 106 78 82 78" fill="none" stroke="#0284C7" stroke-width="9" stroke-linecap="round"/><rect x="24" y="26" width="58" height="74" rx="12" fill="#BAE6FD" stroke="#2D3748" stroke-width="5"/><ellipse cx="53" cy="26" rx="29" ry="8" fill="#E0F2FE" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '吸管': `<svg viewBox="0 0 120 120"><path d="M46 104 L62 34 L94 20" fill="none" stroke="#F43F5E" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 104 L62 34 L94 20" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      '鍋子': `<svg viewBox="0 0 120 120"><rect x="10" y="54" width="16" height="10" rx="5" fill="#94A3B8" stroke="#2D3748" stroke-width="4"/><rect x="94" y="54" width="16" height="10" rx="5" fill="#94A3B8" stroke="#2D3748" stroke-width="4"/><path d="M24 44 H96 V86 C96 98 84 102 60 102 C36 102 24 98 24 86 Z" fill="#FB923C" stroke="#2D3748" stroke-width="5"/><path d="M22 44 C22 24 98 24 98 44 Z" fill="#E2E8F0" stroke="#2D3748" stroke-width="5"/><rect x="52" y="18" width="16" height="10" rx="5" fill="#2D3748"/></svg>`,
+      '飯匙': `<svg viewBox="0 0 120 120"><path d="M40 16 C40 10 80 10 80 16 L84 52 C84 68 36 68 36 52 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="52" y="62" width="16" height="44" rx="8" fill="#F8FAFC" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="96" r="3.5" fill="#94A3B8"/></svg>`,
+      '水壺': `<svg viewBox="0 0 120 120"><path d="M60 10 L76 22" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/><rect x="42" y="18" width="36" height="16" rx="6" fill="#0284C7" stroke="#2D3748" stroke-width="4"/><rect x="30" y="34" width="60" height="72" rx="18" fill="#38BDF8" stroke="#2D3748" stroke-width="5"/><rect x="40" y="54" width="40" height="22" rx="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/></svg>`,
+      '電視': `<svg viewBox="0 0 120 120"><rect x="14" y="24" width="92" height="62" rx="10" fill="#334155" stroke="#2D3748" stroke-width="5"/><rect x="22" y="32" width="76" height="46" rx="6" fill="#38BDF8"/><circle cx="48" cy="52" r="8" fill="#FDE047"/><rect x="52" y="86" width="16" height="12" fill="#475569"/><rect x="34" y="96" width="52" height="10" rx="5" fill="#2D3748"/></svg>`,
+      '冰箱': `<svg viewBox="0 0 120 120"><rect x="28" y="12" width="64" height="96" rx="12" fill="#E0F2FE" stroke="#2D3748" stroke-width="5"/><line x1="28" y1="48" x2="92" y2="48" stroke="#2D3748" stroke-width="5"/><line x1="40" y1="24" x2="40" y2="38" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/><line x1="40" y1="60" x2="40" y2="82" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '電風扇': `<svg viewBox="0 0 120 120"><rect x="52" y="76" width="16" height="24" fill="#64748B" stroke="#2D3748" stroke-width="4"/><rect x="30" y="96" width="60" height="12" rx="6" fill="#38BDF8" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="48" r="34" fill="#E0F2FE" stroke="#2D3748" stroke-width="5"/><path d="M60 48 C50 26 70 22 60 48 Z" fill="#0EA5E9" stroke="#2D3748" stroke-width="3"/><path d="M60 48 C82 54 78 72 60 48 Z" fill="#0EA5E9" stroke="#2D3748" stroke-width="3"/><path d="M60 48 C38 66 32 48 60 48 Z" fill="#0EA5E9" stroke="#2D3748" stroke-width="3"/><circle cx="60" cy="48" r="8" fill="#2D3748"/></svg>`,
+      '冷氣': `<svg viewBox="0 0 120 120"><rect x="10" y="26" width="100" height="44" rx="12" fill="#F8FAFC" stroke="#2D3748" stroke-width="5"/><rect x="20" y="54" width="80" height="10" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/><circle cx="94" cy="40" r="4" fill="#22C55E"/><path d="M32 78 Q26 92 34 102 M60 78 Q54 92 62 102 M88 78 Q82 92 90 102" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/></svg>`,
+      '洗衣機': `<svg viewBox="0 0 120 120"><rect x="20" y="14" width="80" height="94" rx="12" fill="#F1F5F9" stroke="#2D3748" stroke-width="5"/><line x1="20" y1="36" x2="100" y2="36" stroke="#2D3748" stroke-width="4"/><circle cx="38" cy="25" r="5" fill="#94A3B8"/><circle cx="82" cy="25" r="5" fill="#38BDF8"/><circle cx="60" cy="72" r="25" fill="#BAE6FD" stroke="#2D3748" stroke-width="5"/><path d="M40 72 Q50 62 60 72 T80 72" fill="none" stroke="#0369A1" stroke-width="5" stroke-linecap="round"/></svg>`,
+      '電鍋': `<svg viewBox="0 0 120 120"><rect x="22" y="48" width="76" height="50" rx="16" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><path d="M24 48 C24 22 96 22 96 48 Z" fill="#E2E8F0" stroke="#2D3748" stroke-width="5"/><rect x="52" y="16" width="16" height="10" rx="4" fill="#15803D"/><rect x="51" y="70" width="18" height="16" rx="4" fill="#F97316" stroke="#2D3748" stroke-width="3"/></svg>`,
+      '吸塵器': `<svg viewBox="0 0 120 120"><path d="M74 88 C100 88 104 44 76 34 L34 94" fill="none" stroke="#2D3748" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><rect x="44" y="64" width="44" height="32" rx="16" fill="#F59E0B" stroke="#2D3748" stroke-width="5"/><circle cx="52" cy="96" r="9" fill="#2D3748"/><rect x="14" y="92" width="32" height="14" rx="6" fill="#0284C7" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '吹風機': `<svg viewBox="0 0 120 120"><path d="M30 28 L86 20 C102 20 102 60 86 60 L30 52 Z" fill="#FB7185" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="18" y="31" width="14" height="18" rx="4" fill="#FDA4AF" stroke="#2D3748" stroke-width="4"/><path d="M60 56 L48 98 C46 105 60 108 62 101 L74 58 Z" fill="#F43F5E" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/></svg>`,
+      '微波爐': `<svg viewBox="0 0 120 120"><rect x="12" y="26" width="96" height="68" rx="10" fill="#E2E8F0" stroke="#2D3748" stroke-width="5"/><rect x="22" y="38" width="58" height="44" rx="6" fill="#FED7AA" stroke="#EA580C" stroke-width="4"/><circle cx="94" cy="48" r="6" fill="#F97316"/><circle cx="94" cy="68" r="6" fill="#64748B"/></svg>`,
+      '檯燈': `<svg viewBox="0 0 120 120"><path d="M32 52 L44 20 H76 L88 52 Z" fill="#FDE047" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="55" y="52" width="10" height="40" fill="#94A3B8" stroke="#2D3748" stroke-width="4"/><rect x="34" y="90" width="52" height="14" rx="7" fill="#38BDF8" stroke="#2D3748" stroke-width="5"/></svg>`,
+      '牙刷': `<svg viewBox="0 0 120 120"><rect x="18" y="64" width="84" height="16" rx="8" transform="rotate(-38 60 60)" fill="#38BDF8" stroke="#2D3748" stroke-width="5"/><rect x="66" y="20" width="26" height="18" rx="4" transform="rotate(-38 78 29)" fill="#FFFFFF" stroke="#0284C7" stroke-width="4"/></svg>`,
+      '漱口杯': `<svg viewBox="0 0 120 120"><path d="M28 28 H92 L82 100 C81 106 39 106 38 100 Z" fill="#5EEAD4" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="28" rx="32" ry="9" fill="#CCFBF1" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '衛生紙': `<svg viewBox="0 0 120 120"><rect x="16" y="48" width="88" height="52" rx="10" fill="#93C5FD" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="56" rx="28" ry="8" fill="#1E40AF"/><path d="M40 54 C40 28 56 18 68 22 C80 26 76 42 80 54 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="4" stroke-linejoin="round"/></svg>`,
+      '梳子': `<svg viewBox="0 0 120 120"><rect x="12" y="32" width="96" height="24" rx="12" fill="#F472B6" stroke="#2D3748" stroke-width="5"/><g stroke="#2D3748" stroke-width="5" stroke-linecap="round"><line x1="22" y1="56" x2="22" y2="88"/><line x1="35" y1="56" x2="35" y2="88"/><line x1="48" y1="56" x2="48" y2="88"/><line x1="60" y1="56" x2="60" y2="88"/><line x1="72" y1="56" x2="72" y2="88"/><line x1="85" y1="56" x2="85" y2="88"/><line x1="98" y1="56" x2="98" y2="88"/></g></svg>`,
+      '毛巾': `<svg viewBox="0 0 120 120"><rect x="22" y="18" width="76" height="84" rx="12" fill="#FEF08A" stroke="#2D3748" stroke-width="5"/><rect x="22" y="74" width="76" height="14" fill="#FACC15" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '雨傘': `<svg viewBox="0 0 120 120"><path d="M16 58 C16 20 104 20 104 58 Z" fill="#A78BFA" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M60 58 V96 C60 108 42 108 42 96" fill="none" stroke="#2D3748" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '肥皂': `<svg viewBox="0 0 120 120"><rect x="18" y="42" width="84" height="50" rx="22" fill="#FBCFE8" stroke="#2D3748" stroke-width="5"/><circle cx="34" cy="28" r="10" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/><circle cx="88" cy="30" r="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/></svg>`,
+      '剪刀': `<svg viewBox="0 0 120 120"><line x1="42" y1="74" x2="88" y2="18" stroke="#94A3B8" stroke-width="10" stroke-linecap="round"/><line x1="78" y1="74" x2="32" y2="18" stroke="#64748B" stroke-width="10" stroke-linecap="round"/><circle cx="36" cy="88" r="15" fill="none" stroke="#EF4444" stroke-width="7"/><circle cx="84" cy="88" r="15" fill="none" stroke="#EF4444" stroke-width="7"/></svg>`,
+      '時鐘': `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#FFFFFF" stroke="#2D3748" stroke-width="6"/><circle cx="60" cy="60" r="5" fill="#2D3748"/><line x1="60" y1="60" x2="60" y2="30" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/><line x1="60" y1="60" x2="84" y2="60" stroke="#2D3748" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '枕頭': `<svg viewBox="0 0 120 120"><rect x="12" y="34" width="96" height="52" rx="18" fill="#EDE9FE" stroke="#2D3748" stroke-width="5"/><path d="M28 50 Q60 66 92 50" fill="none" stroke="#A78BFA" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '白飯': `<svg viewBox="0 0 120 120"><path d="M22 60 C22 24 98 24 98 60 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M16 58 H104 C104 90 84 102 60 102 C36 102 16 90 16 58 Z" fill="#38BDF8" stroke="#2D3748" stroke-width="5"/></svg>`,
+      '麵條': `<svg viewBox="0 0 120 120"><path d="M16 54 H104 C104 88 84 102 60 102 C36 102 16 88 16 54 Z" fill="#F97316" stroke="#2D3748" stroke-width="5"/><path d="M30 50 Q45 28 60 50 T90 50" fill="none" stroke="#FDE047" stroke-width="8" stroke-linecap="round"/><path d="M36 42 Q50 22 64 42" fill="none" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '雞蛋': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="60" rx="34" ry="44" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M40 76 C50 92 78 92 84 70" fill="none" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/></svg>`,
+      '麵包': `<svg viewBox="0 0 120 120"><path d="M18 52 C18 22 102 22 102 52 V88 C102 96 94 100 86 100 H34 C26 100 18 96 18 88 Z" fill="#FDE047" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M32 48 H88" stroke="#EAB308" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '披薩': `<svg viewBox="0 0 120 120"><path d="M60 18 L104 96 H16 Z" fill="#FDE047" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M16 96 Q60 112 104 96" fill="none" stroke="#D97706" stroke-width="10" stroke-linecap="round"/><circle cx="60" cy="60" r="8" fill="#EF4444"/><circle cx="46" cy="80" r="7" fill="#EF4444"/><circle cx="74" cy="80" r="7" fill="#EF4444"/></svg>`,
+      '餃子': `<svg viewBox="0 0 120 120"><path d="M16 74 C16 32 104 32 104 74 C104 88 86 94 60 94 C34 94 16 88 16 74 Z" fill="#FEF9C3" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M34 52 Q42 38 50 52 M52 46 Q60 32 68 46 M70 52 Q78 38 86 52" fill="none" stroke="#D97706" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '優格': `<svg viewBox="0 0 120 120"><path d="M26 42 H94 L84 100 H36 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="60" cy="42" rx="34" ry="10" fill="#FBCFE8" stroke="#2D3748" stroke-width="4"/><rect x="44" y="64" width="32" height="14" rx="7" fill="#38BDF8"/></svg>`,
+      '玉米': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="56" rx="22" ry="42" fill="#FACC15" stroke="#2D3748" stroke-width="5"/><path d="M38 78 Q22 98 54 102 Q48 80 38 78 Z" fill="#22C55E" stroke="#2D3748" stroke-width="4"/><path d="M82 78 Q98 98 66 102 Q72 80 82 78 Z" fill="#22C55E" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '豆腐': `<svg viewBox="0 0 120 120"><rect x="20" y="34" width="80" height="58" rx="10" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M20 48 L60 34 L100 48 L60 62 Z" fill="#FEF9C3" stroke="#CBD5E1" stroke-width="3"/></svg>`,
+      '包子': `<svg viewBox="0 0 120 120"><circle cx="60" cy="64" r="40" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M46 30 Q60 44 74 30 M60 24 V42" fill="none" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '蘋果': `<svg viewBox="0 0 120 120"><path d="M60 28 V14" stroke="#78350F" stroke-width="6" stroke-linecap="round"/><ellipse cx="74" cy="20" rx="12" ry="6" transform="rotate(-25 74 20)" fill="#22C55E" stroke="#2D3748" stroke-width="3"/><circle cx="60" cy="66" r="36" fill="#EF4444" stroke="#2D3748" stroke-width="5"/><ellipse cx="46" cy="52" rx="7" ry="11" fill="#FCA5A5" opacity="0.65"/></svg>`,
+      '香蕉': `<svg viewBox="0 0 120 120"><path d="M26 88 C66 102 98 62 92 20 C76 58 54 78 26 88 Z" fill="#FDE047" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="86" y="14" width="12" height="10" rx="4" fill="#78350F"/></svg>`,
+      '西瓜': `<svg viewBox="0 0 120 120"><path d="M16 48 A46 46 0 0 0 104 48 Z" fill="#EF4444" stroke="#2D3748" stroke-width="5"/><path d="M12 48 A50 50 0 0 0 108 48" fill="none" stroke="#16A34A" stroke-width="10" stroke-linecap="round"/><circle cx="46" cy="64" r="3.5" fill="#1E293B"/><circle cx="60" cy="74" r="3.5" fill="#1E293B"/><circle cx="74" cy="64" r="3.5" fill="#1E293B"/></svg>`,
+      '草莓': `<svg viewBox="0 0 120 120"><path d="M60 104 C28 84 22 44 60 34 C98 44 92 84 60 104 Z" fill="#F43F5E" stroke="#2D3748" stroke-width="5"/><path d="M36 36 L60 22 L84 36 L60 44 Z" fill="#22C55E" stroke="#2D3748" stroke-width="4"/><circle cx="48" cy="60" r="2.8" fill="#FEF08A"/><circle cx="72" cy="60" r="2.8" fill="#FEF08A"/><circle cx="60" cy="78" r="2.8" fill="#FEF08A"/></svg>`,
+      '葡萄': `<svg viewBox="0 0 120 120"><path d="M60 28 V14" stroke="#78350F" stroke-width="6" stroke-linecap="round"/><circle cx="44" cy="48" r="14" fill="#9333EA" stroke="#2D3748" stroke-width="4"/><circle cx="76" cy="48" r="14" fill="#A855F7" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="60" r="14" fill="#7E22CE" stroke="#2D3748" stroke-width="4"/><circle cx="48" cy="76" r="14" fill="#A855F7" stroke="#2D3748" stroke-width="4"/><circle cx="72" cy="76" r="14" fill="#9333EA" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="92" r="13" fill="#7E22CE" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '橘子': `<svg viewBox="0 0 120 120"><circle cx="60" cy="64" r="38" fill="#FB923C" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="24" rx="12" ry="6" fill="#22C55E" stroke="#2D3748" stroke-width="3"/></svg>`,
+      '鳳梨': `<svg viewBox="0 0 120 120"><path d="M60 12 L46 42 L60 32 L74 42 Z" fill="#16A34A" stroke="#2D3748" stroke-width="4" stroke-linejoin="round"/><ellipse cx="60" cy="74" rx="28" ry="32" fill="#FACC15" stroke="#2D3748" stroke-width="5"/><path d="M40 60 L80 90 M80 60 L40 90" stroke="#D97706" stroke-width="4"/></svg>`,
+      '芭樂': `<svg viewBox="0 0 120 120"><circle cx="60" cy="62" r="38" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="62" r="28" fill="#FFFFFF" stroke="#16A34A" stroke-width="4"/><circle cx="52" cy="56" r="3" fill="#FDE047"/><circle cx="68" cy="56" r="3" fill="#FDE047"/><circle cx="60" cy="70" r="3" fill="#FDE047"/></svg>`,
+      '芒果': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="62" rx="32" ry="40" transform="rotate(24 60 62)" fill="#FBBF24" stroke="#2D3748" stroke-width="5"/></svg>`,
+      '奇異果': `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="42" fill="#92400E" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="60" r="32" fill="#84CC16"/><circle cx="60" cy="60" r="10" fill="#ECFCCB"/><circle cx="48" cy="48" r="2.5" fill="#1E293B"/><circle cx="72" cy="48" r="2.5" fill="#1E293B"/><circle cx="48" cy="72" r="2.5" fill="#1E293B"/><circle cx="72" cy="72" r="2.5" fill="#1E293B"/></svg>`,
+      '狗狗': `<svg viewBox="0 0 120 120"><ellipse cx="30" cy="52" rx="14" ry="24" transform="rotate(20 30 52)" fill="#92400E" stroke="#2D3748" stroke-width="5"/><ellipse cx="90" cy="52" rx="14" ry="24" transform="rotate(-20 90 52)" fill="#92400E" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="58" r="30" fill="#FDE68A" stroke="#2D3748" stroke-width="5"/><circle cx="50" cy="52" r="4" fill="#2D3748"/><circle cx="70" cy="52" r="4" fill="#2D3748"/><ellipse cx="60" cy="64" rx="7" ry="5" fill="#2D3748"/></svg>`,
+      '貓咪': `<svg viewBox="0 0 120 120"><path d="M28 46 L26 20 L48 34 Z M92 46 L94 20 L72 34 Z" fill="#FDBA74" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><circle cx="60" cy="62" r="32" fill="#FED7AA" stroke="#2D3748" stroke-width="5"/><circle cx="48" cy="56" r="4" fill="#2D3748"/><circle cx="72" cy="56" r="4" fill="#2D3748"/><path d="M56 66 L60 72 L64 66" fill="none" stroke="#F43F5E" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '大象': `<svg viewBox="0 0 120 120"><circle cx="28" cy="54" r="22" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/><circle cx="92" cy="54" r="22" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="54" r="28" fill="#CBD5E1" stroke="#2D3748" stroke-width="5"/><path d="M52 62 C52 90 74 98 78 86" fill="none" stroke="#94A3B8" stroke-width="14" stroke-linecap="round"/><circle cx="48" cy="48" r="4" fill="#2D3748"/><circle cx="72" cy="48" r="4" fill="#2D3748"/></svg>`,
+      '長頸鹿': `<svg viewBox="0 0 120 120"><rect x="48" y="34" width="22" height="68" rx="10" fill="#FDE047" stroke="#2D3748" stroke-width="5"/><ellipse cx="64" cy="30" rx="20" ry="14" fill="#FDE047" stroke="#2D3748" stroke-width="5"/><circle cx="72" cy="28" r="3.5" fill="#2D3748"/><circle cx="58" cy="54" r="5" fill="#92400E"/><circle cx="62" cy="74" r="6" fill="#92400E"/></svg>`,
+      '兔子': `<svg viewBox="0 0 120 120"><ellipse cx="44" cy="30" rx="10" ry="24" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><ellipse cx="76" cy="30" rx="10" ry="24" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="68" r="30" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><circle cx="49" cy="64" r="4" fill="#2D3748"/><circle cx="71" cy="64" r="4" fill="#2D3748"/><circle cx="60" cy="72" r="4" fill="#F472B6"/></svg>`,
+      '獅子': `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#D97706" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="62" r="28" fill="#FDE047" stroke="#2D3748" stroke-width="4"/><circle cx="49" cy="56" r="4" fill="#2D3748"/><circle cx="71" cy="56" r="4" fill="#2D3748"/><ellipse cx="60" cy="68" rx="6" ry="4" fill="#92400E"/></svg>`,
+      '猴子': `<svg viewBox="0 0 120 120"><circle cx="26" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="94" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="60" r="32" fill="#92400E" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="68" rx="22" ry="18" fill="#FDE68A"/><circle cx="50" cy="56" r="4" fill="#2D3748"/><circle cx="70" cy="56" r="4" fill="#2D3748"/></svg>`,
+      '企鵝': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="64" rx="32" ry="42" fill="#1E293B" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="72" rx="20" ry="28" fill="#FFFFFF"/><circle cx="49" cy="48" r="4" fill="#FFFFFF"/><circle cx="71" cy="48" r="4" fill="#FFFFFF"/><path d="M52 56 L68 56 L60 66 Z" fill="#F59E0B"/></svg>`,
+      '青蛙': `<svg viewBox="0 0 120 120"><circle cx="40" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="80" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="66" rx="40" ry="28" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="40" cy="36" r="5" fill="#2D3748"/><circle cx="80" cy="36" r="5" fill="#2D3748"/><path d="M40 72 Q60 86 80 72" fill="none" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '烏龜': `<svg viewBox="0 0 120 120"><path d="M22 72 C22 34 98 34 98 72 Z" fill="#16A34A" stroke="#2D3748" stroke-width="5"/><circle cx="98" cy="66" r="12" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="26" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="74" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '魚兒': `<svg viewBox="0 0 120 120"><path d="M90 60 L110 40 V80 Z" fill="#38BDF8" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="56" cy="60" rx="38" ry="24" fill="#0EA5E9" stroke="#2D3748" stroke-width="5"/><circle cx="38" cy="54" r="4.5" fill="#FFFFFF"/><circle cx="37" cy="54" r="2.2" fill="#2D3748"/></svg>`,
+      '恐龍': `<svg viewBox="0 0 120 120"><path d="M22 92 L44 64 L52 34 C52 18 92 18 92 38 L82 48 L72 48 L68 92 Z" fill="#4ADE80" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><circle cx="72" cy="32" r="4" fill="#2D3748"/><path d="M40 72 L24 88" stroke="#16A34A" stroke-width="10" stroke-linecap="round"/></svg>`,
+      '公車': `<svg viewBox="0 0 120 120"><rect x="12" y="34" width="96" height="52" rx="12" fill="#FBBF24" stroke="#2D3748" stroke-width="5"/><rect x="22" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="50" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="78" y="44" width="20" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="86" cy="88" r="12" fill="#334155"/></svg>`,
+      '火車': `<svg viewBox="0 0 120 120"><rect x="16" y="34" width="88" height="50" rx="10" fill="#3B82F6" stroke="#2D3748" stroke-width="5"/><rect x="26" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><rect x="64" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="88" r="11" fill="#1E293B"/><circle cx="86" cy="88" r="11" fill="#1E293B"/></svg>`,
+      '捷運': `<svg viewBox="0 0 120 120"><rect x="10" y="34" width="100" height="52" rx="20" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="64" width="92" height="10" fill="#14B8A6"/><rect x="26" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="54" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="82" y="44" width="16" height="16" rx="4" fill="#38BDF8"/></svg>`,
+      '飛機': `<svg viewBox="0 0 120 120"><path d="M12 64 L48 54 L66 18 H80 L70 54 L106 54 L112 64 L70 68 L62 102 H50 L54 68 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/></svg>`,
+      '輪船': `<svg viewBox="0 0 120 120"><rect x="36" y="34" width="48" height="24" rx="6" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M14 58 H106 L92 88 H28 Z" fill="#0284C7" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M12 96 Q36 86 60 96 T108 96" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '消防車': `<svg viewBox="0 0 120 120"><rect x="12" y="46" width="96" height="42" rx="10" fill="#EF4444" stroke="#2D3748" stroke-width="5"/><rect x="74" y="54" width="24" height="18" rx="4" fill="#BAE6FD"/><line x1="16" y1="34" x2="72" y2="22" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
+      '救護車': `<svg viewBox="0 0 120 120"><rect x="12" y="38" width="96" height="50" rx="12" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="66" width="92" height="8" fill="#EF4444"/><path d="M36 46 V64 M27 55 H45" stroke="#EF4444" stroke-width="7" stroke-linecap="round"/><rect x="74" y="46" width="24" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
+      '警車': `<svg viewBox="0 0 120 120"><rect x="44" y="28" width="16" height="12" rx="4" fill="#EF4444"/><rect x="60" y="28" width="16" height="12" rx="4" fill="#3B82F6"/><path d="M18 60 L34 38 H86 L102 60 V84 H18 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="18" y="64" width="84" height="18" fill="#1E293B"/><circle cx="34" cy="86" r="12" fill="#334155"/><circle cx="86" cy="86" r="12" fill="#334155"/></svg>`,
+      '垃圾車': `<svg viewBox="0 0 120 120"><rect x="12" y="36" width="60" height="50" rx="8" fill="#FDE047" stroke="#2D3748" stroke-width="5"/><rect x="72" y="48" width="36" height="38" rx="8" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="88" cy="88" r="12" fill="#334155"/></svg>`,
+      '挖土機': `<svg viewBox="0 0 120 120"><rect x="16" y="66" width="54" height="22" rx="10" fill="#334155"/><rect x="26" y="42" width="36" height="26" rx="6" fill="#FACC15" stroke="#2D3748" stroke-width="5"/><path d="M62 56 L88 26 L104 54 L94 72" fill="none" stroke="#FACC15" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      '腳踏車': `<svg viewBox="0 0 120 120"><circle cx="32" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><circle cx="88" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><path d="M32 76 L54 44 H80 L88 76 M54 44 L62 76 H32" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linejoin="round"/></svg>`,
+      '汽車': `<svg viewBox="0 0 120 120"><path d="M18 62 L34 36 H86 L102 62 V84 H18 Z" fill="#FB7185" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="44" width="44" height="16" rx="4" fill="#BAE6FD"/><circle cx="36" cy="84" r="13" fill="#334155"/><circle cx="84" cy="84" r="13" fill="#334155"/></svg>`
+    };
+    function getSvg(name) {
+      return SVGS[name] || `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#FEF3C7" stroke="#2D3748" stroke-width="5"/><text x="60" y="72" text-anchor="middle" font-size="42">⭐</text></svg>`;
+    }
+
+    // =========================================================================
+    // 三、破音字校正 toTtsText()
+    // =========================================================================
+    const ZHANG_PROTECT = [
+      '長在', '長大', '長的', '長得', '長出', '生長', '成長',
+      '校長', '院長', '家長', '船長', '機長', '課長', '組長', '局長', '部長', '市長'
+    ];
+    function toTtsText(text) {
+      if (!text || !state.settings.polyphoneFix) return text;
+      let out = text;
+      const saved = [];
+      ZHANG_PROTECT.forEach((w, idx) => {
+        if (out.includes(w)) {
+          const token = `__ZP_${idx}__`;
+          saved.push([token, w]);
+          out = out.split(w).join(token);
+        }
+      });
+      out = out.replace(/長/g, '常').replace(/盛飯/g, '成飯');
+      saved.forEach(([token, w]) => { out = out.split(token).join(w); });
+      return out;
+    }
+
+    // =========================================================================
+    // 四、狀態與 localStorage 無痛遷移（auditory_open_set_v1）
+    // =========================================================================
+    const STORAGE_KEY = 'auditory_open_set_v1';
+    const MIGRATE_KEYS = [
+      'auditory_open_set_v1',
+      'ruirui_auditory_semi_auto_v1',
+      'ruirui_auditory_final_v1',
+      'ruirui_auditory_ta_tw_v2',
+      'ruirui_auditory_ta_tw_v1',
+      'ruirui_auditory_tashi_v1'
+    ];
+
+    let state = {
+      progress: {},
+      history: [],
+      totalStars: 0,
+      settings: { voiceURI: '', normalRate: 0.90, slowRate: 0.65, polyphoneFix: true, micEnabled: true }
+    };
+
+    let activeMode = 'mixed';
+    let roundQueue = [];
+    let roundIndex = 0;
+    let roundResults = [];
+    let currentQ = null;
+    let hasStarted = false;
+    let usedHelp = false;
+    let wrongCount = 0;
+    let inRescue = false;
+    let revealed = false;
+    let isSpeaking = false;
+    let playToken = 0;
+    let fallbackTimer = null;
+    let availableVoices = [];
+    let audioCtx = null;
+    let lastAutoSnapshot = null;
+
+    function loadState() {
+      for (const k of MIGRATE_KEYS) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p.progress) {
+              Object.entries(p.progress).forEach(([key, val]) => {
+                if (val && typeof val === 'object') {
+                  state.progress[key] = {
+                    streak: Math.min(3, Math.max(0, Number(val.streak || val.masteryCount || 0))),
+                    inRetrain: Boolean(val.inRetrain ?? val.retrain ?? val.needsRetrain ?? false)
+                  };
+                }
+              });
+            }
+            if (Array.isArray(p.history)) state.history = p.history;
+            if (typeof p.totalStars === 'number') state.totalStars = p.totalStars;
+            if (p.settings) state.settings = { ...state.settings, ...p.settings };
+            break;
+          }
+        } catch (e) {}
+      }
+      ITEM_DATA.forEach(q => {
+        if (!state.progress[q.id]) {
+          state.progress[q.id] = state.progress[q.answer] || { streak: 0, inRetrain: false };
+        }
+      });
+      saveState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 五、台灣語音評分 & Web Audio API 木琴音效
+    // =========================================================================
+    function scoreTw(v) {
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      let s = 0;
+      if (['zh-tw', 'zh_tw', 'cmn-hant-tw'].includes(lang)) s += 140;
+      if (['台灣', '臺灣', 'taiwan', 'meijia', '美佳', 'hsiaochen', 'hsiaoyu', 'yunjhe', 'yating', 'hanhan', 'zhiwei', 'google 國語（臺灣）'].some(k => name.includes(k))) s += 100;
+      if (['zh-cn', 'zh-hk', 'zh-sg', 'yue'].some(k => lang.includes(k))) s -= 130;
+      if (lang.startsWith('zh') && s <= 0) s += 10;
+      return s;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      availableVoices = all.filter(v => (v.lang || '').toLowerCase().startsWith('zh') || /台灣|臺灣|國語|meijia/i.test(v.name)).sort((a, b) => scoreTw(b) - scoreTw(a));
+      const sel = document.getElementById('voiceSelect');
+      sel.innerHTML = '';
+      availableVoices.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.voiceURI;
+        o.textContent = `${scoreTw(v) >= 100 ? '🇹🇼 ' : ''}${v.name} (${v.lang})`;
+        sel.appendChild(o);
+      });
+      if (!state.settings.voiceURI && availableVoices.length) state.settings.voiceURI = availableVoices[0].voiceURI;
+      sel.value = state.settings.voiceURI;
+    }
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+    function tone(freq, dur = 0.14, gain = 0.08, delay = 0) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    }
+    const sfxCue = n => tone([523, 587, 659, 784][n - 1] || 523, 0.14, 0.08);
+    const sfxWin = () => { tone(523, 0.12, 0.1, 0); tone(659, 0.12, 0.1, 0.09); tone(784, 0.15, 0.1, 0.18); tone(1046, 0.3, 0.11, 0.27); };
+    const sfxErr = () => { tone(240, 0.12, 0.07, 0); tone(190, 0.16, 0.06, 0.1); };
+
+    function confetti(id = 'confettiLayer', n = 28) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '';
+      const cols = ['#F43F5E', '#F59E0B', '#10B981', '#0EA5E9', '#A855F7', '#FACC15'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.backgroundColor = cols[i % cols.length];
+        p.style.animationDelay = Math.random() * 0.28 + 's';
+        el.appendChild(p);
+      }
+      setTimeout(() => { el.innerHTML = ''; }, 2200);
+    }
+
+    // =========================================================================
+    // 六、半自動 10 秒語音作答引擎（iPad / iPhone Safari 容錯＋寬鬆同義比對）
+    // =========================================================================
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const FILLER_REGEX = /(我知道|我覺得是|答案是|應該是|可能是|它是|他是|就是|叫做|那個|這個|[嗯啊喔哦耶是叫吧嗎呢啦囉了\s.,，。！？!?、~～])/g;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 55; // 345.58
+
+    let micRec = null;
+    let micActive = false;
+    let micManualStop = false;
+    let micPermDenied = false;
+    let micDeadline = 0;
+    let micTickTimer = null;
+    let micRestartTimer = null;
+    let micAutoDelayTimer = null;
+    let micStartGuardTimer = null;
+    let micLastTranscript = '';
+    let micTestRec = null;
+    let micTestTimer = null;
+
+    function normalizeSpeech(str) {
+      if (!str) return '';
+      return str.toLowerCase().replace(FILLER_REGEX, '');
+    }
+
+    function checkSpeechMatch(rawList, targetAnswer) {
+      const aliases = ALIAS_MAP[targetAnswer] || [targetAnswer];
+      const siblings = CONFLICT_SIBLINGS[targetAnswer] || [];
+
+      for (const raw of rawList) {
+        const clean = normalizeSpeech(raw);
+        if (!clean) continue;
+        if (siblings.some(sib => clean.includes(sib.toLowerCase()))) {
+          return { matched: false, conflict: true, heard: raw };
+        }
+      }
+
+      for (const raw of rawList) {
+        const clean = normalizeSpeech(raw);
+        if (!clean) continue;
+        for (const alias of aliases) {
+          const a = alias.toLowerCase();
+          if (a.length === 1) {
+            if (clean === a || (clean.length <= 3 && clean.includes(a))) {
+              return { matched: true, heard: raw, alias };
+            }
+          } else if (clean.includes(a)) {
+            return { matched: true, heard: raw, alias };
+          }
+        }
+      }
+      return { matched: false, heard: rawList[0] || '' };
+    }
+
+    function stopMic() {
+      micManualStop = true;
+      micActive = false;
+      clearTimeout(micAutoDelayTimer);
+      clearTimeout(micRestartTimer);
+      clearTimeout(micStartGuardTimer);
+      clearInterval(micTickTimer);
+      if (micRec) {
+        try { micRec.onstart = null; micRec.onresult = null; micRec.onerror = null; micRec.onend = null; micRec.abort(); } catch (e) {}
+        micRec = null;
+      }
+      const btn = document.getElementById('bigMicBtn');
+      if (btn) btn.classList.remove('listening', 'need-tap');
+    }
+
+    function updateMicRing(secLeft) {
+      const fg = document.getElementById('micRingFg');
+      const badge = document.getElementById('micSecBadge');
+      const clamped = Math.max(0, Math.min(10, secLeft));
+      badge.textContent = Math.ceil(clamped);
+      fg.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - clamped / 10);
+      fg.classList.toggle('warn', clamped <= 3);
+    }
+
+    function showAdultConfirm(heardText) {
+      stopMic();
+      const card = document.getElementById('adultConfirmCard');
+      const txt = document.getElementById('adultConfirmText');
+      if (heardText) {
+        txt.textContent = `系統好像聽到：「${heardText}」`;
+        document.getElementById('liveTranscript').textContent = `聽到：「${heardText}」`;
+      } else {
+        txt.textContent = '10 秒內沒有偵測到聲音';
+        document.getElementById('liveTranscript').textContent = '沒聽清楚喔～';
+      }
+      document.getElementById('micPromptPill').textContent = '🤔 沒聽清楚，請爸爸媽媽確認！';
+      card.classList.remove('hidden');
+      document.getElementById('childRetryMicBtn').classList.remove('hidden');
+    }
+
+    function beginMicCountdownAndListen(fromUserTap = false) {
+      if (!currentQ || revealed || inRescue || !state.settings.micEnabled || !SpeechRec) return;
+      stopMic();
+      micManualStop = false;
+      micPermDenied = false;
+      micLastTranscript = '';
+
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('questionPrompt').classList.add('hidden');
+      document.getElementById('micAnswerZone').classList.remove('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      const btn = document.getElementById('bigMicBtn');
+      const pill = document.getElementById('micPromptPill');
+      const live = document.getElementById('liveTranscript');
+
+      live.textContent = '我在聽喔，請說答案…';
+      pill.textContent = '換小朋友說答案囉！（10秒）';
+      btn.classList.remove('need-tap');
+      btn.classList.add('listening');
+
+      micDeadline = Date.now() + 10000;
+      updateMicRing(10);
+
+      micTickTimer = setInterval(() => {
+        const left = (micDeadline - Date.now()) / 1000;
+        if (left <= 0) {
+          updateMicRing(0);
+          clearInterval(micTickTimer);
+          const finalCheck = micLastTranscript ? checkSpeechMatch([micLastTranscript], currentQ.answer) : { matched: false };
+          if (finalCheck.matched) {
+            finishCorrect(false, true, finalCheck.heard);
+          } else {
+            showAdultConfirm(micLastTranscript);
+          }
+        } else {
+          updateMicRing(left);
+        }
+      }, 100);
+
+      const startRecInstance = () => {
+        if (micManualStop || micPermDenied || revealed || inRescue) return;
+        try {
+          micRec = new SpeechRec();
+          micRec.lang = 'zh-TW';
+          micRec.interimResults = true;
+          micRec.maxAlternatives = 5;
+          micRec.continuous = false;
+
+          let started = false;
+          if (!fromUserTap) {
+            micStartGuardTimer = setTimeout(() => {
+              if (!started && !micManualStop && !revealed) {
+                stopMic();
+                btn.classList.add('need-tap');
+                pill.textContent = '點一下大麥克風，換小朋友說答案！';
+                live.textContent = 'Safari 需要點一下麥克風';
+                updateMicRing(10);
+              }
+            }, 700);
+          }
+
+          micRec.onstart = () => {
+            started = true;
+            micActive = true;
+            clearTimeout(micStartGuardTimer);
+            btn.classList.remove('need-tap');
+            btn.classList.add('listening');
+          };
+
+          micRec.onresult = (e) => {
+            if (revealed || micManualStop) return;
+            const candidates = [];
+            for (let i = 0; i < e.results.length; i++) {
+              const res = e.results[i];
+              for (let j = 0; j < res.length; j++) {
+                if (res[j].transcript) candidates.push(res[j].transcript);
+              }
+            }
+            if (candidates.length) {
+              micLastTranscript = candidates[0];
+              live.textContent = `聽到：「${micLastTranscript}」`;
+              const check = checkSpeechMatch(candidates, currentQ.answer);
+              if (check.matched) {
+                stopMic();
+                finishCorrect(false, true, check.heard);
+              }
+            }
+          };
+
+          micRec.onerror = (err) => {
+            clearTimeout(micStartGuardTimer);
+            if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
+              micPermDenied = true;
+              stopMic();
+              btn.classList.add('need-tap');
+              pill.textContent = '點一下大麥克風允許收音！';
+              live.textContent = '需要麥克風權限';
+              updateMicRing(10);
+            }
+          };
+
+          micRec.onend = () => {
+            micActive = false;
+            clearTimeout(micStartGuardTimer);
+            if (!micManualStop && !micPermDenied && !revealed && !inRescue && Date.now() < micDeadline - 350) {
+              micRestartTimer = setTimeout(startRecInstance, 180);
+            }
+          };
+
+          micRec.start();
+        } catch (err) {
+          clearTimeout(micStartGuardTimer);
+          stopMic();
+          btn.classList.add('need-tap');
+          pill.textContent = '點一下大麥克風，換小朋友說答案！';
+          live.textContent = '點麥克風開始收音';
+          updateMicRing(10);
+        }
+      };
+
+      startRecInstance();
+    }
+
+    function cancelSpeech() {
+      playToken++;
+      clearTimeout(fallbackTimer);
+      isSpeaking = false;
+      stopMic();
+      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    function speakOne(rawText, rate, tok, cb) {
+      if (tok !== playToken) return;
+      const text = toTtsText(rawText);
+      if (!('speechSynthesis' in window)) {
+        fallbackTimer = setTimeout(() => { if (tok === playToken) cb(); }, 800);
+        return;
+      }
+      let done = false;
+      const fin = () => { if (!done && tok === playToken) { done = true; clearTimeout(fallbackTimer); cb(); } };
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-TW';
+        u.rate = rate;
+        const v = availableVoices.find(x => x.voiceURI === state.settings.voiceURI);
+        if (v) u.voice = v;
+        u.onend = fin;
+        u.onerror = fin;
+        window.speechSynthesis.speak(u);
+        fallbackTimer = setTimeout(fin, Math.max(1500, (text.length * 460) / Math.max(0.4, rate) + 900));
+      } catch (e) { fin(); }
+    }
+
+    function playFourCues(mode = 'start') {
+      if (!currentQ || revealed) return;
+      unlockAudio();
+      cancelSpeech();
+      const tok = playToken;
+
+      if (mode === 'replay' || mode === 'slow' || hasStarted) {
+        usedHelp = true;
+      }
+      hasStarted = true;
+      isSpeaking = true;
+
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.remove('hint');
+
+      if (!inRescue) {
+        document.getElementById('stateWaitView').classList.add('hidden');
+        document.getElementById('stateListenView').classList.remove('hidden');
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`cueBadge${i}`).className = `cue-block c${i}`;
+        }
+        document.getElementById('listeningEar').classList.remove('hidden');
+        document.getElementById('questionPrompt').classList.add('hidden');
+        document.getElementById('micAnswerZone').classList.add('hidden');
+      }
+      updateHud();
+
+      const rate = mode === 'slow' ? state.settings.slowRate : state.settings.normalRate;
+      let i = 0;
+      const next = () => {
+        if (tok !== playToken) return;
+        if (i >= 4) {
+          isSpeaking = false;
+          if (!inRescue) {
+            for (let k = 1; k <= 4; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
+            document.getElementById('listeningEar').classList.add('hidden');
+            tone(784, 0.14, 0.08, 0); tone(1046, 0.22, 0.09, 0.08);
+
+            if (state.settings.micEnabled && SpeechRec) {
+              document.getElementById('micAnswerZone').classList.remove('hidden');
+              document.getElementById('micPromptPill').textContent = '準備開麥…';
+              document.getElementById('liveTranscript').textContent = '馬上換小朋友說答案！';
+              updateMicRing(10);
+              micAutoDelayTimer = setTimeout(() => {
+                if (tok === playToken && !revealed && !inRescue) beginMicCountdownAndListen(false);
+              }, 450);
+            } else {
+              document.getElementById('questionPrompt').classList.remove('hidden');
+              document.getElementById('guessPromptText').textContent = wrongCount > 0 ? '再聽一次想想看喔！' : '可以猜囉！';
+            }
+          }
+          updateHud();
+          return;
+        }
+        const n = i + 1;
+        if (!inRescue) {
+          for (let k = 1; k < n; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
+          document.getElementById(`cueBadge${n}`).classList.add('lit', 'speaking');
+        }
+        sfxCue(n);
+        fallbackTimer = setTimeout(() => {
+          speakOne(currentQ.clues[i], rate, tok, () => {
+            i++;
+            fallbackTimer = setTimeout(next, mode === 'slow' ? 680 : 420);
+          });
+        }, 160);
+      };
+      fallbackTimer = setTimeout(next, 140);
+    }
+
+    // =========================================================================
+    // 七、首頁、遊戲控制、撤銷誤判、三錯救援與紀錄結算
+    // =========================================================================
+    function renderHome() {
+      document.getElementById('homeTotalStars').textContent = state.totalStars;
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const items = ITEM_DATA.filter(q => q.category === cat.id);
+        const retCount = items.filter(q => state.progress[q.id]?.inRetrain).length;
+        const doneCount = items.filter(q => (state.progress[q.id]?.streak || 0) >= 3 && !state.progress[q.id]?.inRetrain).length;
+        const pct = Math.round((doneCount / items.length) * 100);
+
+        const card = document.createElement('button');
+        card.className = 'cat-card';
+        card.style.background = cat.bg;
+        card.innerHTML = `
+          <div class="cat-top">
+            <div class="cat-icon">${cat.emoji}</div>
+            <div class="cat-badges">
+              ${cat.badge ? `<span class="badge-pill badge-special">✨ ${cat.badge}</span>` : ''}
+              ${retCount > 0 ? `<span class="badge-pill badge-retrain">重練 ${retCount}</span>` : ''}
+            </div>
+          </div>
+          <div>
+            <div class="cat-title-row">
+              <span class="cat-name">${cat.name}</span>
+              <span class="cat-count">${items.length}題</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${cat.color};"></div></div>
+            <div class="cat-meta">精熟 ${doneCount}/${items.length}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => startMode(cat.id));
+        grid.appendChild(card);
+      });
+
+      const totalRet = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
+      document.getElementById('retryTitle').textContent = `🔁 重練專區 (${totalRet})`;
+      document.getElementById('retryModeBtn').disabled = totalRet === 0;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQueue(mode) {
+      if (mode === 'retry') return shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
+      if (mode === 'mixed') {
+        const ret = shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
+        const ids = new Set(ret.map(q => q.id));
+        const norm = shuffle(ITEM_DATA.filter(q => !ids.has(q.id)));
+        return shuffle([...ret, ...norm.slice(0, Math.max(0, 10 - ret.length))]);
+      }
+      const catAll = ITEM_DATA.filter(q => q.category === mode);
+      const ret = shuffle(catAll.filter(q => state.progress[q.id]?.inRetrain));
+      const norm = shuffle(catAll.filter(q => !state.progress[q.id]?.inRetrain));
+      return shuffle([...ret.slice(0, 10), ...norm.slice(0, Math.max(0, 10 - ret.length))]);
+    }
+
+    function startMode(mode) {
+      unlockAudio();
+      loadVoices();
+      cancelSpeech();
+      activeMode = mode;
+      roundQueue = buildQueue(mode);
+      if (!roundQueue.length) return;
+      roundIndex = 0;
+      roundResults = [];
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('summaryModal').classList.add('hidden');
+      document.getElementById('playScreen').classList.remove('hidden');
+      loadQuestion(0);
+    }
+
+    function renderStarTrack() {
+      const track = document.getElementById('starTrack');
+      track.innerHTML = '';
+      for (let i = 0; i < roundQueue.length; i++) {
+        const r = roundResults[i];
+        const d = document.createElement('div');
+        d.className = 'star-slot' + (r ? (r.ind ? ' done-ind' : ' done-ast') : (i === roundIndex ? ' current' : ''));
+        d.textContent = r ? (r.ind ? '⭐' : '💖') : '';
+        track.appendChild(d);
+      }
+    }
+
+    function loadQuestion(idx) {
+      cancelSpeech();
+      currentQ = roundQueue[idx];
+      hasStarted = false;
+      usedHelp = false;
+      wrongCount = 0;
+      inRescue = false;
+      revealed = false;
+      isSpeaking = false;
+      lastAutoSnapshot = null;
+
+      document.getElementById('stateWaitView').classList.remove('hidden');
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.add('hidden');
+      document.getElementById('stateRevealView').classList.add('hidden');
+      document.getElementById('peekDrawer').classList.add('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('judgeRow').classList.remove('hidden');
+      document.getElementById('rescueAdultNote').classList.add('hidden');
+      document.getElementById('nextRow').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      document.getElementById('peekClues').innerHTML = currentQ.clues.map((c, i) => `<span>${i + 1}.${c}</span>`).join('');
+      document.getElementById('peekAnswer').textContent = currentQ.answer;
+      document.getElementById('peekAliases').textContent = (ALIAS_MAP[currentQ.answer] || [currentQ.answer]).join('、');
+
+      renderStarTrack();
+      updateHud();
+    }
+
+    function updateHud() {
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      document.getElementById('hudIndex').textContent = roundIndex + 1;
+      document.getElementById('hudTotal').textContent = roundQueue.length;
+      document.getElementById('hudCatBadge').textContent = CAT_MAP[currentQ.category]?.name || '';
+
+      const sb = document.getElementById('hudStateBadge');
+      sb.textContent = `${p.inRetrain ? '重練' : '一般'}・${p.streak}/3`;
+      sb.className = `hud-pill ${p.inRetrain ? 'hud-retrain' : ''}`;
+
+      const ab = document.getElementById('hudAssistBadge');
+      ab.textContent = usedHelp ? '已用輔助' : '無輔助';
+      ab.className = `hud-pill ${usedHelp ? 'hud-assist-yes' : 'hud-assist-no'}`;
+
+      document.getElementById('hudWrongBadge').textContent = `錯 ${wrongCount}/3`;
+
+      const mp = document.getElementById('micTogglePill');
+      mp.textContent = `🎤 語音判題：${state.settings.micEnabled ? '開' : '關'}`;
+      mp.classList.toggle('off', !state.settings.micEnabled);
+
+      document.getElementById('childReplayBtn').classList.toggle('hidden', !(hasStarted && !revealed));
+      document.getElementById('adultStartBtn').disabled = hasStarted || revealed;
+      document.getElementById('slowBtn').disabled = !hasStarted || revealed;
+      document.getElementById('correctBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
+      document.getElementById('wrongBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
+    }
+
+    function finishCorrect(fromRescue = false, fromAutoMic = false, heardText = '') {
+      if (revealed) return;
+      cancelSpeech();
+      revealed = true;
+      inRescue = false;
+
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      if (fromAutoMic) {
+        lastAutoSnapshot = {
+          prevStreak: p.streak,
+          prevInRetrain: p.inRetrain,
+          prevStars: state.totalStars
+        };
+      } else {
+        lastAutoSnapshot = null;
+      }
+
+      const ind = !usedHelp && wrongCount === 0 && !fromRescue;
+      let graduated = false;
+
+      if (ind) {
+        p.streak = Math.min(3, p.streak + 1);
+        state.totalStars++;
+        if (p.streak >= 3 && p.inRetrain) {
+          p.inRetrain = false;
+          graduated = true;
+        }
+      } else {
+        p.inRetrain = true;
+      }
+      state.progress[currentQ.id] = p;
+      saveState();
+
+      roundResults.push({
+        id: currentQ.id,
+        answer: currentQ.answer,
+        cat: CAT_MAP[currentQ.category]?.name || '',
+        ind,
+        usedHelp,
+        wrongCount,
+        fromRescue,
+        fromAutoMic,
+        streak: p.streak,
+        inRetrain: p.inRetrain,
+        graduated
+      });
+
+      const autoBadge = document.getElementById('heardAutoBadge');
+      if (fromAutoMic && heardText) {
+        autoBadge.textContent = `🎉 聽到你說：「${heardText}」！`;
+        autoBadge.classList.remove('hidden');
+      } else {
+        autoBadge.classList.add('hidden');
+      }
+
+      document.getElementById('revealPraise').textContent = ind ? '答對了！太棒了！' : '找到答案囉！拍拍手！';
+      document.getElementById('revealVisual').innerHTML = getSvg(currentQ.answer);
+      document.getElementById('revealAnswerName').textContent = currentQ.answer;
+      document.getElementById('revealStarsRow').innerHTML = [1, 2, 3].map(i => `<span style="color:${i <= p.streak ? '#F59E0B' : '#E2E8F0'}">★</span>`).join('');
+      document.getElementById('revealCrownBadge').classList.toggle('hidden', !graduated);
+
+      document.getElementById('stateWaitView').classList.add('hidden');
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.add('hidden');
+      document.getElementById('stateRevealView').classList.remove('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+      document.getElementById('judgeRow').classList.add('hidden');
+      document.getElementById('rescueAdultNote').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.toggle('hidden', !fromAutoMic);
+      document.getElementById('nextRow').classList.remove('hidden');
+      document.getElementById('nextBtn').textContent = roundIndex === roundQueue.length - 1 ? '🎉 看本回合總結' : '➡️ 下一題';
+
+      renderStarTrack();
+      sfxWin();
+      confetti('confettiLayer', 32);
+      speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
+    }
+
+    function undoAutoCorrect() {
+      if (!lastAutoSnapshot || !revealed) return;
+      cancelSpeech();
+      state.progress[currentQ.id] = {
+        streak: lastAutoSnapshot.prevStreak,
+        inRetrain: lastAutoSnapshot.prevInRetrain
+      };
+      state.totalStars = lastAutoSnapshot.prevStars;
+      roundResults.pop();
+      lastAutoSnapshot = null;
+      revealed = false;
+      saveState();
+
+      document.getElementById('stateRevealView').classList.add('hidden');
+      document.getElementById('stateListenView').classList.remove('hidden');
+      document.getElementById('nextRow').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.add('hidden');
+      document.getElementById('judgeRow').classList.remove('hidden');
+      renderStarTrack();
+      updateHud();
+      showAdultConfirm(micLastTranscript);
+      showToast('已撤銷誤判，請大人重新確認');
+    }
+
+    function handleWrong() {
+      if (!hasStarted || isSpeaking || inRescue || revealed) return;
+      cancelSpeech();
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      wrongCount++;
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      p.inRetrain = true;
+      state.progress[currentQ.id] = p;
+      saveState();
+      sfxErr();
+
+      if (wrongCount >= 3) {
+        enterRescue();
+      } else {
+        document.getElementById('childReplayBtn').classList.add('hint');
+        if (state.settings.micEnabled && SpeechRec) {
+          document.getElementById('micPromptPill').textContent = '再聽一次想想看喔！';
+          document.getElementById('childRetryMicBtn').classList.remove('hidden');
+        } else {
+          document.getElementById('guessPromptText').textContent = '再聽一次想想看喔！';
+        }
+        showToast('再聽一次想想看喔！');
+        updateHud();
+      }
+    }
+
+    function enterRescue() {
+      inRescue = true;
+      usedHelp = true;
+      stopMic();
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.remove('hidden');
+      document.getElementById('rescueAdultNote').classList.remove('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+
+      const sameCat = ITEM_DATA.filter(q => q.category === currentQ.category && q.id !== currentQ.id);
+      const dist = [];
+      if (Array.isArray(currentQ.fixedDistractors)) {
+        currentQ.fixedDistractors.forEach(name => {
+          const f = sameCat.find(q => q.answer === name);
+          if (f) dist.push(f);
+        });
+      }
+      for (const q of shuffle(sameCat)) {
+        if (dist.length >= 3) break;
+        if (!dist.some(x => x.id === q.id)) dist.push(q);
+      }
+
+      const opts = shuffle([currentQ, ...dist.slice(0, 3)]);
+      const grid = document.getElementById('rescueGrid');
+      grid.innerHTML = '';
+      opts.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'rescue-card';
+        b.innerHTML = `<div class="rescue-svg">${getSvg(opt.answer)}</div><div class="rescue-name">${opt.answer}</div>`;
+        b.addEventListener('click', () => {
+          if (opt.id === currentQ.id) {
+            finishCorrect(true, false, '');
+          } else {
+            sfxErr();
+            b.classList.remove('shake-wrong');
+            void b.offsetWidth;
+            b.classList.add('shake-wrong');
+            speakOne('再聽一次想想看喔', state.settings.normalRate, playToken, () => {});
+          }
+        });
+        grid.appendChild(b);
+      });
+      updateHud();
+    }
+
+    function showSummary() {
+      cancelSpeech();
+      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
+      const indCount = roundResults.filter(r => r.ind).length;
+      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
+      const grad = roundResults.filter(r => r.graduated).map(r => r.answer);
+      const retNow = roundResults.filter(r => r.inRetrain).map(r => r.answer);
+
+      state.history.unshift({
+        date: new Date().toLocaleString('zh-TW'),
+        mode: modeName,
+        total: roundResults.length,
+        ind: indCount,
+        auto: autoCount
+      });
+      state.history = state.history.slice(0, 30);
+      saveState();
+
+      document.getElementById('sumMetaText').textContent = `${new Date().toLocaleDateString('zh-TW')}｜${modeName}（共 ${roundResults.length} 題）`;
+      document.getElementById('sumInd').textContent = indCount;
+      document.getElementById('sumAuto').textContent = autoCount;
+      document.getElementById('sumRetrainCount').textContent = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
+      document.getElementById('sumGrad').textContent = grad.length ? grad.join('、') : '無';
+      document.getElementById('sumRetrainNames').textContent = retNow.length ? retNow.join('、') : '無';
+
+      document.getElementById('sumList').innerHTML = roundResults.map((r, i) => `
+        <div class="result-row">
+          <span>${i + 1}. <b>${r.answer}</b> (${r.cat}) ${r.fromAutoMic ? '🎤' : ''}</span>
+          <span class="tag ${r.ind ? 'tag-ok' : (r.fromRescue ? 'tag-res' : 'tag-ast')}">
+            ${r.ind ? '獨立答對' : (r.fromRescue ? '三錯救援' : '輔助答對')} ${r.streak}/3
+          </span>
+        </div>
+      `).join('');
+
+      document.getElementById('copyReportBtn').textContent = '📋 複製紀錄給老師';
+      document.getElementById('summaryModal').classList.remove('hidden');
+      confetti('sumConfettiLayer', 36);
+    }
+
+    function copyReport() {
+      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
+      const indCount = roundResults.filter(r => r.ind).length;
+      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
+      const pct = roundResults.length ? Math.round((indCount / roundResults.length) * 100) : 0;
+      const text = [
+        '【AVT 聽覺描述開放式遊戲・練習紀錄】',
+        `時間：${new Date().toLocaleString('zh-TW')}`,
+        `類別：${modeName}（共 ${roundResults.length} 題）`,
+        `獨立無輔助答對：${indCount}/${roundResults.length}（${pct}%）｜自動語音判對：${autoCount} 題`,
+        ...roundResults.map((r, i) => `${i + 1}. ${r.answer}（${r.cat}）：${r.ind ? '獨立答對' : '輔助/救援'}${r.fromAutoMic ? '(語音)' : ''}｜錯${r.wrongCount}次｜累積${r.streak}/3｜${r.inRetrain ? '待重練' : '已過關'}`)
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('copyReportBtn').textContent = '已複製 ✓';
+        showToast('已複製 ✓ 可直接貼給老師！');
+      } catch (e) {
+        showToast('請長按紀錄複製');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openHistory() {
+      const rets = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain);
+      document.getElementById('histRetrainCount').textContent = rets.length;
+      document.getElementById('histRetrainList').textContent = rets.length ? rets.map(q => `${q.answer}(${state.progress[q.id].streak}/3)`).join('、') : '目前全部完成，好棒！';
+      document.getElementById('histLogs').innerHTML = state.history.length ? state.history.map(h => `
+        <div class="result-row">
+          <div><b>${h.mode}</b><div style="font-size:11px; color:#64748B;">${h.date}</div></div>
+          <div>獨立 <b>${h.ind}</b>/${h.total} ${h.auto ? `｜🎤${h.auto}` : ''}</div>
+        </div>
+      `).join('') : '<div style="font-size:13px; color:#64748B;">尚無練習紀錄</div>';
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function testMic5s() {
+      if (!SpeechRec) {
+        document.getElementById('testMicResult').textContent = '此瀏覽器不支援 SpeechRecognition，請改用 Safari/Chrome。';
+        return;
+      }
+      if (micTestRec) try { micTestRec.abort(); } catch (e) {}
+      clearTimeout(micTestTimer);
+      const resEl = document.getElementById('testMicResult');
+      resEl.textContent = '🎤 正在收音 5 秒… 請對著麥克風說「湯匙」或「早安」';
+      try {
+        micTestRec = new SpeechRec();
+        micTestRec.lang = 'zh-TW';
+        micTestRec.interimResults = true;
+        micTestRec.onresult = (e) => {
+          const t = e.results[e.results.length - 1][0].transcript;
+          resEl.textContent = `✅ 收到聲音：「${t}」`;
+        };
+        micTestRec.onerror = (err) => {
+          resEl.textContent = `⚠️ 收音錯誤：${err.error}（請確認允許麥克風權限）`;
+        };
+        micTestRec.start();
+        micTestTimer = setTimeout(() => {
+          if (micTestRec) try { micTestRec.stop(); } catch (e) {}
+          if (resEl.textContent.startsWith('🎤')) resEl.textContent = '測試結束（未偵測到明顯語音）';
+        }, 5000);
+      } catch (e) {
+        resEl.textContent = '無法啟動麥克風，請確認為 https:// 正式網址。';
+      }
+    }
+
+    // =========================================================================
+    // 八、初始化與事件綁定
+    // =========================================================================
+    window.addEventListener('load', () => {
+      loadState();
+      renderHome();
+      loadVoices();
+      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+
+      document.getElementById('mixedModeBtn').addEventListener('click', () => startMode('mixed'));
+      document.getElementById('retryModeBtn').addEventListener('click', () => startMode('retry'));
+      document.getElementById('homeHistoryBtn').addEventListener('click', openHistory);
+      document.getElementById('closeHistoryBtn').addEventListener('click', () => document.getElementById('historyModal').classList.add('hidden'));
+
+      document.getElementById('backHomeBtn').addEventListener('click', () => {
+        cancelSpeech();
+        document.getElementById('playScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        renderHome();
+      });
+
+      document.getElementById('bigEarStartBtn').addEventListener('click', () => playFourCues('start'));
+      document.getElementById('adultStartBtn').addEventListener('click', () => playFourCues('start'));
+      document.getElementById('childReplayBtn').addEventListener('click', () => playFourCues('replay'));
+      document.getElementById('slowBtn').addEventListener('click', () => playFourCues('slow'));
+      document.getElementById('togglePeekBtn').addEventListener('click', () => document.getElementById('peekDrawer').classList.toggle('hidden'));
+      document.getElementById('correctBtn').addEventListener('click', () => finishCorrect(false, false, ''));
+      document.getElementById('wrongBtn').addEventListener('click', handleWrong);
+
+      document.getElementById('bigMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('childRetryMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('confirmRightBtn').addEventListener('click', () => finishCorrect(false, false, ''));
+      document.getElementById('confirmWrongBtn').addEventListener('click', handleWrong);
+      document.getElementById('confirmRetryMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('undoAutoBtn').addEventListener('click', undoAutoCorrect);
+
+      document.getElementById('micTogglePill').addEventListener('click', () => {
+        state.settings.micEnabled = !state.settings.micEnabled;
+        saveState();
+        if (!state.settings.micEnabled) {
+          stopMic();
+          document.getElementById('adultConfirmCard').classList.add('hidden');
+          document.getElementById('micAnswerZone').classList.add('hidden');
+          if (hasStarted && !isSpeaking && !inRescue && !revealed) {
+            document.getElementById('questionPrompt').classList.remove('hidden');
+          }
+        }
+        updateHud();
+        showToast(state.settings.micEnabled ? '已開啟 10 秒語音判題' : '已切換回純手動模式');
+      });
+
+      document.getElementById('revealCard').addEventListener('click', () => {
+        if (!revealed || !currentQ) return;
+        const c = document.getElementById('revealCard');
+        c.classList.remove('jelly');
+        void c.offsetWidth;
+        c.classList.add('jelly');
+        unlockAudio();
+        cancelSpeech();
+        speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
+      });
+
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        if (roundIndex < roundQueue.length - 1) {
+          roundIndex++;
+          loadQuestion(roundIndex);
+        } else {
+          showSummary();
+        }
+      });
+
+      document.getElementById('copyReportBtn').addEventListener('click', copyReport);
+      document.getElementById('sumRetryBtn').addEventListener('click', () => startMode(activeMode));
+      document.getElementById('sumHomeBtn').addEventListener('click', () => {
+        document.getElementById('summaryModal').classList.add('hidden');
+        document.getElementById('playScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        renderHome();
+      });
+      document.getElementById('sumCloseBtn').addEventListener('click', () => document.getElementById('summaryModal').classList.add('hidden'));
+
+      const openVoice = () => {
+        stopMic();
+        loadVoices();
+        const isSecure = window.isSecureContext || location.hostname === 'localhost';
+        document.getElementById('micEnvStatus').textContent =
+          `語音辨識：${SpeechRec ? '✅ 支援' : '❌ 不支援'}｜安全連線：${isSecure ? '✅ HTTPS/本機' : '⚠️ 非安全連線（可能擋麥克風）'}`;
+        document.getElementById('testMicResult').textContent = '';
+        document.getElementById('normalRateInput').value = state.settings.normalRate;
+        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
+        document.getElementById('slowRateInput').value = state.settings.slowRate;
+        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
+        document.getElementById('polyphoneToggle').checked = state.settings.polyphoneFix;
+        document.getElementById('voiceModal').classList.remove('hidden');
+      };
+      document.getElementById('homeVoiceBtn').addEventListener('click', openVoice);
+      document.getElementById('adultVoiceBtn').addEventListener('click', openVoice);
+      document.getElementById('closeVoiceModalBtn').addEventListener('click', () => {
+        if (micTestRec) try { micTestRec.abort(); } catch (e) {}
+        clearTimeout(micTestTimer);
+        document.getElementById('voiceModal').classList.add('hidden');
+      });
+      document.getElementById('testMic5sBtn').addEventListener('click', testMic5s);
+
+      document.getElementById('voiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; saveState(); });
+      document.getElementById('normalRateInput').addEventListener('input', e => {
+        state.settings.normalRate = parseFloat(e.target.value);
+        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
+        saveState();
+      });
+      document.getElementById('slowRateInput').addEventListener('input', e => {
+        state.settings.slowRate = parseFloat(e.target.value);
+        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
+        saveState();
+      });
+      document.getElementById('polyphoneToggle').addEventListener('change', e => { state.settings.polyphoneFix = e.target.checked; saveState(); });
+
+      document.getElementById('testBtn1').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他細細長長的', state.settings.normalRate, playToken, () => {}); });
+      document.getElementById('testBtn2').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他長在果樹上面', state.settings.normalRate, playToken, () => {}); });
+      document.getElementById('testBtn3').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他可以幫忙盛飯', state.settings.normalRate, playToken, () => {}); });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.remove('hidden'));
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        ITEM_DATA.forEach(q => { state.progress[q.id] = { streak: 0, inRetrain: false }; });
+        state.history = [];
+        state.totalStars = 0;
+        saveState();
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('historyModal').classList.add('hidden');
+        renderHome();
+        showToast('已重置全部進度與紀錄');
+      });
+    });
+  </script>
+</body>
+</html>
