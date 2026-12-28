@@ -6,24 +6,23 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="聽覺描述開放式遊戲" />
-  <title>聽覺描述開放式遊戲（車車探險動畫版）</title>
+  <title>聽覺描述開放式遊戲・可愛車車冒險版</title>
   <style>
     /* =====================================================================
-       全域樣式與車車繪本童趣視覺系統（針對 iPad / iPhone Safari 最佳化）
+       全域樣式與「可愛車車冒險樂園」童趣繪本視覺系統（iPad / iPhone Safari 最佳化）
        ===================================================================== */
     :root {
-      --bg-sky: #C8ECFF;
-      --bg-cream: #FFF9EB;
-      --bg-warm: #FFECC8;
-      --ink: #2B3445;
+      --bg-sky: #C8EEFF;
+      --bg-cream: #FFFDF2;
+      --bg-warm: #FFEEC2;
+      --ink: #2B354F;
       --ink-soft: #64748B;
-      --adult-bg: #EBF2EE;
-      --adult-card: #FFFFFF;
-      --border-dark: #2B3445;
-      --radius-lg: 26px;
-      --radius-md: 18px;
-      --radius-sm: 12px;
-      --shadow-soft: 0 8px 24px rgba(43, 52, 69, 0.11);
+      --adult-bg: #EAF3EE;
+      --border-dark: #2B354F;
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+      --shadow-toy: 0 7px 0 rgba(43, 53, 79, 0.16);
     }
 
     * {
@@ -48,36 +47,37 @@
       overflow: hidden;
       font-family: "jf-openhuninn", "PingFang TC", "Hiragino Maru Gothic ProN", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       color: var(--ink);
-      background: linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 54%, var(--bg-warm) 100%);
+      background: linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 52%, var(--bg-warm) 100%);
     }
 
     .hidden { display: none !important; }
 
-    /* 背景裝飾：微笑太陽、飄動白雲、山丘與行駛小車 */
+    /* ==================== 背景景觀動畫：太陽、白雲、小山丘、公路車車 ==================== */
     @keyframes floatRight {
       0%, 100% { transform: translateX(0px) translateY(0px); }
-      50% { transform: translateX(22px) translateY(-5px); }
+      50% { transform: translateX(20px) translateY(-5px); }
     }
     @keyframes floatLeft {
       0%, 100% { transform: translateX(0px) translateY(0px); }
-      50% { transform: translateX(-20px) translateY(6px); }
+      50% { transform: translateX(-18px) translateY(5px); }
     }
-    @keyframes sunSpin {
+    @keyframes spinSlow {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    @keyframes twinkle {
-      0%, 100% { opacity: 0.45; transform: scale(0.88) rotate(0deg); }
-      50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
-    }
     @keyframes cruiseCar {
-      0% { transform: translateX(-90px); }
-      100% { transform: translateX(calc(100vw + 90px)); }
+      0% { transform: translateX(-120px); }
+      100% { transform: translateX(calc(100vw + 140px)); }
     }
-    @keyframes engineBob {
+    @keyframes cruiseTrain {
+      0% { transform: translateX(calc(100vw + 160px)); }
+      100% { transform: translateX(-220px); }
+    }
+    @keyframes gentleBob {
       0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-2.5px); }
+      50% { transform: translateY(-4px); }
     }
+
     .deco-layer {
       position: fixed;
       inset: 0;
@@ -87,39 +87,59 @@
     }
     .sun-deco {
       position: absolute;
-      top: 10px;
-      right: 14px;
-      width: 64px;
-      height: 64px;
-      opacity: 0.9;
+      top: calc(10px + env(safe-area-inset-top));
+      right: 18px;
+      width: 68px;
+      height: 68px;
+      opacity: 0.92;
+      animation: spinSlow 28s linear infinite;
     }
-    .sun-rays-mini {
-      transform-origin: 32px 32px;
-      animation: sunSpin 26s linear infinite;
+    .cloud-a { position: absolute; top: 22px; left: 14px; opacity: 0.9; animation: floatRight 11s ease-in-out infinite; }
+    .cloud-b { position: absolute; top: 68px; right: 92px; opacity: 0.82; animation: floatLeft 13s ease-in-out infinite; }
+    .hills-bg {
+      position: absolute;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      height: 76px;
+      background:
+        radial-gradient(ellipse 38% 100% at 15% 100%, #A7F3D0 70%, transparent 72%),
+        radial-gradient(ellipse 42% 110% at 52% 100%, #86EFAC 70%, transparent 72%),
+        radial-gradient(ellipse 38% 100% at 88% 100%, #BBF7D0 70%, transparent 72%);
+      opacity: 0.72;
     }
-    .cloud-a { position: absolute; top: 18px; left: 12px; opacity: 0.9; animation: floatRight 11s ease-in-out infinite; }
-    .cloud-b { position: absolute; top: 56px; right: 92px; opacity: 0.82; animation: floatLeft 13s ease-in-out infinite; }
-    .twinkle-a { position: absolute; top: 15%; left: 20%; font-size: 20px; animation: twinkle 3.2s ease-in-out infinite; }
-    .twinkle-b { position: absolute; bottom: 26%; right: 8%; font-size: 22px; animation: twinkle 4s ease-in-out 1s infinite; }
-
-    .scenic-hills {
+    .road-strip {
       position: absolute;
       bottom: 0;
       left: 0;
-      width: 100%;
-      height: 92px;
+      right: 0;
+      height: 30px;
+      background: #64748B;
+      border-top: 4px solid #CBD5E1;
     }
-    .cruise-car-wrap {
+    .road-strip::after {
+      content: "";
       position: absolute;
-      bottom: 10px;
+      top: 11px;
       left: 0;
-      animation: cruiseCar 16s linear infinite;
+      right: 0;
+      height: 4px;
+      background: repeating-linear-gradient(90deg, #FEF08A 0 22px, transparent 22px 44px);
     }
-    .cruise-car-bob {
-      animation: engineBob 0.45s ease-in-out infinite;
+    .bg-car-cruiser {
+      position: absolute;
+      bottom: 14px;
+      left: 0;
+      animation: cruiseCar 18s linear infinite;
+    }
+    .bg-train-cruiser {
+      position: absolute;
+      bottom: 18px;
+      left: 0;
+      animation: cruiseTrain 24s linear 4s infinite;
     }
 
-    /* 糖果立體按鈕 */
+    /* ==================== 糖果立體玩具按鈕 ==================== */
     .btn {
       border: 3px solid var(--border-dark);
       border-radius: var(--radius-md);
@@ -131,7 +151,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.1s ease, opacity 0.15s ease;
     }
     .btn:active:not(:disabled) {
       transform: translateY(3px) scale(0.97);
@@ -154,7 +174,7 @@
       background: #1E293B;
       color: #FFFFFF;
       font-size: 14px;
-      font-weight: 800;
+      font-weight: 900;
       box-shadow: 0 10px 25px rgba(0,0,0,0.22);
       pointer-events: none;
       max-width: 90vw;
@@ -162,7 +182,7 @@
     }
 
     /* =====================================================================
-       畫面 1：首頁（車車探險大廳・7 大類別車廂卡片）
+       畫面 1：首頁（可愛車車冒險車站・7 大類別）
        ===================================================================== */
     #homeScreen {
       position: relative;
@@ -170,7 +190,7 @@
       height: 100dvh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: calc(12px + env(safe-area-inset-top)) 14px calc(54px + env(safe-area-inset-bottom));
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(44px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -179,7 +199,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      max-width: 1020px;
+      max-width: 1040px;
       margin: auto 0;
       display: flex;
       flex-direction: column;
@@ -188,8 +208,8 @@
     .lobby-bar {
       display: flex;
       align-items: center;
-      justify-content: flex-start;
-      margin-bottom: -4px;
+      justify-content: space-between;
+      gap: 8px;
     }
     .btn-lobby {
       display: inline-flex;
@@ -198,48 +218,74 @@
       padding: 7px 15px;
       min-height: 38px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.96);
-      border: 2.5px solid var(--border-dark);
-      box-shadow: 0 4px 0 rgba(43, 52, 69, 0.16);
+      background: rgba(255, 255, 255, 0.95);
+      border: 3px solid var(--border-dark);
+      box-shadow: 0 4px 0 rgba(43, 53, 79, 0.16);
       color: var(--ink);
       font-size: 13px;
       font-weight: 900;
       text-decoration: none;
       transition: transform 0.1s ease;
     }
-    .btn-lobby:active { transform: translateY(2px) scale(0.98); }
+    .btn-lobby:active { transform: translateY(2px) scale(0.97); }
+    .traffic-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #2B354F;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.15);
+    }
+    .tdot { width: 11px; height: 11px; border-radius: 50%; }
+    .tdot.r { background: #FF5D73; }
+    .tdot.y { background: #FFD23F; }
+    .tdot.g { background: #2FD196; }
 
+    /* 車車車站招牌 Header */
     .home-header {
+      position: relative;
       background: rgba(255, 255, 255, 0.94);
-      border: 4px solid #FFFFFF;
-      border-radius: 30px;
-      padding: 12px 16px;
-      box-shadow: 0 8px 0 rgba(56, 189, 248, 0.2), var(--shadow-soft);
+      border: 3.5px solid var(--border-dark);
+      border-radius: 28px;
+      padding: 13px 16px;
+      box-shadow: 0 8px 0 rgba(43, 53, 79, 0.14);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      overflow: hidden;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
+    .home-header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: repeating-linear-gradient(90deg, #FF5D73 0 24px, #FFD23F 24px 48px, #38BDF8 48px 72px, #2FD196 72px 96px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
     .mascot-box {
       width: 64px;
       height: 64px;
       border-radius: 22px;
       background: linear-gradient(135deg, #FEF08A, #FDBA74);
-      border: 3.5px solid var(--border-dark);
-      box-shadow: 0 4px 0 #D97706;
+      border: 3px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 4px 0 #F59E0B;
+      animation: gentleBob 2.8s ease-in-out infinite;
     }
     .brand h1 {
       margin: 0;
       font-size: clamp(20px, 3.2vw, 28px);
       line-height: 1.15;
+      color: var(--ink);
       letter-spacing: 0.5px;
-      color: #1E293B;
     }
     .brand p {
       margin: 4px 0 0;
@@ -256,131 +302,137 @@
       font-size: 13px;
       font-weight: 900;
       color: #92400E;
-      box-shadow: 0 3px 0 #F59E0B;
+      box-shadow: 0 3px 0 #FBBF24;
     }
     .btn-header {
-      padding: 8px 14px;
+      padding: 8px 13px;
       font-size: 13px;
-      border-radius: 999px;
       background: #FFFFFF;
       border: 2.5px solid var(--border-dark);
-      box-shadow: 0 4px 0 #CBD5E1;
+      border-radius: 999px;
+      box-shadow: 0 3px 0 #CBD5E1;
       color: var(--ink);
     }
 
-    /* 車車造型類別卡片（每張卡片像一台可愛小巴士／小火車車廂！） */
+    /* 7 大類別：可愛車車任務站牌卡片 */
     #categoryGrid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 12px 10px;
-      padding-bottom: 6px;
+      gap: 11px;
     }
     @media (min-width: 768px) {
-      #categoryGrid { grid-template-columns: repeat(4, 1fr); gap: 16px 13px; }
+      #categoryGrid { grid-template-columns: repeat(4, 1fr); gap: 13px; }
     }
     .cat-card {
       position: relative;
       border: 3.5px solid var(--border-dark);
-      border-radius: 26px 26px 20px 20px;
-      padding: 13px 13px 16px;
+      border-radius: 26px;
+      padding: 18px 13px 13px;
       text-align: left;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      min-height: 130px;
-      box-shadow: 0 7px 0 rgba(43, 52, 69, 0.18), inset 0 5px 0 rgba(255, 255, 255, 0.65);
-      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+      min-height: 136px;
+      box-shadow: 0 7px 0 rgba(43, 53, 79, 0.17);
+      overflow: hidden;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .cat-card:hover { transform: translateY(-3px); }
-    .cat-card:active { transform: translateY(4px) scale(0.98); box-shadow: 0 3px 0 rgba(43, 52, 69, 0.18); }
-    /* 可愛裝飾小輪子 */
-    .cat-wheel-l, .cat-wheel-r {
+    .cat-card:active { transform: translateY(4px) scale(0.98); }
+    .cat-awning {
       position: absolute;
-      bottom: -9px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #334155;
-      border: 3px solid var(--border-dark);
-      box-shadow: inset 0 0 0 3px #CBD5E1;
-      pointer-events: none;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 12px;
+      border-bottom: 2.5px solid var(--border-dark);
     }
-    .cat-wheel-l { left: 20px; }
-    .cat-wheel-r { right: 20px; }
-
-    .cat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+    .cat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-top: 2px; }
     .cat-icon {
       width: 48px;
       height: 48px;
-      border-radius: 16px;
+      border-radius: 50%;
       background: #FFFFFF;
-      border: 2.5px solid var(--border-dark);
-      box-shadow: 0 3px 0 rgba(43, 52, 69, 0.12);
+      border: 3px solid var(--border-dark);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 26px;
+      box-shadow: 0 3px 0 rgba(43,53,79,0.14);
     }
     .cat-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .badge-pill {
-      padding: 3px 9px;
+      padding: 2px 9px;
       border-radius: 999px;
       font-size: 10px;
       font-weight: 900;
       white-space: nowrap;
     }
-    .badge-special { background: #FFFFFF; color: #7C3AED; border: 2px solid #C4B5FD; }
-    .badge-retrain { background: #F97316; color: #FFFFFF; border: 1.5px solid #9A3412; }
+    .badge-special { background: #FFFFFF; color: #6D28D9; border: 2px solid #A78BFA; }
+    .badge-retrain { background: #FF5D73; color: #FFFFFF; border: 1.5px solid #2B354F; }
     .cat-title-row { display: flex; align-items: baseline; justify-content: space-between; }
-    .cat-name { font-size: 19px; font-weight: 900; color: #1E293B; }
+    .cat-name { font-size: 19px; font-weight: 900; color: var(--ink); }
     .cat-count {
       font-size: 11px;
       font-weight: 900;
-      color: #475569;
-      background: rgba(255,255,255,0.75);
       padding: 2px 7px;
       border-radius: 999px;
+      background: rgba(255,255,255,0.85);
+      color: #475569;
+    }
+
+    /* 迷你公路車車進度條 */
+    .road-prog-wrap {
+      position: relative;
+      margin-top: 8px;
+      padding-top: 10px;
     }
     .prog-track {
       position: relative;
       width: 100%;
-      height: 11px;
-      background: rgba(255,255,255,0.92);
+      height: 10px;
+      background: #E2E8F0;
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 6px;
-      border: 2px solid rgba(43,52,69,0.2);
+      border: 2px solid var(--border-dark);
     }
     .prog-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
-    .cat-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 11px;
-      font-weight: 800;
-      color: #475569;
-      margin-top: 4px;
+    .mini-car-marker {
+      position: absolute;
+      top: -4px;
+      font-size: 15px;
+      transform: translateX(-50%) scaleX(-1);
+      transition: left 0.4s ease;
+      pointer-events: none;
     }
+    .mini-flag-end {
+      position: absolute;
+      top: -5px;
+      right: -2px;
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .cat-meta { font-size: 11px; font-weight: 800; color: #475569; margin-top: 3px; }
 
-    .quick-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 4px; }
-    @media (min-width: 640px) { .quick-row { grid-template-columns: 1fr 1fr; gap: 14px; } }
+    /* 底部彩虹列車 & 修車廠按鈕 */
+    .quick-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .quick-row { grid-template-columns: 1fr 1fr; gap: 13px; } }
     .btn-quick {
       padding: 14px 18px;
       border-radius: 26px;
       justify-content: space-between;
       color: #FFFFFF;
       text-align: left;
-      box-shadow: inset 0 4px 0 rgba(255,255,255,0.3);
+      border: 3.5px solid var(--border-dark);
     }
     .btn-mixed {
-      background: linear-gradient(135deg, #2DD4BF, #10B981);
-      box-shadow: 0 7px 0 #0F766E, inset 0 4px 0 rgba(255,255,255,0.3);
+      background: linear-gradient(135deg, #2FD196, #0EA5E9);
+      box-shadow: 0 7px 0 #0F766E;
     }
     .btn-retry-mode {
-      background: linear-gradient(135deg, #FB923C, #F59E0B);
-      box-shadow: 0 7px 0 #C2410C, inset 0 4px 0 rgba(255,255,255,0.3);
+      background: linear-gradient(135deg, #FF924C, #F59E0B);
+      box-shadow: 0 7px 0 #C2410C;
     }
 
     /* =====================================================================
@@ -399,7 +451,7 @@
       position: relative;
       flex: 1 1 62%;
       min-height: 55%;
-      background: linear-gradient(180deg, #C9EDFF 0%, #FFF9E8 62%, #FFEFCE 100%);
+      background: linear-gradient(180deg, #CBEFFF 0%, #FFFCE8 62%, #FFEDC2 100%);
       border-bottom: 5px dashed #F59E0B;
       padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
       display: flex;
@@ -417,11 +469,11 @@
     }
     .btn-home-mini {
       padding: 6px 13px;
-      min-height: 38px;
+      min-height: 36px;
       border-radius: 999px;
       background: rgba(255,255,255,0.95);
       border: 2.5px solid var(--border-dark);
-      box-shadow: 0 3px 0 rgba(43,52,69,0.14);
+      box-shadow: 0 3px 0 rgba(43,53,79,0.16);
       font-size: 13px;
       font-weight: 900;
       color: var(--ink);
@@ -429,58 +481,42 @@
       flex-shrink: 0;
     }
 
-    /* 車車前進道路集點軌道！ */
+    /* 可愛公路小車集點軌道 */
     #starTrack {
-      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       padding: 5px 12px;
       border-radius: 999px;
-      background: #475569;
-      border: 3px solid #FFFFFF;
-      box-shadow: 0 4px 10px rgba(43,52,69,0.18);
+      background: rgba(255,255,255,0.94);
+      border: 3px solid #FBBF24;
+      box-shadow: 0 3px 0 rgba(245,158,11,0.22);
       overflow-x: auto;
-      max-width: calc(100% - 80px);
-    }
-    #starTrack::before {
-      content: "";
-      position: absolute;
-      left: 14px;
-      right: 14px;
-      top: 50%;
-      height: 2px;
-      border-top: 2px dashed rgba(253, 224, 71, 0.55);
-      pointer-events: none;
+      max-width: calc(100% - 88px);
     }
     .star-slot {
-      position: relative;
-      z-index: 2;
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      border: 2px solid #94A3B8;
+      border: 2px solid #CBD5E1;
       background: #F8FAFC;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
+      font-size: 14px;
       flex-shrink: 0;
       transition: transform 0.25s ease;
     }
-    @keyframes carBounceTrack {
-      0%, 100% { transform: scale(1.22) translateY(0); }
-      50% { transform: scale(1.26) translateY(-2.5px); }
-    }
     .star-slot.current {
-      border-color: #FDE047;
-      background: #FEF3C7;
-      font-size: 15px;
-      animation: carBounceTrack 0.75s ease-in-out infinite;
+      border-color: #FF5D73;
+      background: #FFE4E6;
+      transform: scale(1.24);
+      animation: gentleBob 1.1s ease-in-out infinite;
     }
     .star-slot.done-ind { border-color: #F59E0B; background: #FEF08A; }
     .star-slot.done-ast { border-color: #F472B6; background: #FCE7F3; }
+    .track-flag { font-size: 16px; margin-left: 2px; flex-shrink: 0; }
 
     .child-stage {
       position: relative;
@@ -493,17 +529,17 @@
       padding: 2px;
     }
 
-    /* 車車大耳朵呼吸脈衝開始按鈕 */
+    /* 大耳朵嘟嘟車呼吸脈衝按鈕 */
     @keyframes earPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 10px 0 #EA580C, 0 18px 32px rgba(249, 115, 22, 0.35); }
-      50% { transform: scale(1.055); box-shadow: 0 12px 0 #EA580C, 0 24px 42px rgba(249, 115, 22, 0.52); }
+      0%, 100% { transform: scale(1); box-shadow: 0 11px 0 #E11D48, 0 18px 34px rgba(244, 63, 94, 0.34); }
+      50% { transform: scale(1.06); box-shadow: 0 13px 0 #E11D48, 0 24px 44px rgba(244, 63, 94, 0.48); }
     }
     #bigEarStartBtn {
-      width: clamp(138px, 24vh, 178px);
-      height: clamp(138px, 24vh, 178px);
+      width: clamp(144px, 25vh, 182px);
+      height: clamp(144px, 25vh, 182px);
       border-radius: 50%;
       border: 6px solid #FFFFFF;
-      background: radial-gradient(circle at 32% 28%, #FEF08A, #FDBA74 70%, #FB923C 100%);
+      background: linear-gradient(135deg, #FEF08A 0%, #FDBA74 52%, #FB7185 100%);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -516,28 +552,28 @@
       padding: 7px 20px;
       border-radius: 999px;
       background: rgba(255,255,255,0.96);
-      border: 3px solid #F59E0B;
-      box-shadow: 0 4px 0 #FDE68A;
-      font-size: clamp(15px, 3vw, 20px);
+      border: 3px solid var(--border-dark);
+      box-shadow: 0 4px 0 #FBBF24;
+      font-size: clamp(16px, 3vw, 20px);
       font-weight: 900;
-      color: #9A3412;
+      color: var(--ink);
     }
 
-    /* 播音狀態：4 節可愛彩虹小車廂 1→2→3→4 */
+    /* 播音狀態：4 節彩虹車廂（1→2→3→4）與嘟嘟車聽音 / 10 秒語音作答區 */
     #stateListenView {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: clamp(14px, 4vw, 28px);
+      gap: clamp(14px, 4vw, 30px);
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
     }
     #cueStack { display: flex; flex-direction: column; gap: 9px; }
     .cue-block {
       position: relative;
-      width: 76px;
+      width: 78px;
       height: 44px;
-      border-radius: 16px 20px 14px 14px;
+      border-radius: 16px;
       border: 3px dashed #CBD5E1;
       background: rgba(255,255,255,0.82);
       display: flex;
@@ -549,6 +585,7 @@
       color: #CBD5E1;
       transition: all 0.25s ease;
     }
+    /* 可愛迷你小車輪裝飾 */
     .cue-block.lit::before, .cue-block.lit::after {
       content: "";
       position: absolute;
@@ -556,23 +593,23 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: #334155;
+      background: #2B354F;
       border: 2px solid #FFFFFF;
     }
     .cue-block.lit::before { left: 12px; }
     .cue-block.lit::after { right: 12px; }
 
     @keyframes popIn {
-      0% { opacity: 0; transform: translateX(-16px) scale(0.68); }
-      70% { opacity: 1; transform: translateX(4px) scale(1.09); }
+      0% { opacity: 0; transform: translateX(-16px) scale(0.7); }
+      70% { opacity: 1; transform: translateX(4px) scale(1.08); }
       100% { opacity: 1; transform: translateX(0) scale(1); }
     }
-    .cue-block.lit { border-style: solid; border-color: #FFFFFF; color: #FFFFFF; animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .cue-block.c1.lit { background: linear-gradient(135deg, #FB7185, #F43F5E); box-shadow: 0 4px 0 #BE123C; }
-    .cue-block.c2.lit { background: linear-gradient(135deg, #FCD34D, #F59E0B); box-shadow: 0 4px 0 #B45309; }
-    .cue-block.c3.lit { background: linear-gradient(135deg, #34D399, #10B981); box-shadow: 0 4px 0 #047857; }
-    .cue-block.c4.lit { background: linear-gradient(135deg, #38BDF8, #0EA5E9); box-shadow: 0 4px 0 #0369A1; }
-    .cue-wave { display: none; font-size: 14px; }
+    .cue-block.lit { border-style: solid; border-color: var(--border-dark); color: #FFFFFF; animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .cue-block.c1.lit { background: #FF5D73; box-shadow: 0 4px 0 #BE123C; }
+    .cue-block.c2.lit { background: #FBBF24; box-shadow: 0 4px 0 #B45309; }
+    .cue-block.c3.lit { background: #2FD196; box-shadow: 0 4px 0 #047857; }
+    .cue-block.c4.lit { background: #38BDF8; box-shadow: 0 4px 0 #0369A1; }
+    .cue-wave { display: none; font-size: 15px; }
     .cue-block.speaking .cue-wave { display: inline; }
 
     .listen-right {
@@ -583,8 +620,8 @@
       max-width: 280px;
     }
     .ear-circle-small {
-      width: 118px;
-      height: 118px;
+      width: 122px;
+      height: 122px;
       border-radius: 50%;
       background: #FFFFFF;
       border: 5px solid #38BDF8;
@@ -608,22 +645,23 @@
       height: 112px;
       border-radius: 50%;
       background: linear-gradient(135deg, #FDE047, #FB923C);
-      border: 6px solid #FFFFFF;
+      border: 5px solid var(--border-dark);
       color: #FFFFFF;
       font-size: 68px;
       font-weight: 900;
+      text-shadow: 0 3px 0 #B45309;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.42);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.4);
       animation: qPop 0.42s ease forwards, qFloat 2.2s ease-in-out 0.45s infinite;
     }
 
     /* 10 秒語音作答麥克風 + SVG 圓形倒數環 */
     .mic-ring-wrap {
       position: relative;
-      width: 132px;
-      height: 132px;
+      width: 136px;
+      height: 136px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -631,25 +669,25 @@
     .mic-ring-svg {
       position: absolute;
       inset: 0;
-      width: 132px;
-      height: 132px;
+      width: 136px;
+      height: 136px;
       transform: rotate(-90deg);
       pointer-events: none;
     }
-    .mic-ring-bg { fill: none; stroke: #E2E8F0; stroke-width: 10; }
+    .mic-ring-bg { fill: none; stroke: #E2E8F0; stroke-width: 11; }
     .mic-ring-fg {
       fill: none;
       stroke: #0EA5E9;
-      stroke-width: 10;
+      stroke-width: 11;
       stroke-linecap: round;
       stroke-dasharray: 345.58;
       stroke-dashoffset: 0;
       transition: stroke-dashoffset 0.15s linear, stroke 0.25s ease;
     }
-    .mic-ring-fg.warn { stroke: #F59E0B; }
+    .mic-ring-fg.warn { stroke: #FF5D73; }
     @keyframes micBounce {
       0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.07); }
+      50% { transform: scale(1.08); }
     }
     #bigMicBtn {
       position: relative;
@@ -668,7 +706,7 @@
       box-shadow: 0 6px 0 #0369A1;
     }
     #bigMicBtn.listening {
-      background: linear-gradient(135deg, #34D399, #059669);
+      background: linear-gradient(135deg, #2FD196, #059669);
       box-shadow: 0 6px 0 #047857;
       animation: micBounce 1.1s ease-in-out infinite;
     }
@@ -682,11 +720,11 @@
       bottom: -2px;
       right: -2px;
       z-index: 4;
-      min-width: 34px;
-      height: 34px;
+      min-width: 36px;
+      height: 36px;
       padding: 0 6px;
       border-radius: 999px;
-      background: #1E293B;
+      background: #2B354F;
       color: #FFFFFF;
       border: 3px solid #FFFFFF;
       font-size: 14px;
@@ -700,20 +738,20 @@
       min-height: 28px;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.94);
-      border: 2px solid #BAE6FD;
+      background: rgba(255,255,255,0.95);
+      border: 2.5px solid #7DD3FC;
       font-size: 14px;
       font-weight: 800;
       color: #0369A1;
       text-align: center;
-      max-width: 240px;
+      max-width: 248px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .prompt-pill {
       margin-top: 8px;
-      padding: 5px 14px;
+      padding: 5px 15px;
       border-radius: 999px;
       background: #FEF3C7;
       border: 2.5px solid #F59E0B;
@@ -724,20 +762,20 @@
     }
 
     /* 四選一救援網格 */
-    #stateRescueView { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    #rescueGrid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #stateRescueView { width: 100%; max-width: 530px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #rescueGrid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
     .rescue-card {
       background: #FFFFFF;
-      border: 4px solid #FDE68A;
+      border: 4px solid var(--border-dark);
       border-radius: 24px;
       padding: 8px;
-      box-shadow: 0 6px 0 #FCD34D;
+      box-shadow: 0 6px 0 #FBBF24;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      min-height: 114px;
+      min-height: 116px;
       transition: transform 0.1s ease;
     }
     .rescue-card:active { transform: translateY(3px); }
@@ -746,27 +784,26 @@
     @keyframes shakeWrong { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
     .shake-wrong { animation: shakeWrong 0.35s ease; border-color: #FDA4AF !important; opacity: 0.6; }
 
-    /* 答對陽光放射大貼紙卡（含專屬小動畫展示框！） */
+    /* ==================== 答對正增強：動態情境小動畫舞台 ==================== */
     #stateRevealView { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    @keyframes spinRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .sun-rays {
       position: absolute;
       width: 280px;
       height: 280px;
       border-radius: 50%;
-      background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.38) 0deg 15deg, transparent 15deg 30deg);
-      animation: spinRays 20s linear infinite;
+      background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.42) 0deg 15deg, transparent 15deg 30deg);
+      animation: spinSlow 20s linear infinite;
       pointer-events: none;
     }
     @keyframes revealPop {
-      0% { opacity: 0; transform: scale(0.42) rotate(-6deg); }
+      0% { opacity: 0; transform: scale(0.45) rotate(-6deg); }
       70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
       100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
     @keyframes jellyBounce {
       0% { transform: scale(1, 1); }
       30% { transform: scale(1.13, 0.88); }
-      55% { transform: scale(0.93, 1.08); }
+      55% { transform: scale(0.94, 1.08); }
       80% { transform: scale(1.04, 0.96); }
       100% { transform: scale(1, 1); }
     }
@@ -774,22 +811,22 @@
       position: relative;
       z-index: 3;
       margin-bottom: 5px;
-      padding: 3px 13px;
+      padding: 4px 14px;
       border-radius: 999px;
       background: #D1FAE5;
-      border: 2px solid #10B981;
+      border: 2.5px solid #10B981;
       color: #065F46;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 900;
     }
     #revealCard {
       position: relative;
       z-index: 2;
       background: #FFFFFF;
-      border: 5px solid #10B981;
+      border: 4.5px solid #2FD196;
       border-radius: 30px;
-      padding: 10px 22px 12px;
-      box-shadow: 0 12px 0 rgba(16, 185, 129, 0.2), 0 18px 34px rgba(16, 185, 129, 0.22);
+      padding: 10px 22px 11px;
+      box-shadow: 0 12px 0 rgba(16, 185, 129, 0.22), 0 16px 34px rgba(16, 185, 129, 0.22);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -805,35 +842,36 @@
       font-size: 13px;
       font-weight: 900;
       color: #92400E;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
     #revealVisual {
-      width: clamp(120px, 21vh, 152px);
-      height: clamp(120px, 21vh, 152px);
+      width: clamp(122px, 21vh, 158px);
+      height: clamp(122px, 21vh, 158px);
       border-radius: 24px;
-      background: linear-gradient(180deg, #F0F9FF 0%, #FFFBEB 100%);
-      border: 3px solid #BAE6FD;
+      background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, #FFFBEB 65%, #E0F2FE 100%);
+      border: 3px solid #FDE68A;
       padding: 4px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    #revealVisual svg { width: 100%; height: 100%; }
-    #revealAnswerName { font-size: clamp(22px, 3.6vh, 28px); font-weight: 900; margin-top: 4px; line-height: 1.15; }
-    #revealActionDesc {
-      margin-top: 3px;
+    #revealVisual svg { width: 100%; height: 100%; overflow: visible; }
+    #revealActionCaption {
+      margin-top: 5px;
       padding: 3px 12px;
       border-radius: 999px;
       background: #E0F2FE;
-      border: 2px solid #7DD3FC;
-      color: #0369A1;
-      font-size: 12px;
+      border: 2px solid #38BDF8;
+      color: #075985;
+      font-size: 13px;
       font-weight: 900;
+      text-align: center;
     }
-    #revealStarsRow { font-size: 20px; letter-spacing: 3px; margin-top: 2px; }
+    #revealAnswerName { font-size: 27px; font-weight: 900; margin-top: 3px; color: var(--ink); }
+    #revealStarsRow { font-size: 21px; letter-spacing: 3px; line-height: 1.1; }
     #revealCrownBadge {
-      margin-top: 2px;
+      margin-top: 3px;
       padding: 2px 10px;
       border-radius: 999px;
       background: linear-gradient(135deg, #FACC15, #F59E0B);
@@ -842,31 +880,290 @@
       font-weight: 900;
     }
 
+    /* ==================== 74 題專屬情境小動畫 CSS Keyframes ==================== */
+    @keyframes kWaddle {
+      0%, 100% { transform: rotate(-9deg) translateY(0px); }
+      25% { transform: rotate(0deg) translateY(-5px); }
+      50% { transform: rotate(9deg) translateY(0px); }
+      75% { transform: rotate(0deg) translateY(-5px); }
+    }
+    @keyframes kStepL {
+      0%, 100% { transform: translateY(0px); }
+      25% { transform: translateY(-7px); }
+      50% { transform: translateY(0px); }
+    }
+    @keyframes kStepR {
+      0%, 50%, 100% { transform: translateY(0px); }
+      75% { transform: translateY(-7px); }
+    }
+    @keyframes kFlapL {
+      0%, 100% { transform: rotate(16deg); }
+      50% { transform: rotate(42deg); }
+    }
+    @keyframes kFlapR {
+      0%, 100% { transform: rotate(-16deg); }
+      50% { transform: rotate(-42deg); }
+    }
+    @keyframes kSteam {
+      0% { opacity: 0; transform: translateY(10px) scale(0.85); }
+      40% { opacity: 0.95; }
+      100% { opacity: 0; transform: translateY(-16px) scale(1.15); }
+    }
+    @keyframes kBubble {
+      0% { opacity: 0; transform: translateY(8px) scale(0.5); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-18px) scale(1.15); }
+    }
+    @keyframes kLid {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-4px) rotate(-3deg); }
+      60% { transform: translateY(-2px) rotate(3deg); }
+    }
+    @keyframes kFlame {
+      0%, 100% { transform: scaleY(0.92) scaleX(1.04); opacity: 0.9; }
+      50% { transform: scaleY(1.14) scaleX(0.94); opacity: 1; }
+    }
+    @keyframes kWaterJet {
+      0% { stroke-dashoffset: 32; opacity: 0.9; }
+      100% { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes kDrive {
+      0%, 100% { transform: translateX(-4px) translateY(0px); }
+      25% { transform: translateX(0px) translateY(-3px); }
+      50% { transform: translateX(4px) translateY(0px); }
+      75% { transform: translateX(0px) translateY(-3px); }
+    }
+    @keyframes kRoad {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 28; }
+    }
+    @keyframes kSirenR {
+      0%, 49% { opacity: 1; filter: drop-shadow(0 0 6px #EF4444); }
+      50%, 100% { opacity: 0.35; filter: none; }
+    }
+    @keyframes kSirenB {
+      0%, 49% { opacity: 0.35; filter: none; }
+      50%, 100% { opacity: 1; filter: drop-shadow(0 0 6px #3B82F6); }
+    }
+    @keyframes kDig {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(22deg); }
+    }
+    @keyframes kFly {
+      0%, 100% { transform: translate(-5px, 4px) rotate(-6deg); }
+      50% { transform: translate(6px, -7px) rotate(4deg); }
+    }
+    @keyframes kSail {
+      0%, 100% { transform: translateY(0px) rotate(-5deg); }
+      50% { transform: translateY(-6px) rotate(5deg); }
+    }
+    @keyframes kWave {
+      0%, 100% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+    }
+    @keyframes kSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes kWind {
+      0% { opacity: 0; transform: translateX(-8px); }
+      50% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(10px); }
+    }
+    @keyframes kWindL {
+      0% { opacity: 0; transform: translateX(8px); }
+      50% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(-10px); }
+    }
+    @keyframes kSnow {
+      0% { opacity: 0; transform: translateY(-8px); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(16px); }
+    }
+    @keyframes kRain {
+      0% { opacity: 0; transform: translate(4px, -8px); }
+      40% { opacity: 1; }
+      100% { opacity: 0; transform: translate(-6px, 18px); }
+    }
+    @keyframes kHop {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      35% { transform: translateY(-13px) scaleY(1.06); }
+      70% { transform: translateY(0px) scaleY(0.94); }
+    }
+    @keyframes kWag {
+      0%, 100% { transform: rotate(-16deg); }
+      50% { transform: rotate(18deg); }
+    }
+    @keyframes kSwim {
+      0%, 100% { transform: translateX(-7px) translateY(2px); }
+      50% { transform: translateX(7px) translateY(-4px); }
+    }
+    @keyframes kCrawl {
+      0%, 100% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+    }
+    @keyframes kRoar {
+      0%, 100% { opacity: 0.3; transform: scale(0.82); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    @keyframes kSwing {
+      0%, 100% { transform: rotate(-9deg); }
+      50% { transform: rotate(9deg); }
+    }
+    @keyframes kStretch {
+      0%, 100% { transform: rotate(-4deg) scaleY(0.97); }
+      50% { transform: rotate(7deg) scaleY(1.06); }
+    }
+    @keyframes kTrunk {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(18deg); }
+    }
+    @keyframes kScoop {
+      0%, 100% { transform: rotate(8deg) translateY(4px); }
+      50% { transform: rotate(-16deg) translateY(-9px); }
+    }
+    @keyframes kPoke {
+      0%, 100% { transform: translateY(6px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes kPinchL {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(6deg); }
+    }
+    @keyframes kPinchR {
+      0%, 100% { transform: rotate(10deg); }
+      50% { transform: rotate(-6deg); }
+    }
+    @keyframes kSlurp {
+      0% { opacity: 0; transform: translateY(14px); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-28px); }
+    }
+    @keyframes kBrush {
+      0%, 100% { transform: translateX(-9px); }
+      50% { transform: translateX(9px); }
+    }
+    @keyframes kPull {
+      0%, 100% { transform: translateY(6px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes kGlow {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    @keyframes kZzz {
+      0% { opacity: 0; transform: translate(0px, 8px) scale(0.8); }
+      50% { opacity: 1; }
+      100% { opacity: 0; transform: translate(8px, -12px) scale(1.15); }
+    }
+    @keyframes kJiggle {
+      0%, 100% { transform: scale(1, 1); }
+      35% { transform: scale(1.08, 0.92); }
+      70% { transform: scale(0.95, 1.06); }
+    }
+    @keyframes kRock {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(6deg); }
+    }
+    @keyframes kSparkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+    @keyframes kPeel {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(14deg); }
+    }
+    @keyframes kDrip {
+      0% { opacity: 0; transform: translateY(-4px); }
+      35% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(14px); }
+    }
+    @keyframes kNote {
+      0% { opacity: 0; transform: translateY(10px) rotate(-10deg); }
+      40% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-16px) rotate(12deg); }
+    }
+    @keyframes kSuck {
+      0% { opacity: 1; transform: translateX(-6px) scale(1); }
+      100% { opacity: 0; transform: translateX(18px) scale(0.3); }
+    }
+
+    .a-waddle { animation: kWaddle 1.1s ease-in-out infinite; }
+    .a-step-l { animation: kStepL 0.8s ease-in-out infinite; }
+    .a-step-r { animation: kStepR 0.8s ease-in-out infinite; }
+    .a-flap-l { animation: kFlapL 0.7s ease-in-out infinite; }
+    .a-flap-r { animation: kFlapR 0.7s ease-in-out infinite; }
+    .a-steam { animation: kSteam 1.6s ease-out infinite; }
+    .a-bubble { animation: kBubble 1.4s ease-out infinite; }
+    .a-lid { animation: kLid 0.55s ease-in-out infinite; }
+    .a-flame { animation: kFlame 0.5s ease-in-out infinite; }
+    .a-water-jet { animation: kWaterJet 0.6s linear infinite; }
+    .a-drive { animation: kDrive 0.9s ease-in-out infinite; }
+    .a-road { animation: kRoad 0.7s linear infinite; }
+    .a-siren-r { animation: kSirenR 0.6s linear infinite; }
+    .a-siren-b { animation: kSirenB 0.6s linear infinite; }
+    .a-dig { animation: kDig 1.4s ease-in-out infinite; }
+    .a-fly { animation: kFly 1.8s ease-in-out infinite; }
+    .a-sail { animation: kSail 1.6s ease-in-out infinite; }
+    .a-wave { animation: kWave 1.5s ease-in-out infinite; }
+    .a-spin { animation: kSpin 0.9s linear infinite; }
+    .a-spin-slow { animation: kSpin 4.5s linear infinite; }
+    .a-wind { animation: kWind 1.1s ease-out infinite; }
+    .a-wind-l { animation: kWindL 1.1s ease-out infinite; }
+    .a-snow { animation: kSnow 1.8s linear infinite; }
+    .a-rain { animation: kRain 1.1s linear infinite; }
+    .a-hop { animation: kHop 0.95s ease-in-out infinite; }
+    .a-wag { animation: kWag 0.55s ease-in-out infinite; }
+    .a-swim { animation: kSwim 1.8s ease-in-out infinite; }
+    .a-crawl { animation: kCrawl 2.2s ease-in-out infinite; }
+    .a-roar { animation: kRoar 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .a-swing { animation: kSwing 1.6s ease-in-out infinite; }
+    .a-stretch { animation: kStretch 1.8s ease-in-out infinite; }
+    .a-trunk { animation: kTrunk 1.4s ease-in-out infinite; }
+    .a-scoop { animation: kScoop 1.3s ease-in-out infinite; }
+    .a-poke { animation: kPoke 1.1s ease-in-out infinite; }
+    .a-pinch-l { animation: kPinchL 0.9s ease-in-out infinite; }
+    .a-pinch-r { animation: kPinchR 0.9s ease-in-out infinite; }
+    .a-slurp { animation: kSlurp 1.3s linear infinite; }
+    .a-brush { animation: kBrush 0.95s ease-in-out infinite; }
+    .a-pull { animation: kPull 1.3s ease-in-out infinite; }
+    .a-glow { animation: kGlow 1.1s ease-in-out infinite; }
+    .a-zzz { animation: kZzz 1.9s ease-out infinite; }
+    .a-jiggle { animation: kJiggle 1.2s ease-in-out infinite; }
+    .a-rock { animation: kRock 1.4s ease-in-out infinite; }
+    .a-sparkle { animation: kSparkle 1.3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .a-peel { animation: kPeel 1.4s ease-in-out infinite; transform-origin: 98px 30px; }
+    .a-drip { animation: kDrip 1.3s ease-in infinite; }
+    .a-note { animation: kNote 1.5s ease-out infinite; }
+    .a-suck { animation: kSuck 1.1s ease-in infinite; }
+    .d2 { animation-delay: 0.45s !important; }
+    .d3 { animation-delay: 0.9s !important; }
+
     /* 孩子區底部按鈕（唯一重聽按鈕＋再說一次） */
     .child-bottom {
       position: relative;
       z-index: 12;
-      min-height: 46px;
+      min-height: 48px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
     }
     .btn-child-pill {
-      padding: 8px 18px;
+      padding: 9px 18px;
       min-height: 44px;
       border-radius: 999px;
-      border: 3px solid #FFFFFF;
+      border: 3px solid var(--border-dark);
       color: #FFFFFF;
       font-size: 15px;
       font-weight: 900;
       cursor: pointer;
     }
-    #childRetryMicBtn { background: #10B981; box-shadow: 0 4px 0 #047857; }
-    #childReplayBtn { background: #0EA5E9; box-shadow: 0 4px 0 #0369A1; }
+    #childRetryMicBtn { background: #2FD196; box-shadow: 0 4px 0 #047857; }
+    #childReplayBtn { background: #38BDF8; box-shadow: 0 4px 0 #0369A1; }
     @keyframes replayGlow {
-      0%, 100% { transform: scale(1); box-shadow: 0 4px 0 #0369A1, 0 0 0 0 rgba(14,165,233,0.5); }
-      50% { transform: scale(1.06); box-shadow: 0 4px 0 #0369A1, 0 0 0 12px rgba(14,165,233,0); }
+      0%, 100% { transform: scale(1); box-shadow: 0 4px 0 #0369A1, 0 0 0 0 rgba(56,189,248,0.55); }
+      50% { transform: scale(1.07); box-shadow: 0 4px 0 #0369A1, 0 0 0 12px rgba(56,189,248,0); }
     }
     #childReplayBtn.hint { animation: replayGlow 1.1s ease-in-out infinite; }
 
@@ -874,304 +1171,14 @@
     #confettiLayer, #sumConfettiLayer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 25; }
     @keyframes confettiFall {
       0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
+      100% { transform: translateY(440px) rotate(540deg); opacity: 0; }
     }
-    .confetti-piece { position: absolute; top: 0; width: 11px; height: 15px; border-radius: 4px; animation: confettiFall 1.85s ease-out forwards; }
-
-    /* =====================================================================
-       74 題專屬語意小動畫 CSS Keyframes（全數支援 iOS / iPadOS Safari）
-       ===================================================================== */
-    @keyframes kWaddle {
-      0%, 100% { transform: rotate(-9deg) translateY(0px); }
-      50% { transform: rotate(9deg) translateY(-4px); }
-    }
-    @keyframes kFootL {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(-14deg); }
-    }
-    @keyframes kFootR {
-      0%, 100% { transform: translateY(-7px) rotate(14deg); }
-      50% { transform: translateY(0px) rotate(0deg); }
-    }
-    @keyframes kBoilLid {
-      0%, 100% { transform: translateY(0) rotate(0deg); }
-      25% { transform: translateY(-6px) rotate(-5deg); }
-      50% { transform: translateY(-2px) rotate(0deg); }
-      75% { transform: translateY(-7px) rotate(5deg); }
-    }
-    @keyframes kFlame {
-      0%, 100% { transform: scaleY(0.86) scaleX(1.03); }
-      50% { transform: scaleY(1.22) scaleX(0.95); }
-    }
-    @keyframes kSteam {
-      0% { transform: translateY(8px); opacity: 0; }
-      40% { opacity: 0.92; }
-      100% { transform: translateY(-16px); opacity: 0; }
-    }
-    @keyframes kSpray {
-      0%, 100% { transform: scale(0.92); opacity: 0.78; }
-      50% { transform: scale(1.06); opacity: 1; }
-    }
-    @keyframes kFireOut {
-      0%, 100% { transform: scale(1.05, 1.1); }
-      50% { transform: scale(0.75, 0.62); opacity: 0.7; }
-    }
-    @keyframes kLadderUp {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-8deg); }
-    }
-    @keyframes kSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes kWindR {
-      0% { transform: translateX(-8px); opacity: 0; }
-      45% { opacity: 1; }
-      100% { transform: translateX(10px); opacity: 0; }
-    }
-    @keyframes kWindD {
-      0% { transform: translateY(-6px); opacity: 0; }
-      45% { opacity: 1; }
-      100% { transform: translateY(10px); opacity: 0; }
-    }
-    @keyframes kSnow {
-      0% { transform: translateY(-6px) rotate(0deg); opacity: 0; }
-      35% { opacity: 1; }
-      100% { transform: translateY(18px) rotate(60deg); opacity: 0; }
-    }
-    @keyframes kDrive {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
-    }
-    @keyframes kRoadMove {
-      from { stroke-dashoffset: 0; }
-      to { stroke-dashoffset: 48; }
-    }
-    @keyframes kSmoke {
-      0% { transform: translate(0, 0) scale(0.6); opacity: 0.85; }
-      100% { transform: translate(-18px, -16px) scale(1.3); opacity: 0; }
-    }
-    @keyframes kFlash {
-      0%, 49% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
-      50%, 100% { opacity: 0.25; }
-    }
-    @keyframes kDigArm {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-16deg); }
-    }
-    @keyframes kFly {
-      0%, 100% { transform: translate(-4px, 4px) rotate(-3deg); }
-      50% { transform: translate(6px, -7px) rotate(3deg); }
-    }
-    @keyframes kCloudSlide {
-      0% { transform: translateX(18px); opacity: 0.4; }
-      50% { opacity: 1; }
-      100% { transform: translateX(-22px); opacity: 0.4; }
-    }
-    @keyframes kSail {
-      0%, 100% { transform: rotate(-5deg) translateY(0px); }
-      50% { transform: rotate(5deg) translateY(-5px); }
-    }
-    @keyframes kWaveSlide {
-      0%, 100% { transform: translateX(-6px); }
-      50% { transform: translateX(6px); }
-    }
-    @keyframes kHop {
-      0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
-      45% { transform: translateY(-16px) scale(0.95, 1.06); }
-      70% { transform: translateY(0) scale(1.08, 0.92); }
-    }
-    @keyframes kSwim {
-      0%, 100% { transform: translate(4px, 0px); }
-      50% { transform: translate(-7px, -4px); }
-    }
-    @keyframes kTailWag {
-      0%, 100% { transform: rotate(-16deg); }
-      50% { transform: rotate(16deg); }
-    }
-    @keyframes kBubble {
-      0% { transform: translateY(8px) scale(0.6); opacity: 0; }
-      40% { opacity: 0.95; }
-      100% { transform: translateY(-18px) scale(1.15); opacity: 0; }
-    }
-    @keyframes kScoop {
-      0%, 100% { transform: rotate(0deg) translateY(0); }
-      45% { transform: rotate(-16deg) translateY(8px); }
-      75% { transform: rotate(8deg) translateY(-8px); }
-    }
-    @keyframes kStab {
-      0%, 100% { transform: translateY(0); }
-      40% { transform: translateY(10px); }
-      75% { transform: translateY(-10px); }
-    }
-    @keyframes kChopT {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(9deg); }
-    }
-    @keyframes kChopB {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-6deg); }
-    }
-    @keyframes kBrush {
-      0%, 100% { transform: translateX(-10px); }
-      50% { transform: translateX(12px); }
-    }
-    @keyframes kComb {
-      0%, 100% { transform: translateY(-4px); }
-      50% { transform: translateY(12px); }
-    }
-    @keyframes kSnipL {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-16deg); }
-    }
-    @keyframes kSnipR {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(16deg); }
-    }
-    @keyframes kPull {
-      0%, 100% { transform: translateY(6px); }
-      50% { transform: translateY(-10px); }
-    }
-    @keyframes kRain {
-      0% { transform: translateY(-8px); opacity: 0; }
-      35% { opacity: 1; }
-      100% { transform: translateY(24px); opacity: 0; }
-    }
-    @keyframes kSparkle {
-      0%, 100% { transform: scale(0.82); opacity: 0.65; }
-      50% { transform: scale(1.22); opacity: 1; }
-    }
-    @keyframes kGlow {
-      0%, 100% { opacity: 0.55; }
-      50% { opacity: 1; }
-    }
-    @keyframes kSquish {
-      0%, 100% { transform: scale(1, 1); }
-      50% { transform: scale(1.07, 0.93); }
-    }
-    @keyframes kZzz {
-      0% { transform: translate(0, 6px) scale(0.8); opacity: 0; }
-      45% { opacity: 1; }
-      100% { transform: translate(8px, -12px) scale(1.15); opacity: 0; }
-    }
-    @keyframes kPeelL {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-22deg); }
-    }
-    @keyframes kPeelR {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(22deg); }
-    }
-    @keyframes kSwing {
-      0%, 100% { transform: rotate(-10deg); }
-      50% { transform: rotate(10deg); }
-    }
-    @keyframes kTilt {
-      0%, 100% { transform: rotate(-8deg); }
-      50% { transform: rotate(8deg); }
-    }
-    @keyframes kLidPop {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-24deg); }
-    }
-    @keyframes kSuck {
-      0% { transform: translateX(-10px); opacity: 0; }
-      40% { opacity: 1; }
-      100% { transform: translateX(18px) scale(0.3); opacity: 0; }
-    }
-    @keyframes kTrunk {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-20deg); }
-    }
-    @keyframes kNeck {
-      0%, 100% { transform: scaleY(0.95); }
-      50% { transform: scaleY(1.08); }
-    }
-    @keyframes kRoar {
-      0% { transform: scale(0.75); opacity: 1; }
-      100% { transform: scale(1.3); opacity: 0; }
-    }
-    @keyframes kCrawl {
-      0%, 100% { transform: translateX(-6px); }
-      50% { transform: translateX(7px); }
-    }
-    @keyframes kMusic {
-      0% { transform: translateY(6px) rotate(-10deg); opacity: 0; }
-      40% { opacity: 1; }
-      100% { transform: translateY(-14px) rotate(12deg); opacity: 0; }
-    }
-
-    .a-waddle { animation: kWaddle 1.05s ease-in-out infinite; }
-    .a-foot-l { animation: kFootL 0.65s ease-in-out infinite; }
-    .a-foot-r { animation: kFootR 0.65s ease-in-out infinite; }
-    .a-boil-lid { animation: kBoilLid 0.55s ease-in-out infinite; }
-    .a-flame { animation: kFlame 0.45s ease-in-out infinite; }
-    .a-steam1 { animation: kSteam 1.4s ease-out infinite; }
-    .a-steam2 { animation: kSteam 1.4s ease-out 0.45s infinite; }
-    .a-steam3 { animation: kSteam 1.4s ease-out 0.9s infinite; }
-    .a-spray { animation: kSpray 0.45s ease-in-out infinite; }
-    .a-fire-out { animation: kFireOut 0.65s ease-in-out infinite; }
-    .a-ladder-up { animation: kLadderUp 1.5s ease-in-out infinite; }
-    .a-spin-fast { animation: kSpin 0.65s linear infinite; }
-    .a-spin-slow { animation: kSpin 2.6s linear infinite; }
-    .a-wind-r { animation: kWindR 0.9s ease-in-out infinite; }
-    .a-wind-r2 { animation: kWindR 0.9s ease-in-out 0.45s infinite; }
-    .a-wind-d { animation: kWindD 1.1s ease-in-out infinite; }
-    .a-snow { animation: kSnow 1.5s ease-in-out infinite; }
-    .a-snow2 { animation: kSnow 1.5s ease-in-out 0.7s infinite; }
-    .a-drive { animation: kDrive 0.42s ease-in-out infinite; }
-    .a-road-move { animation: kRoadMove 0.6s linear infinite; }
-    .a-smoke { animation: kSmoke 1.1s ease-out infinite; }
-    .a-flash-r { animation: kFlash 0.5s linear infinite; }
-    .a-flash-b { animation: kFlash 0.5s linear 0.25s infinite; }
-    .a-dig-arm { animation: kDigArm 1.4s ease-in-out infinite; }
-    .a-fly { animation: kFly 1.6s ease-in-out infinite; }
-    .a-cloud-slide { animation: kCloudSlide 2.2s linear infinite; }
-    .a-cloud-slide2 { animation: kCloudSlide 2.2s linear 1.1s infinite; }
-    .a-sail { animation: kSail 1.5s ease-in-out infinite; }
-    .a-wave-slide { animation: kWaveSlide 1.3s ease-in-out infinite; }
-    .a-hop { animation: kHop 0.9s ease-in-out infinite; }
-    .a-swim { animation: kSwim 1.4s ease-in-out infinite; }
-    .a-tail-wag { animation: kTailWag 0.35s ease-in-out infinite; }
-    .a-bubble1 { animation: kBubble 1.3s ease-out infinite; }
-    .a-bubble2 { animation: kBubble 1.3s ease-out 0.45s infinite; }
-    .a-bubble3 { animation: kBubble 1.3s ease-out 0.9s infinite; }
-    .a-scoop { animation: kScoop 1.3s ease-in-out infinite; }
-    .a-stab { animation: kStab 1.1s ease-in-out infinite; }
-    .a-chop-t { animation: kChopT 0.9s ease-in-out infinite; }
-    .a-chop-b { animation: kChopB 0.9s ease-in-out infinite; }
-    .a-brush { animation: kBrush 0.55s ease-in-out infinite; }
-    .a-wipe { animation: kBrush 0.9s ease-in-out infinite; }
-    .a-comb { animation: kComb 1.0s ease-in-out infinite; }
-    .a-snip-l { animation: kSnipL 0.65s ease-in-out infinite; }
-    .a-snip-r { animation: kSnipR 0.65s ease-in-out infinite; }
-    .a-pull { animation: kPull 1.3s ease-in-out infinite; }
-    .a-rain1 { animation: kRain 0.9s linear infinite; }
-    .a-rain2 { animation: kRain 0.9s linear 0.3s infinite; }
-    .a-rain3 { animation: kRain 0.9s linear 0.6s infinite; }
-    .a-sparkle { animation: kSparkle 1.1s ease-in-out infinite; }
-    .a-glow { animation: kGlow 1.3s ease-in-out infinite; }
-    .a-squish { animation: kSquish 1.1s ease-in-out infinite; }
-    .a-zzz { animation: kZzz 1.6s ease-out infinite; }
-    .a-zzz2 { animation: kZzz 1.6s ease-out 0.8s infinite; }
-    .a-peel-l { animation: kPeelL 1.5s ease-in-out infinite; }
-    .a-peel-r { animation: kPeelR 1.5s ease-in-out infinite; }
-    .a-swing { animation: kSwing 1.4s ease-in-out infinite; }
-    .a-tilt { animation: kTilt 1.3s ease-in-out infinite; }
-    .a-lid-pop { animation: kLidPop 1.3s ease-in-out infinite; }
-    .a-suck { animation: kSuck 0.85s ease-in infinite; }
-    .a-suck2 { animation: kSuck 0.85s ease-in 0.4s infinite; }
-    .a-trunk { animation: kTrunk 1.2s ease-in-out infinite; }
-    .a-neck { animation: kNeck 1.4s ease-in-out infinite; }
-    .a-roar { animation: kRoar 1.0s ease-out infinite; }
-    .a-crawl { animation: kCrawl 1.8s ease-in-out infinite; }
-    .a-music1 { animation: kMusic 1.4s ease-out infinite; }
-    .a-music2 { animation: kMusic 1.4s ease-out 0.65s infinite; }
+    .confetti-piece { position: absolute; top: 0; width: 12px; height: 15px; border-radius: 4px; animation: confettiFall 1.85s ease-out forwards; }
 
     /* 下方：大人區（鐵律：完全不出現重聽按鈕！） */
     #adultZone {
       flex: 0 0 auto;
-      max-height: 44%;
+      max-height: 43%;
       background: var(--adult-bg);
       padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
       display: flex;
@@ -1259,7 +1266,7 @@
       width: 100%;
       padding: 12px;
       font-size: 18px;
-      background: linear-gradient(135deg, #10B981, #0D9488);
+      background: linear-gradient(135deg, #2FD196, #0D9488);
       color: #FFFFFF;
       box-shadow: 0 4px 0 #0F766E;
     }
@@ -1321,73 +1328,72 @@
 
   <div id="toast" class="hidden"></div>
 
-  <!-- ==================== 畫面 1：首頁（車車探險大廳） ==================== -->
+  <!-- ==================== 畫面 1：首頁 可愛車車冒險車站 ==================== -->
   <section id="homeScreen">
     <div class="deco-layer">
-      <!-- 微笑小太陽 -->
-      <svg class="sun-deco" viewBox="0 0 64 64">
-        <g class="sun-rays-mini" stroke="#FBBF24" stroke-width="4" stroke-linecap="round">
-          <line x1="32" y1="4" x2="32" y2="11"/><line x1="32" y1="53" x2="32" y2="60"/>
-          <line x1="4" y1="32" x2="11" y2="32"/><line x1="53" y1="32" x2="60" y2="32"/>
-          <line x1="12" y1="12" x2="17" y2="17"/><line x1="47" y1="47" x2="52" y2="52"/>
-          <line x1="52" y1="12" x2="47" y2="17"/><line x1="17" y1="47" x2="12" y2="52"/>
+      <!-- 微笑太陽 -->
+      <svg class="sun-deco" viewBox="0 0 80 80">
+        <g stroke="#FBBF24" stroke-width="5" stroke-linecap="round">
+          <line x1="40" y1="4" x2="40" y2="14"/><line x1="40" y1="66" x2="40" y2="76"/>
+          <line x1="4" y1="40" x2="14" y2="40"/><line x1="66" y1="40" x2="76" y2="40"/>
+          <line x1="15" y1="15" x2="22" y2="22"/><line x1="58" y1="58" x2="65" y2="65"/>
+          <line x1="65" y1="15" x2="58" y2="22"/><line x1="22" y1="58" x2="15" y2="65"/>
         </g>
-        <circle cx="32" cy="32" r="15" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/>
-        <circle cx="27" cy="30" r="2" fill="#92400E"/><circle cx="37" cy="30" r="2" fill="#92400E"/>
-        <path d="M27 36 Q32 40 37 36" fill="none" stroke="#92400E" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="40" cy="40" r="21" fill="#FDE047" stroke="#F59E0B" stroke-width="3.5"/>
       </svg>
+      <!-- 飄動雲朵 -->
       <div class="cloud-a">
-        <svg width="114" height="52" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/></svg>
+        <svg width="116" height="54" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/></svg>
       </div>
       <div class="cloud-b">
         <svg width="96" height="44" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#FDE68A" stroke-width="3"/></svg>
       </div>
-      <div class="twinkle-a">✨</div>
-      <div class="twinkle-b">🎵</div>
-
-      <!-- 底部綠色小山丘＋行駛中可愛紅車車 -->
-      <svg class="scenic-hills" viewBox="0 0 1000 92" preserveAspectRatio="none">
-        <path d="M0 54 Q220 12 480 48 T1000 40 V92 H0 Z" fill="#BBF7D0"/>
-        <path d="M0 64 Q300 32 620 62 T1000 54 V92 H0 Z" fill="#86EFAC"/>
-        <rect x="0" y="68" width="1000" height="24" fill="#64748B"/>
-        <line x1="0" y1="80" x2="1000" y2="80" stroke="#FEF08A" stroke-width="3" stroke-dasharray="22 18"/>
+      <!-- 翠綠小山丘 + 底部動態車車公路 -->
+      <div class="hills-bg"></div>
+      <div class="road-strip"></div>
+      <!-- 緩慢開過的可愛小紅車 -->
+      <svg class="bg-car-cruiser" width="66" height="38" viewBox="0 0 80 46">
+        <path d="M10 26 L22 10 H54 L68 26 V36 H10 Z" fill="#FF5D73" stroke="#2B354F" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="25" y="15" width="26" height="10" rx="3" fill="#BAE6FD"/>
+        <circle cx="24" cy="36" r="7.5" fill="#2B354F"/><circle cx="24" cy="36" r="3" fill="#FFFFFF"/>
+        <circle cx="56" cy="36" r="7.5" fill="#2B354F"/><circle cx="56" cy="36" r="3" fill="#FFFFFF"/>
       </svg>
-      <div class="cruise-car-wrap">
-        <svg class="cruise-car-bob" width="66" height="40" viewBox="0 0 80 48">
-          <path d="M8 28 L18 12 H54 L68 28 V38 H8 Z" fill="#FB7185" stroke="#2B3445" stroke-width="3.5" stroke-linejoin="round"/>
-          <rect x="22" y="16" width="26" height="10" rx="3" fill="#BAE6FD" stroke="#2B3445" stroke-width="2.5"/>
-          <circle cx="62" cy="31" r="3" fill="#FEF08A"/>
-          <circle cx="22" cy="39" r="7" fill="#334155" stroke="#2B3445" stroke-width="2.5"/>
-          <circle cx="22" cy="39" r="2.5" fill="#E2E8F0"/>
-          <circle cx="56" cy="39" r="7" fill="#334155" stroke="#2B3445" stroke-width="2.5"/>
-          <circle cx="56" cy="39" r="2.5" fill="#E2E8F0"/>
-        </svg>
-      </div>
+      <!-- 緩慢開過的可愛藍黃小火車 -->
+      <svg class="bg-train-cruiser" width="94" height="38" viewBox="0 0 110 46">
+        <rect x="6" y="14" width="38" height="22" rx="6" fill="#38BDF8" stroke="#2B354F" stroke-width="3.5"/>
+        <rect x="14" y="6" width="9" height="10" rx="3" fill="#2B354F"/>
+        <rect x="50" y="18" width="44" height="18" rx="6" fill="#FDE047" stroke="#2B354F" stroke-width="3.5"/>
+        <circle cx="18" cy="37" r="6.5" fill="#2B354F"/><circle cx="36" cy="37" r="6.5" fill="#2B354F"/>
+        <circle cx="62" cy="37" r="6.5" fill="#2B354F"/><circle cx="82" cy="37" r="6.5" fill="#2B354F"/>
+      </svg>
     </div>
 
     <div class="home-wrap">
       <div class="lobby-bar">
-        <a href="./index.html" class="btn-lobby">← 回到遊戲大廳</a>
+        <a href="./index.html" class="btn-lobby">🏠 回到遊戲大廳</a>
+        <div class="traffic-dots" aria-hidden="true">
+          <span class="tdot r"></span><span class="tdot y"></span><span class="tdot g"></span>
+        </div>
       </div>
+
       <header class="home-header">
         <div class="brand">
           <div class="mascot-box">
-            <!-- 可愛車車小耳朵吉祥物 -->
+            <!-- 戴著大耳朵的微笑嘟嘟小紅車吉祥物 -->
             <svg viewBox="0 0 100 100" width="54" height="54">
-              <path d="M14 58 L26 34 H72 L86 58 V76 H14 Z" fill="#EF4444" stroke="#2B3445" stroke-width="4.5" stroke-linejoin="round"/>
-              <rect x="30" y="40" width="38" height="16" rx="5" fill="#E0F2FE" stroke="#2B3445" stroke-width="3.5"/>
-              <circle cx="42" cy="48" r="3" fill="#2B3445"/><circle cx="56" cy="48" r="3" fill="#2B3445"/>
-              <path d="M44 53 Q49 57 54 53" fill="none" stroke="#2B3445" stroke-width="2.5" stroke-linecap="round"/>
-              <!-- 車頂小耳朵發聲標誌 -->
-              <circle cx="50" cy="22" r="13" fill="#FEF08A" stroke="#2B3445" stroke-width="3.5"/>
-              <path d="M49 14 C44 14 42 18 43 23 C44 27 47 30 50 30 C52 30 54 28 54 26 C54 24 51 23 50 22 C49 21 49 19 51 18" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
-              <circle cx="30" cy="78" r="10" fill="#334155" stroke="#2B3445" stroke-width="3.5"/><circle cx="30" cy="78" r="4" fill="#CBD5E1"/>
-              <circle cx="70" cy="78" r="10" fill="#334155" stroke="#2B3445" stroke-width="3.5"/><circle cx="70" cy="78" r="4" fill="#CBD5E1"/>
+              <ellipse cx="32" cy="24" rx="10" ry="15" transform="rotate(-18 32 24)" fill="#FFFBEB" stroke="#2B354F" stroke-width="4.5"/>
+              <ellipse cx="68" cy="24" rx="10" ry="15" transform="rotate(18 68 24)" fill="#FFFBEB" stroke="#2B354F" stroke-width="4.5"/>
+              <path d="M12 62 L24 38 H76 L88 62 V78 H12 Z" fill="#FF5D73" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/>
+              <rect x="30" y="44" width="40" height="15" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/>
+              <circle cx="42" cy="52" r="3" fill="#2B354F"/><circle cx="58" cy="52" r="3" fill="#2B354F"/>
+              <path d="M44 68 Q50 74 56 68" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round"/>
+              <circle cx="30" cy="80" r="10" fill="#2B354F"/><circle cx="30" cy="80" r="4" fill="#FDE047"/>
+              <circle cx="70" cy="80" r="10" fill="#2B354F"/><circle cx="70" cy="80" r="4" fill="#FDE047"/>
             </svg>
           </div>
           <div>
-            <h1>🚗 聽覺描述開放式遊戲</h1>
-            <p>車車探險動畫版・7 大類 74 題專屬小動畫</p>
+            <h1>聽覺描述開放式遊戲</h1>
+            <p>🚗 嘟嘟車聽覺小鎮・7 大類 74 題互動小動畫</p>
           </div>
         </div>
         <div class="header-actions">
@@ -1402,15 +1408,15 @@
       <div class="quick-row">
         <button id="mixedModeBtn" class="btn btn-quick btn-mixed">
           <div>
-            <div style="font-size:18px;">🚂 全部混和 10 題（隨機發車！）</div>
-            <div style="font-size:12px; opacity:0.94;">74 題隨機抽考・優先混入待重練題</div>
+            <div style="font-size:18px;">🚂 彩虹列車・全部混和 10 題</div>
+            <div style="font-size:12px; opacity:0.95;">74 題隨機抽考・優先載上待重練題出發！</div>
           </div>
           <span style="font-size:24px;">→</span>
         </button>
         <button id="retryModeBtn" class="btn btn-quick btn-retry-mode">
           <div>
-            <div id="retryTitle" style="font-size:18px;">🔧 重練維修站 (0)</div>
-            <div style="font-size:12px; opacity:0.94;">累積 3 次獨立答對就畢業移出</div>
+            <div id="retryTitle" style="font-size:18px;">🔧 小小修車廠・重練專區 (0)</div>
+            <div style="font-size:12px; opacity:0.95;">累積 3 次獨立答對就修好畢業移出！</div>
           </div>
           <span style="font-size:24px;">→</span>
         </button>
@@ -1424,33 +1430,39 @@
     <main id="childZone">
       <div id="confettiLayer"></div>
       <div class="child-top">
-        <button id="backHomeBtn" class="btn-home-mini">← 首頁</button>
+        <button id="backHomeBtn" class="btn-home-mini">← 車站</button>
         <div id="starTrack"></div>
-        <div style="width:46px;"></div>
+        <div style="width:58px;"></div>
       </div>
 
       <div class="child-stage">
-        <!-- 準備狀態：車車大耳朵呼吸脈衝按鈕 -->
+        <!-- 準備狀態：呼吸脈衝「大耳朵嘟嘟車」按鈕 -->
         <div id="stateWaitView" style="display:flex; flex-direction:column; align-items:center;">
           <button id="bigEarStartBtn" aria-label="點車車耳朵開始聽">
             <svg viewBox="0 0 130 130" width="124" height="124">
-              <!-- 可愛大耳朵 + 微笑小車車方向盤感 -->
-              <path d="M56 16 C30 16 18 35 21 56 C23 73 36 86 48 90 C60 94 70 85 70 75 C70 67 62 62 56 57 C50 52 48 45 54 38 C60 31 69 33 71 42 C73 50 81 50 81 40 C81 24 70 16 56 16 Z" fill="#FFFBEB" stroke="#2B3445" stroke-width="5.5" stroke-linejoin="round"/>
-              <path d="M88 34 Q98 46 88 58" fill="none" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/>
-              <path d="M98 24 Q112 46 98 68" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linecap="round"/>
-              <!-- 可愛紅車車在下方開心微笑 -->
-              <path d="M24 98 L34 78 H86 L98 98 V112 H24 Z" fill="#EF4444" stroke="#2B3445" stroke-width="4.5" stroke-linejoin="round"/>
-              <rect x="40" y="83" width="38" height="13" rx="4" fill="#BAE6FD" stroke="#2B3445" stroke-width="3"/>
-              <circle cx="51" cy="89" r="2.6" fill="#2B3445"/><circle cx="67" cy="89" r="2.6" fill="#2B3445"/>
-              <path d="M54 93 Q59 96 64 93" fill="none" stroke="#2B3445" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="40" cy="112" r="9" fill="#334155" stroke="#2B3445" stroke-width="3"/><circle cx="40" cy="112" r="3.5" fill="#E2E8F0"/>
-              <circle cx="82" cy="112" r="9" fill="#334155" stroke="#2B3445" stroke-width="3"/><circle cx="82" cy="112" r="3.5" fill="#E2E8F0"/>
+              <!-- 大耳朵 -->
+              <ellipse cx="42" cy="34" rx="14" ry="22" transform="rotate(-18 42 34)" fill="#FFFBEB" stroke="#2B354F" stroke-width="5.5"/>
+              <ellipse cx="42" cy="36" rx="7" ry="12" transform="rotate(-18 42 36)" fill="#FDBA74"/>
+              <ellipse cx="88" cy="34" rx="14" ry="22" transform="rotate(18 88 34)" fill="#FFFBEB" stroke="#2B354F" stroke-width="5.5"/>
+              <ellipse cx="88" cy="36" rx="7" ry="12" transform="rotate(18 88 36)" fill="#FDBA74"/>
+              <!-- 音符音波 -->
+              <path d="M108 40 Q118 52 108 64" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+              <path d="M22 40 Q12 52 22 64" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+              <!-- 微笑嘟嘟紅車 -->
+              <path d="M18 80 L32 50 H98 L112 80 V98 H18 Z" fill="#FF5D73" stroke="#2B354F" stroke-width="5.5" stroke-linejoin="round"/>
+              <rect x="38" y="56" width="54" height="20" rx="6" fill="#BAE6FD" stroke="#2B354F" stroke-width="4"/>
+              <circle cx="53" cy="66" r="4" fill="#2B354F"/><circle cx="77" cy="66" r="4" fill="#2B354F"/>
+              <path d="M56 86 Q65 94 74 86" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="28" cy="87" r="5" fill="#FDE047"/>
+              <circle cx="102" cy="87" r="5" fill="#FDE047"/>
+              <circle cx="40" cy="100" r="12" fill="#2B354F"/><circle cx="40" cy="100" r="5" fill="#FDE047"/>
+              <circle cx="90" cy="100" r="12" fill="#2B354F"/><circle cx="90" cy="100" r="5" fill="#FDE047"/>
             </svg>
           </button>
-          <div class="ear-label">🚗 點車車耳朵，出發聽題！</div>
+          <div class="ear-label">🚗 點嘟嘟車耳朵開始聽！</div>
         </div>
 
-        <!-- 播音狀態：垂直 4 節小車廂 1→2→3→4 ＋ 問號 / 10 秒語音作答區 -->
+        <!-- 播音狀態：4 節彩虹車廂（1→2→3→4） ＋ 問號 / 10 秒語音作答區 -->
         <div id="stateListenView" class="hidden">
           <div id="cueStack">
             <div id="cueBadge1" class="cue-block c1"><span>1</span><span class="cue-wave">🔊</span></div>
@@ -1461,20 +1473,25 @@
           <div class="listen-right">
             <div id="listeningEar">
               <div class="ear-circle-small">
-                <svg viewBox="0 0 120 120" width="88" height="88">
-                  <path d="M56 18 C30 18 18 38 22 60 C24 78 36 92 48 96 C60 100 70 92 70 80 C70 72 62 66 56 60 C50 54 48 48 54 40" fill="#FDE68A" stroke="#2B3445" stroke-width="5.5" stroke-linejoin="round"/>
-                  <line x1="82" y1="38" x2="82" y2="70" stroke="#F43F5E" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:82px 54px;"/>
-                  <line x1="95" y1="28" x2="95" y2="80" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:95px 54px;"/>
-                  <line x1="108" y1="40" x2="108" y2="68" stroke="#10B981" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:108px 54px;"/>
+                <svg viewBox="0 0 120 120" width="92" height="92">
+                  <g class="a-drive" style="transform-origin:60px 72px">
+                    <path d="M18 76 L30 50 H86 L98 76 V92 H18 Z" fill="#FF5D73" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/>
+                    <rect x="36" y="56" width="44" height="16" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/>
+                    <circle cx="36" cy="94" r="10" fill="#2B354F"/><circle cx="36" cy="94" r="4" fill="#FDE047"/>
+                    <circle cx="80" cy="94" r="10" fill="#2B354F"/><circle cx="80" cy="94" r="4" fill="#FDE047"/>
+                  </g>
+                  <line class="a-hop" x1="36" y1="22" x2="36" y2="40" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/>
+                  <line class="a-hop d2" x1="58" y1="14" x2="58" y2="40" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
+                  <line class="a-hop d3" x1="80" y1="22" x2="80" y2="40" stroke="#10B981" stroke-width="7" stroke-linecap="round"/>
                 </svg>
               </div>
-              <div class="prompt-pill" style="background:#E0F2FE; border-color:#38BDF8; color:#075985;">👂 仔細聽喔...</div>
+              <div class="prompt-pill" style="background:#E0F2FE; border-color:#38BDF8; color:#075985;">🚗 嘟嘟車仔細聽喔...</div>
             </div>
 
             <!-- 純手動模式：問號氣泡 -->
             <div id="questionPrompt" class="hidden" style="display:flex; flex-direction:column; align-items:center;">
               <div class="q-bubble">?</div>
-              <div id="guessPromptText" class="prompt-pill">可以猜囉！</div>
+              <div id="guessPromptText" class="prompt-pill">🚗 嘟嘟！可以猜囉！</div>
             </div>
 
             <!-- 半自動模式：大麥克風 + SVG 10 秒倒數環 -->
@@ -1495,23 +1512,23 @@
 
         <!-- 三錯救援：同類別四選一圖片網格 -->
         <div id="stateRescueView" class="hidden">
-          <div class="prompt-pill">🚗 找找看，是哪一個呢？</div>
+          <div class="prompt-pill">🚗 嘟嘟！點點看是哪一個呢？</div>
           <div id="rescueGrid"></div>
         </div>
 
-        <!-- 答對正增強慶祝：陽光放射＋專屬主題小動畫卡片！ -->
+        <!-- 答對正增強慶祝：陽光放射＋專屬動態小動畫卡片 -->
         <div id="stateRevealView" class="hidden">
           <div class="sun-rays"></div>
           <div id="heardAutoBadge" class="hidden">🎉 聽到你說：「」！</div>
           <div id="revealCard">
-            <div id="revealPraise">答對了！太棒了！</div>
+            <div id="revealPraise">🚗 嘟嘟！答對了！太棒了！</div>
             <div id="revealVisual"></div>
+            <div id="revealActionCaption"></div>
             <div id="revealAnswerName"></div>
-            <div id="revealActionDesc"></div>
             <div id="revealStarsRow"></div>
-            <div id="revealCrownBadge" class="hidden">👑 太厲害！過關移出重練！</div>
+            <div id="revealCrownBadge" class="hidden">👑 太厲害！修好畢業移出重練！</div>
           </div>
-          <div style="font-size:11px; font-weight:800; color:#64748B; margin-top:4px;">點點看圖片再看一次動畫喔 ✨</div>
+          <div style="font-size:11px; font-weight:800; color:#64748B; margin-top:4px;">點點看小動畫會再跳一次喔 ✨</div>
         </div>
       </div>
 
@@ -1567,7 +1584,7 @@
 
       <div id="nextRow" class="hidden">
         <button id="undoAutoBtn" class="btn hidden">↩️ 聽錯了，改判沒答對</button>
-        <button id="nextBtn" class="btn">🚗 下一題</button>
+        <button id="nextBtn" class="btn">🚗 下一題出發！</button>
       </div>
     </footer>
   </section>
@@ -1577,7 +1594,7 @@
     <div id="sumConfettiLayer"></div>
     <div class="modal-box" style="max-width:640px;">
       <div class="modal-head">
-        <h3>🏁 車車抵達終點！本回合總結</h3>
+        <h3>🏁 抵達終點！本回合總結報告</h3>
         <button id="sumCloseBtn" class="close-x">✕</button>
       </div>
       <div class="modal-body">
@@ -1605,8 +1622,8 @@
           📋 複製紀錄給老師
         </button>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <button id="sumRetryBtn" class="btn" style="padding:11px; background:#10B981; color:#FFFFFF; box-shadow:0 4px 0 #047857;">🚗 再玩一回合</button>
-          <button id="sumHomeBtn" class="btn" style="padding:11px; background:#E2E8F0; color:#1E293B; box-shadow:0 4px 0 #94A3B8;">🏠 回首頁</button>
+          <button id="sumRetryBtn" class="btn" style="padding:11px; background:#10B981; color:#FFFFFF; box-shadow:0 4px 0 #047857;">🚗 再出發一回合</button>
+          <button id="sumHomeBtn" class="btn" style="padding:11px; background:#E2E8F0; color:#1E293B; box-shadow:0 4px 0 #94A3B8;">🏠 回車站首頁</button>
         </div>
       </div>
     </div>
@@ -1708,13 +1725,13 @@
     // 一、定稿類別與完整 74 題逐字題庫（id 1~74，100% 照錄）
     // =========================================================================
     const CATEGORIES = [
-      { id: 'vehicles', name: '交通工具', color: '#0EA5E9', bg: 'linear-gradient(180deg, #E0F2FE, #BAE6FD)', badge: '人氣最愛', emoji: '🚒' },
-      { id: 'animals', name: '動物', color: '#8B5CF6', bg: 'linear-gradient(180deg, #F5F3FF, #DDD6FE)', badge: '加強練習', emoji: '🐧' },
-      { id: 'cutlery', name: '餐具', color: '#F97316', bg: 'linear-gradient(180deg, #FFF7ED, #FED7AA)', emoji: '🍲' },
-      { id: 'appliances', name: '電器', color: '#3B82F6', bg: 'linear-gradient(180deg, #EFF6FF, #BFDBFE)', emoji: '🌀' },
-      { id: 'daily', name: '日常用品', color: '#14B8A6', bg: 'linear-gradient(180deg, #F0FDFA, #99F6E4)', emoji: '🪥' },
-      { id: 'food', name: '食物', color: '#EAB308', bg: 'linear-gradient(180deg, #FEFCE8, #FEF08A)', emoji: '🍕' },
-      { id: 'fruit', name: '水果', color: '#F43F5E', bg: 'linear-gradient(180deg, #FFF1F2, #FECDD3)', emoji: '🍉' }
+      { id: 'cutlery', name: '餐具', color: '#FF924C', bg: '#FFF4E8', emoji: '🍽️' },
+      { id: 'appliances', name: '電器', color: '#5BA4F5', bg: '#EDF6FF', emoji: '🔌' },
+      { id: 'daily', name: '日常用品', color: '#2FD196', bg: '#EAFBF4', emoji: '🧴' },
+      { id: 'food', name: '食物', color: '#F59E0B', bg: '#FFFBEB', emoji: '🍱' },
+      { id: 'fruit', name: '水果', color: '#FF5D73', bg: '#FFF0F3', emoji: '🍎' },
+      { id: 'animals', name: '動物', color: '#9D7BF0', bg: '#F4F0FF', badge: '加強練習', emoji: '🐾' },
+      { id: 'vehicles', name: '交通工具', color: '#0EA5E9', bg: '#E8F7FF', badge: '車車最愛', emoji: '🚒' }
     ];
     const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
@@ -1895,7 +1912,7 @@
     };
 
     // =========================================================================
-    // 二、靜態四選一插畫庫（SVGS）＋ 74 題專屬主題小動畫庫（ANIM_SVGS）
+    // 二、全 74 題靜態插畫（四選一救援）＋ 專屬動態小動畫庫（答對慶祝！）
     // =========================================================================
     const SVGS = {
       '湯匙': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="34" rx="22" ry="26" fill="#CBD5E1" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="34" rx="12" ry="14" fill="#F1F5F9"/><rect x="52" y="56" width="16" height="52" rx="8" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/></svg>`,
@@ -1956,4 +1973,1280 @@
       '獅子': `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#D97706" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="62" r="28" fill="#FDE047" stroke="#2D3748" stroke-width="4"/><circle cx="49" cy="56" r="4" fill="#2D3748"/><circle cx="71" cy="56" r="4" fill="#2D3748"/><ellipse cx="60" cy="68" rx="6" ry="4" fill="#92400E"/></svg>`,
       '猴子': `<svg viewBox="0 0 120 120"><circle cx="26" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="94" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="60" r="32" fill="#92400E" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="68" rx="22" ry="18" fill="#FDE68A"/><circle cx="50" cy="56" r="4" fill="#2D3748"/><circle cx="70" cy="56" r="4" fill="#2D3748"/></svg>`,
       '企鵝': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="64" rx="32" ry="42" fill="#1E293B" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="72" rx="20" ry="28" fill="#FFFFFF"/><circle cx="49" cy="48" r="4" fill="#FFFFFF"/><circle cx="71" cy="48" r="4" fill="#FFFFFF"/><path d="M52 56 L68 56 L60 66 Z" fill="#F59E0B"/></svg>`,
-      '青蛙': `<svg viewBox="0 0 120 120"><circle cx="40" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="80" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="66" rx="40" ry="28" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="40" cy="36" r="5" fill="#2D3748"/><circle cx="80" cy="36" r="5" fill="#2D3748"/><path d="M40 72 Q60 86 80 72" fill="none" st
+      '青蛙': `<svg viewBox="0 0 120 120"><circle cx="40" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="80" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="66" rx="40" ry="28" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="40" cy="36" r="5" fill="#2D3748"/><circle cx="80" cy="36" r="5" fill="#2D3748"/><path d="M40 72 Q60 86 80 72" fill="none" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/></svg>`,
+      '烏龜': `<svg viewBox="0 0 120 120"><path d="M22 72 C22 34 98 34 98 72 Z" fill="#16A34A" stroke="#2D3748" stroke-width="5"/><circle cx="98" cy="66" r="12" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="26" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="74" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/></svg>`,
+      '魚兒': `<svg viewBox="0 0 120 120"><path d="M90 60 L110 40 V80 Z" fill="#38BDF8" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="56" cy="60" rx="38" ry="24" fill="#0EA5E9" stroke="#2D3748" stroke-width="5"/><circle cx="38" cy="54" r="4.5" fill="#FFFFFF"/><circle cx="37" cy="54" r="2.2" fill="#2D3748"/></svg>`,
+      '恐龍': `<svg viewBox="0 0 120 120"><path d="M22 92 L44 64 L52 34 C52 18 92 18 92 38 L82 48 L72 48 L68 92 Z" fill="#4ADE80" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><circle cx="72" cy="32" r="4" fill="#2D3748"/><path d="M40 72 L24 88" stroke="#16A34A" stroke-width="10" stroke-linecap="round"/></svg>`,
+      '公車': `<svg viewBox="0 0 120 120"><rect x="12" y="34" width="96" height="52" rx="12" fill="#FBBF24" stroke="#2D3748" stroke-width="5"/><rect x="22" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="50" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="78" y="44" width="20" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="86" cy="88" r="12" fill="#334155"/></svg>`,
+      '火車': `<svg viewBox="0 0 120 120"><rect x="16" y="34" width="88" height="50" rx="10" fill="#3B82F6" stroke="#2D3748" stroke-width="5"/><rect x="26" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><rect x="64" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="88" r="11" fill="#1E293B"/><circle cx="86" cy="88" r="11" fill="#1E293B"/></svg>`,
+      '捷運': `<svg viewBox="0 0 120 120"><rect x="10" y="34" width="100" height="52" rx="20" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="64" width="92" height="10" fill="#14B8A6"/><rect x="26" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="54" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="82" y="44" width="16" height="16" rx="4" fill="#38BDF8"/></svg>`,
+      '飛機': `<svg viewBox="0 0 120 120"><path d="M12 64 L48 54 L66 18 H80 L70 54 L106 54 L112 64 L70 68 L62 102 H50 L54 68 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/></svg>`,
+      '輪船': `<svg viewBox="0 0 120 120"><rect x="36" y="34" width="48" height="24" rx="6" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M14 58 H106 L92 88 H28 Z" fill="#0284C7" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M12 96 Q36 86 60 96 T108 96" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/></svg>`,
+      '消防車': `<svg viewBox="0 0 120 120"><rect x="12" y="46" width="96" height="42" rx="10" fill="#EF4444" stroke="#2D3748" stroke-width="5"/><rect x="74" y="54" width="24" height="18" rx="4" fill="#BAE6FD"/><line x1="16" y1="34" x2="72" y2="22" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
+      '救護車': `<svg viewBox="0 0 120 120"><rect x="12" y="38" width="96" height="50" rx="12" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="66" width="92" height="8" fill="#EF4444"/><path d="M36 46 V64 M27 55 H45" stroke="#EF4444" stroke-width="7" stroke-linecap="round"/><rect x="74" y="46" width="24" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
+      '警車': `<svg viewBox="0 0 120 120"><rect x="44" y="28" width="16" height="12" rx="4" fill="#EF4444"/><rect x="60" y="28" width="16" height="12" rx="4" fill="#3B82F6"/><path d="M18 60 L34 38 H86 L102 60 V84 H18 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="18" y="64" width="84" height="18" fill="#1E293B"/><circle cx="34" cy="86" r="12" fill="#334155"/><circle cx="86" cy="86" r="12" fill="#334155"/></svg>`,
+      '垃圾車': `<svg viewBox="0 0 120 120"><rect x="12" y="36" width="60" height="50" rx="8" fill="#FDE047" stroke="#2D3748" stroke-width="5"/><rect x="72" y="48" width="36" height="38" rx="8" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="88" cy="88" r="12" fill="#334155"/></svg>`,
+      '挖土機': `<svg viewBox="0 0 120 120"><rect x="16" y="66" width="54" height="22" rx="10" fill="#334155"/><rect x="26" y="42" width="36" height="26" rx="6" fill="#FACC15" stroke="#2D3748" stroke-width="5"/><path d="M62 56 L88 26 L104 54 L94 72" fill="none" stroke="#FACC15" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      '腳踏車': `<svg viewBox="0 0 120 120"><circle cx="32" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><circle cx="88" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><path d="M32 76 L54 44 H80 L88 76 M54 44 L62 76 H32" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linejoin="round"/></svg>`,
+      '汽車': `<svg viewBox="0 0 120 120"><path d="M18 62 L34 36 H86 L102 62 V84 H18 Z" fill="#FB7185" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="44" width="44" height="16" rx="4" fill="#BAE6FD"/><circle cx="36" cy="84" r="13" fill="#334155"/><circle cx="84" cy="84" r="13" fill="#334155"/></svg>`
+    };
+
+    const ACTION_LABELS = {
+      '湯匙': '🥄 挖一口香噴噴的食物！',
+      '叉子': '🍴 把美味食物叉起來囉！',
+      '筷子': '🥢 一雙筷子夾東西吃！',
+      '碗': '🍚 碗裡裝滿熱騰騰白飯！',
+      '盤子': '🍽️ 圓盤裝滿美味好菜！',
+      '杯子': '🥤 倒進清涼的水咕嚕喝！',
+      '吸管': '🧋 咕嚕咕嚕吸飲料上來！',
+      '鍋子': '🍲 瓦斯爐上咕嚕咕嚕煮熱湯！',
+      '飯匙': '🍚 飯匙幫忙盛一碗香噴噴的飯！',
+      '水壺': '💧 彈開蓋子背去上學喝水！',
+      '電視': '📺 客廳電視播放精彩卡通！',
+      '冰箱': '❄️ 打開冰箱冰冰涼涼保鮮！',
+      '電風扇': '🌀 呼呼轉圈吹出涼涼的風！',
+      '冷氣': '❄️ 吹出冰涼冷風夏天好舒服！',
+      '洗衣機': '🫧 滾筒轉圈圈把衣服洗香香！',
+      '電鍋': '🍚 冒出熱騰騰蒸氣把米煮熟！',
+      '吸塵器': '🌪️ 嗡嗡跑來跑去把灰塵吸光光！',
+      '吹風機': '💨 吹出暖暖的風把頭髮吹乾！',
+      '微波爐': '✨ 轉圈加熱「叮！」一下就好！',
+      '檯燈': '💡 按一下發亮照亮書本！',
+      '牙刷': '🪥 刷刷起泡泡把牙齒清乾淨！',
+      '漱口杯': '💧 裝滿清水刷牙咕嚕漱口！',
+      '衛生紙': '🧻 抽出白白軟軟衛生紙擦嘴巴！',
+      '梳子': '💇 小小齒把頭髮梳得亮晶晶！',
+      '毛巾': '🫧 軟軟方毛巾把小臉擦乾！',
+      '雨傘': '☔ 撐開大蘑菇幫我們擋雨滴！',
+      '肥皂': '🫧 滑滑起滿泡泡小手洗香香！',
+      '剪刀': '✂️ 喀嚓喀嚓把紙剪成兩半！',
+      '時鐘': '⏰ 滴答滴答指針轉動報時間！',
+      '枕頭': '💤 軟綿綿枕頭陪你香甜睡覺！',
+      '白飯': '🍚 熱呼呼一粒一粒白白亮亮！',
+      '麵條': '🍜 細細長長麵條滑滑吸進嘴！',
+      '雞蛋': '🥚 白色硬殼橢圓形冰在冰箱！',
+      '麵包': '🍞 黃色軟綿綿香香當早餐！',
+      '披薩': '🍕 三角形披薩起司拉絲好香！',
+      '餃子': '🥟 像小元寶在熱湯裡翻滾煮熟！',
+      '優格': '🥄 用小湯匙挖白白酸甜優格！',
+      '玉米': '🌽 火鍋裡黃澄澄咬下甜甜脆脆！',
+      '豆腐': '🍲 湯裡白白嫩嫩方塊ㄉㄨㄞㄉㄨㄞ！',
+      '包子': '♨️ 電鍋蒸得圓圓胖胖冒熱氣！',
+      '蘋果': '🍎 紅通通長在果樹上脆脆響！',
+      '香蕉': '🍌 黃色彎彎剝開外皮開動！',
+      '西瓜': '🍉 綠皮紅肉大西瓜香甜多汁！',
+      '草莓': '🍓 矮矮地上紅草莓酸酸甜甜！',
+      '葡萄': '🍇 紫綠葡萄一串一串掛著搖！',
+      '橘子': '🍊 剝開圓橘子露出一瓣一瓣！',
+      '鳳梨': '🍍 頭頂綠葉搖擺裡面黃澄澄！',
+      '芭樂': '🍐 綠皮白肉圓芭樂咬下脆脆！',
+      '芒果': '🥭 夏天黃香芒果中間有大籽！',
+      '奇異果': '🥝 咖啡毛皮切開綠綠有黑籽！',
+      '狗狗': '🐶 搖搖毛尾巴「汪汪」啃骨頭！',
+      '貓咪': '🐱 曬太陽擺尾巴「喵喵」吃魚！',
+      '大象': '🐘 甩動長長鼻子噴出快樂水花！',
+      '長頸鹿': '🦒 伸長長脖子開心地吃樹葉！',
+      '兔子': '🐰 長長耳朵蹦蹦跳跳找紅蘿蔔！',
+      '獅子': '🦁 抖動大鬃毛張嘴大聲「吼！」',
+      '猴子': '🐒 高高樹上愛爬樹開心吃香蕉！',
+      '企鵝': '🐧 冰天雪地裡搖搖晃晃走路中！',
+      '青蛙': '🐸 池塘荷葉上跳呀跳「呱呱」叫！',
+      '烏龜': '🐢 背著硬殼慢慢吞吞往前爬！',
+      '魚兒': '🐟 擺動尾巴在水裡游來游去！',
+      '恐龍': '🦖 超級大恐龍踏步張嘴「吼吼！」',
+      '公車': '🚌 大大長長公車在馬路上載客！',
+      '火車': '🚂 鐵軌上嘟嘟冒煙一節一節開！',
+      '捷運': '🚇 飛快進站車門打開「嗶嗶」叫！',
+      '飛機': '✈️ 大翅膀飛過藍天白雲去旅行！',
+      '輪船': '🚢 大大輪船乘著海浪過大海！',
+      '消防車': '🚒 升起高高雲梯噴水撲滅大火！',
+      '救護車': '🚑 閃著紅燈「喔伊喔伊」快出發！',
+      '警車': '🚓 紅藍閃燈巡邏出動抓壞人！',
+      '垃圾車': '🚚 傍晚播著音樂聲來巷口收垃圾！',
+      '挖土機': '🚜 工地裡揮動黃色長手臂挖泥土！',
+      '腳踏車': '🚲 雙腳踩著兩個輪子輕快騎！',
+      '汽車': '🚗 四個圓輪子載著全家快樂去玩！'
+    };
+
+    const ANIM_SVGS = {
+      '湯匙': `<svg viewBox="0 0 140 140"> <ellipse cx="70" cy="112" rx="44" ry="14" fill="#FDE68A" stroke="#2B354F" stroke-width="4.5"/> <ellipse cx="70" cy="108" rx="32" ry="8" fill="#FB923C"/> <g class="a-scoop" style="transform-origin:92px 62px"> <rect x="66" y="42" width="14" height="52" rx="7" transform="rotate(35 73 68)" fill="#94A3B8" stroke="#2B354F" stroke-width="4.5"/> <ellipse cx="52" cy="88" rx="20" ry="13" transform="rotate(-15 52 88)" fill="#E2E8F0" stroke="#2B354F" stroke-width="4.5"/> <circle cx="50" cy="82" r="7" fill="#F97316" stroke="#2B354F" stroke-width="3"/> </g> <path class="a-steam" d="M44 58 Q38 44 46 32" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/> <path class="a-steam d2" d="M64 52 Q70 38 62 26" fill="none" stroke="#FDE047" stroke-width="4" stroke-linecap="round"/> <text class="a-sparkle" x="96" y="38" font-size="18">✨</text> </svg>`,
+      '叉子': `<svg viewBox="0 0 140 140"> <ellipse cx="70" cy="114" rx="46" ry="13" fill="#FFFFFF" stroke="#2B354F" stroke-width="4.5"/> <g class="a-poke" style="transform-origin:70px 60px"> <rect x="63" y="16" width="14" height="44" rx="7" fill="#94A3B8" stroke="#2B354F" stroke-width="4.5"/> <path d="M52 56 V84 C52 70 88 70 88 84 V56 M64 56 V84 M76 56 V84" fill="none" stroke="#2B354F" stroke-width="5.5" stroke-linecap="round"/> <circle cx="70" cy="88" r="14" fill="#EF4444" stroke="#2B354F" stroke-width="4"/> <circle cx="65" cy="83" r="4" fill="#FCA5A5"/> </g> <text class="a-sparkle" x="100" y="44" font-size="18">✨</text> </svg>`,
+      '筷子': `<svg viewBox="0 0 140 140"> <circle cx="52" cy="96" r="16" fill="#FDE047" stroke="#2B354F" stroke-width="4.5"/> <circle cx="48" cy="92" r="4" fill="#FFFFFF"/> <g class="a-pinch-l" style="transform-origin:112px 24px"> <line x1="112" y1="22" x2="48" y2="84" stroke="#D97706" stroke-width="9" stroke-linecap="round"/> <line x1="112" y1="22" x2="48" y2="84" stroke="#FDE68A" stroke-width="3" stroke-linecap="round"/> </g> <g class="a-pinch-r" style="transform-origin:116px 34px"> <line x1="118" y1="36" x2="54" y2="106" stroke="#B45309" stroke-width="9" stroke-linecap="round"/> </g> <text class="a-sparkle" x="22" y="54" font-size="18">✨</text> </svg>`,
+      '碗': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M48 48 Q40 34 50 20" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d2" d="M70 44 Q78 30 68 16" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d3" d="M92 48 Q84 34 94 20" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path d="M32 66 C32 38 108 38 108 66 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="4.5"/> <g class="a-jiggle" style="transform-origin:70px 84px"> <path d="M22 64 H118 C118 98 96 114 70 114 C44 114 22 98 22 64 Z" fill="#FDE68A" stroke="#2B354F" stroke-width="5"/> <path d="M34 78 H106" stroke="#F59E0B" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round"/> <rect x="48" y="112" width="44" height="10" rx="5" fill="#F59E0B" stroke="#2B354F" stroke-width="4"/> </g> </svg>`,
+      '盤子': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 84px"> <ellipse cx="70" cy="86" rx="54" ry="26" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="84" rx="38" ry="16" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3.5"/> <circle cx="54" cy="80" r="10" fill="#4ADE80" stroke="#2B354F" stroke-width="3.5"/> <circle cx="72" cy="76" r="11" fill="#FB923C" stroke="#2B354F" stroke-width="3.5"/> <circle cx="88" cy="82" r="9" fill="#F43F5E" stroke="#2B354F" stroke-width="3.5"/> </g> <text class="a-sparkle" x="26" y="42" font-size="20">✨</text> <text class="a-sparkle d2" x="98" y="46" font-size="20">⭐</text> </svg>`,
+      '杯子': `<svg viewBox="0 0 140 140"> <path class="a-drip" d="M62 12 V42" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/> <path d="M92 54 C118 54 118 92 92 92" fill="none" stroke="#0284C7" stroke-width="9" stroke-linecap="round"/> <rect x="30" y="42" width="64" height="76" rx="14" fill="#E0F2FE" stroke="#2B354F" stroke-width="5"/> <g class="a-wave" style="transform-origin:62px 86px"> <path d="M34 74 Q48 66 62 74 T90 74 V112 C90 114 88 115 86 115 H38 C36 115 34 114 34 112 Z" fill="#38BDF8"/> </g> <circle class="a-bubble" cx="50" cy="96" r="5" fill="#FFFFFF" opacity="0.8"/> <circle class="a-bubble d2" cx="72" cy="100" r="4" fill="#FFFFFF" opacity="0.8"/> <ellipse cx="62" cy="42" rx="32" ry="8" fill="#BAE6FD" stroke="#2B354F" stroke-width="4.5"/> </svg>`,
+      '吸管': `<svg viewBox="0 0 140 140"> <path d="M36 54 H96 L88 122 H44 Z" fill="#FDE68A" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path d="M40 72 H92 L88 120 H44 Z" fill="#FB923C"/> <path d="M66 110 L76 34 L108 20" fill="none" stroke="#F43F5E" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/> <path d="M66 110 L76 34 L108 20" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-dasharray="9 10" stroke-linecap="round" stroke-linejoin="round"/> <circle class="a-slurp" cx="68" cy="100" r="5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/> <circle class="a-slurp d2" cx="72" cy="84" r="4.5" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/> <circle class="a-slurp d3" cx="75" cy="64" r="4" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/> </svg>`,
+      '鍋子': `<svg viewBox="0 0 140 140"> <!-- 瓦斯爐火苗 --> <rect x="24" y="114" width="92" height="10" rx="5" fill="#475569" stroke="#2B354F" stroke-width="3.5"/> <g class="a-flame" style="transform-origin:70px 112px"> <path d="M44 114 Q48 98 54 114 M64 114 Q70 94 76 114 M86 114 Q92 98 96 114" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/> </g> <!-- 蒸氣與泡泡 --> <path class="a-steam" d="M52 44 Q44 30 52 16" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d2" d="M74 40 Q82 26 74 12" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d3" d="M94 44 Q86 30 94 18" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <circle class="a-bubble" cx="56" cy="58" r="6" fill="#FDE047" stroke="#2B354F" stroke-width="2.5"/> <circle class="a-bubble d2" cx="84" cy="56" r="5" fill="#FDE047" stroke="#2B354F" stroke-width="2.5"/> <!-- 鍋身 --> <rect x="14" y="64" width="16" height="10" rx="5" fill="#94A3B8" stroke="#2B354F" stroke-width="4"/> <rect x="110" y="64" width="16" height="10" rx="5" fill="#94A3B8" stroke="#2B354F" stroke-width="4"/> <path d="M28 56 H112 V96 C112 106 96 110 70 110 C44 110 28 106 28 96 Z" fill="#FB923C" stroke="#2B354F" stroke-width="5"/> <!-- 跳動鍋蓋 --> <g class="a-lid" style="transform-origin:70px 54px"> <path d="M26 56 C26 36 114 36 114 56 Z" fill="#E2E8F0" stroke="#2B354F" stroke-width="5"/> <rect x="61" y="30" width="18" height="10" rx="5" fill="#2B354F"/> </g> </svg>`,
+      '飯匙': `<svg viewBox="0 0 140 140"> <path d="M22 92 H118 C118 118 96 126 70 126 C44 126 22 118 22 92 Z" fill="#38BDF8" stroke="#2B354F" stroke-width="4.5"/> <path d="M32 92 C32 72 108 72 108 92 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="4"/> <g class="a-scoop" style="transform-origin:90px 52px"> <path d="M52 24 C52 16 88 16 88 24 L92 58 C92 74 48 74 48 58 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="4.5"/> <rect x="63" y="68" width="14" height="32" rx="7" fill="#F1F5F9" stroke="#2B354F" stroke-width="4.5"/> <circle cx="64" cy="40" r="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/> <circle cx="76" cy="42" r="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/> <circle cx="70" cy="34" r="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/> </g> <text class="a-sparkle" x="24" y="44" font-size="18">✨</text> </svg>`,
+      '水壺': `<svg viewBox="0 0 140 140"> <g class="a-hop" style="transform-origin:70px 80px"> <path d="M70 20 L92 34" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/> <rect x="50" y="30" width="40" height="16" rx="6" fill="#0284C7" stroke="#2B354F" stroke-width="4.5"/> <rect x="38" y="46" width="64" height="76" rx="20" fill="#38BDF8" stroke="#2B354F" stroke-width="5"/> <rect x="48" y="66" width="44" height="26" rx="9" fill="#E0F2FE" stroke="#0284C7" stroke-width="4"/> <circle cx="62" cy="79" r="3.5" fill="#2B354F"/> <circle cx="78" cy="79" r="3.5" fill="#2B354F"/> <path d="M64 85 Q70 90 76 85" fill="none" stroke="#2B354F" stroke-width="3" stroke-linecap="round"/> </g> <circle class="a-bubble" cx="98" cy="24" r="5" fill="#38BDF8"/> <circle class="a-bubble d2" cx="108" cy="34" r="4" fill="#7DD3FC"/> </svg>`,
+      '電視': `<svg viewBox="0 0 140 140"> <rect x="16" y="24" width="108" height="72" rx="12" fill="#334155" stroke="#2B354F" stroke-width="5"/> <rect x="25" y="33" width="90" height="54" rx="7" fill="#38BDF8"/> <g class="a-hop" style="transform-origin:70px 60px"> <circle cx="56" cy="58" r="12" fill="#FDE047" stroke="#2B354F" stroke-width="3.5"/> <circle cx="52" cy="56" r="2.5" fill="#2B354F"/><circle cx="60" cy="56" r="2.5" fill="#2B354F"/> <path d="M52 62 Q56 66 60 62" fill="none" stroke="#2B354F" stroke-width="2.5" stroke-linecap="round"/> </g> <text class="a-sparkle" x="80" y="66" font-size="22">⭐</text> <rect x="61" y="96" width="18" height="14" fill="#475569"/> <rect x="42" y="108" width="56" height="10" rx="5" fill="#2B354F"/> </svg>`,
+      '冰箱': `<svg viewBox="0 0 140 140"> <rect x="30" y="16" width="66" height="106" rx="12" fill="#E0F2FE" stroke="#2B354F" stroke-width="5"/> <line x1="30" y1="54" x2="96" y2="54" stroke="#2B354F" stroke-width="5"/> <line x1="42" y1="28" x2="42" y2="44" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/> <line x1="42" y1="68" x2="42" y2="92" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/> <text class="a-snow" x="100" y="42" font-size="18">❄️</text> <text class="a-snow d2" x="108" y="76" font-size="16">❄️</text> <text class="a-snow d3" x="98" y="102" font-size="15">✨</text> </svg>`,
+      '電風扇': `<svg viewBox="0 0 140 140"> <rect x="50" y="88" width="16" height="24" fill="#64748B" stroke="#2B354F" stroke-width="4"/> <rect x="28" y="108" width="60" height="12" rx="6" fill="#38BDF8" stroke="#2B354F" stroke-width="4.5"/> <circle cx="58" cy="56" r="36" fill="#E0F2FE" stroke="#2B354F" stroke-width="5"/> <g class="a-spin" style="transform-origin:58px 56px"> <path d="M58 56 C46 28 70 24 58 56 Z" fill="#0EA5E9" stroke="#2B354F" stroke-width="3"/> <path d="M58 56 C86 64 82 84 58 56 Z" fill="#0EA5E9" stroke="#2B354F" stroke-width="3"/> <path d="M58 56 C32 76 26 56 58 56 Z" fill="#0EA5E9" stroke="#2B354F" stroke-width="3"/> </g> <circle cx="58" cy="56" r="8" fill="#2B354F"/> <path class="a-wind" d="M98 40 Q114 34 128 40" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> <path class="a-wind d2" d="M100 58 Q116 52 130 58" fill="none" stroke="#0EA5E9" stroke-width="5" stroke-linecap="round"/> <path class="a-wind d3" d="M96 76 Q112 70 126 76" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> </svg>`,
+      '冷氣': `<svg viewBox="0 0 140 140"> <rect x="14" y="20" width="112" height="48" rx="14" fill="#F8FAFC" stroke="#2B354F" stroke-width="5"/> <rect x="24" y="50" width="92" height="10" rx="5" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/> <circle cx="106" cy="36" r="5" fill="#22C55E" class="a-glow"/> <path class="a-snow" d="M40 76 Q34 94 42 110" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> <path class="a-snow d2" d="M70 76 Q64 94 72 110" fill="none" stroke="#0EA5E9" stroke-width="5" stroke-linecap="round"/> <path class="a-snow d3" d="M100 76 Q94 94 102 110" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> <text class="a-snow" x="50" y="106" font-size="16">❄️</text> <text class="a-snow d2" x="82" y="114" font-size="16">❄️</text> </svg>`,
+      '洗衣機': `<svg viewBox="0 0 140 140"> <rect x="26" y="14" width="88" height="110" rx="14" fill="#F1F5F9" stroke="#2B354F" stroke-width="5"/> <line x1="26" y1="40" x2="114" y2="40" stroke="#2B354F" stroke-width="4.5"/> <circle cx="46" cy="27" r="6" fill="#94A3B8"/> <circle cx="94" cy="27" r="6" fill="#38BDF8"/> <circle cx="70" cy="82" r="29" fill="#BAE6FD" stroke="#2B354F" stroke-width="5"/> <g class="a-spin" style="transform-origin:70px 82px"> <path d="M48 82 Q59 70 70 82 T92 82" fill="none" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/> <circle cx="62" cy="68" r="6" fill="#FFFFFF"/> <circle cx="80" cy="94" r="5" fill="#F472B6"/> <circle cx="56" cy="92" r="4.5" fill="#FDE047"/> </g> </svg>`,
+      '電鍋': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M54 44 Q46 30 54 16" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d2" d="M74 40 Q82 26 74 12" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d3" d="M92 44 Q84 30 92 18" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <rect x="26" y="60" width="88" height="58" rx="18" fill="#4ADE80" stroke="#2B354F" stroke-width="5"/> <g class="a-lid" style="transform-origin:70px 58px"> <path d="M28 60 C28 32 112 32 112 60 Z" fill="#E2E8F0" stroke="#2B354F" stroke-width="5"/> <rect x="61" y="26" width="18" height="10" rx="5" fill="#15803D"/> </g> <rect x="60" y="84" width="20" height="18" rx="5" fill="#F97316" stroke="#2B354F" stroke-width="3.5"/> </svg>`,
+      '吸塵器': `<svg viewBox="0 0 140 140"> <line x1="10" y1="118" x2="130" y2="118" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round"/> <circle class="a-suck" cx="20" cy="108" r="5" fill="#94A3B8"/> <circle class="a-suck d2" cx="12" cy="102" r="4" fill="#CBD5E1"/> <g class="a-brush" style="transform-origin:74px 80px"> <path d="M84 96 C112 96 116 48 86 38 L42 104" fill="none" stroke="#2B354F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/> <rect x="54" y="72" width="46" height="34" rx="17" fill="#F59E0B" stroke="#2B354F" stroke-width="5"/> <circle cx="64" cy="106" r="10" fill="#2B354F"/> <rect x="22" y="102" width="34" height="15" rx="6" fill="#0284C7" stroke="#2B354F" stroke-width="4.5"/> </g> </svg>`,
+      '吹風機': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:66px 66px"> <path d="M40 34 L94 26 C110 26 110 66 94 66 L40 58 Z" fill="#FB7185" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <rect x="26" y="37" width="16" height="18" rx="4" fill="#FDA4AF" stroke="#2B354F" stroke-width="4.5"/> <path d="M70 62 L58 108 C56 115 70 118 72 111 L84 64 Z" fill="#F43F5E" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> </g> <path class="a-wind-l" d="M22 38 Q12 32 4 38" fill="none" stroke="#F97316" stroke-width="5" stroke-linecap="round"/> <path class="a-wind-l d2" d="M22 50 Q12 44 4 50" fill="none" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/> <path class="a-wind-l d3" d="M22 62 Q12 56 4 62" fill="none" stroke="#F97316" stroke-width="5" stroke-linecap="round"/> </svg>`,
+      '微波爐': `<svg viewBox="0 0 140 140"> <rect x="14" y="34" width="112" height="78" rx="12" fill="#E2E8F0" stroke="#2B354F" stroke-width="5"/> <rect class="a-glow" x="24" y="46" width="68" height="54" rx="7" fill="#FDE68A" stroke="#EA580C" stroke-width="4"/> <ellipse cx="58" cy="84" rx="22" ry="7" fill="#FFFFFF" stroke="#2B354F" stroke-width="3"/> <circle cx="108" cy="60" r="7" fill="#F97316"/> <circle cx="108" cy="82" r="7" fill="#64748B"/> <text class="a-sparkle" x="50" y="28" font-size="20">✨ 叮！</text> </svg>`,
+      '檯燈': `<svg viewBox="0 0 140 140"> <polygon class="a-glow" points="42,60 98,60 124,122 16,122" fill="#FEF08A" opacity="0.65"/> <path d="M38 60 L52 24 H88 L102 60 Z" fill="#FDE047" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <rect x="65" y="60" width="10" height="44" fill="#94A3B8" stroke="#2B354F" stroke-width="4"/> <rect x="42" y="102" width="56" height="15" rx="7.5" fill="#38BDF8" stroke="#2B354F" stroke-width="5"/> <text class="a-sparkle" x="22" y="42" font-size="18">✨</text> <text class="a-sparkle d2" x="104" y="42" font-size="18">✨</text> </svg>`,
+      '牙刷': `<svg viewBox="0 0 140 140"> <!-- 亮晶晶牙齒 --> <path d="M40 72 C40 54 64 54 70 64 C76 54 100 54 100 72 C100 94 88 112 80 112 C74 112 72 96 70 96 C68 96 66 112 60 112 C52 112 40 94 40 72 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="4.5"/> <g class="a-brush" style="transform-origin:70px 58px"> <rect x="20" y="48" width="96" height="14" rx="7" fill="#38BDF8" stroke="#2B354F" stroke-width="4.5"/> <rect x="24" y="60" width="28" height="12" rx="4" fill="#FFFFFF" stroke="#0284C7" stroke-width="3.5"/> </g> <circle class="a-bubble" cx="44" cy="40" r="7" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/> <circle class="a-bubble d2" cx="84" cy="36" r="6" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/> <text class="a-sparkle" x="96" y="82" font-size="18">✨</text> </svg>`,
+      '漱口杯': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 80px"> <path d="M34 40 H106 L94 116 C93 122 47 122 46 116 Z" fill="#5EEAD4" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <ellipse cx="70" cy="40" rx="36" ry="10" fill="#CCFBF1" stroke="#2B354F" stroke-width="4.5"/> <circle cx="58" cy="76" r="4" fill="#2B354F"/><circle cx="82" cy="76" r="4" fill="#2B354F"/> <path d="M62 86 Q70 93 78 86" fill="none" stroke="#2B354F" stroke-width="3.5" stroke-linecap="round"/> </g> <circle class="a-bubble" cx="56" cy="24" r="6" fill="#38BDF8"/> <circle class="a-bubble d2" cx="84" cy="20" r="5" fill="#7DD3FC"/> </svg>`,
+      '衛生紙': `<svg viewBox="0 0 140 140"> <g class="a-pull" style="transform-origin:70px 62px"> <path d="M46 66 C46 34 62 18 78 24 C92 30 88 48 94 66 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="4.5" stroke-linejoin="round"/> </g> <rect x="20" y="60" width="100" height="58" rx="12" fill="#93C5FD" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="68" rx="30" ry="8" fill="#1E40AF"/> <text class="a-sparkle" x="98" y="34" font-size="18">✨</text> </svg>`,
+      '梳子': `<svg viewBox="0 0 140 140"> <path d="M22 96 Q70 72 118 96" fill="none" stroke="#78350F" stroke-width="10" stroke-linecap="round"/> <path d="M26 110 Q70 88 114 110" fill="none" stroke="#92400E" stroke-width="8" stroke-linecap="round"/> <g class="a-brush" style="transform-origin:70px 56px"> <rect x="20" y="28" width="100" height="24" rx="12" fill="#F472B6" stroke="#2B354F" stroke-width="5"/> <g stroke="#2B354F" stroke-width="5" stroke-linecap="round"> <line x1="30" y1="52" x2="30" y2="80"/><line x1="43" y1="52" x2="43" y2="80"/><line x1="56" y1="52" x2="56" y2="80"/> <line x1="70" y1="52" x2="70" y2="80"/><line x1="84" y1="52" x2="84" y2="80"/><line x1="97" y1="52" x2="97" y2="80"/><line x1="110" y1="52" x2="110" y2="80"/> </g> </g> <text class="a-sparkle" x="98" y="24" font-size="18">✨</text> </svg>`,
+      '毛巾': `<svg viewBox="0 0 140 140"> <line x1="16" y1="24" x2="124" y2="24" stroke="#64748B" stroke-width="7" stroke-linecap="round"/> <g class="a-swing" style="transform-origin:70px 24px"> <rect x="30" y="24" width="80" height="90" rx="12" fill="#FEF08A" stroke="#2B354F" stroke-width="5"/> <rect x="30" y="84" width="80" height="16" fill="#FACC15" stroke="#2B354F" stroke-width="4"/> </g> <text class="a-sparkle" x="108" y="54" font-size="18">✨</text> </svg>`,
+      '雨傘': `<svg viewBox="0 0 140 140"> <line class="a-rain" x1="30" y1="14" x2="24" y2="30" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> <line class="a-rain d2" x1="70" y1="10" x2="64" y2="26" stroke="#0EA5E9" stroke-width="5" stroke-linecap="round"/> <line class="a-rain d3" x1="110" y1="16" x2="104" y2="32" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> <g class="a-rock" style="transform-origin:70px 76px"> <path d="M22 72 C22 28 118 28 118 72 Z" fill="#A78BFA" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path d="M70 72 V112 C70 124 50 124 50 112" fill="none" stroke="#2B354F" stroke-width="6.5" stroke-linecap="round"/> </g> </svg>`,
+      '肥皂': `<svg viewBox="0 0 140 140"> <g class="a-brush" style="transform-origin:70px 84px"> <rect x="26" y="60" width="88" height="52" rx="24" fill="#FBCFE8" stroke="#2B354F" stroke-width="5"/> <ellipse cx="56" cy="76" rx="14" ry="6" fill="#FFFFFF" opacity="0.6"/> </g> <circle class="a-bubble" cx="40" cy="44" r="11" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3.5"/> <circle class="a-bubble d2" cx="74" cy="34" r="14" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="3.5"/> <circle class="a-bubble d3" cx="104" cy="46" r="9" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3.5"/> </svg>`,
+      '剪刀': `<svg viewBox="0 0 140 140"> <g class="a-pinch-l" style="transform-origin:70px 70px"> <line x1="48" y1="92" x2="104" y2="24" stroke="#94A3B8" stroke-width="11" stroke-linecap="round"/> <circle cx="42" cy="102" r="16" fill="none" stroke="#EF4444" stroke-width="7.5"/> </g> <g class="a-pinch-r" style="transform-origin:70px 70px"> <line x1="92" y1="92" x2="36" y2="24" stroke="#64748B" stroke-width="11" stroke-linecap="round"/> <circle cx="98" cy="102" r="16" fill="none" stroke="#EF4444" stroke-width="7.5"/> </g> <circle cx="70" cy="66" r="5" fill="#2B354F"/> <text class="a-sparkle" x="56" y="22" font-size="16">✂️</text> </svg>`,
+      '時鐘': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 70px"> <circle cx="70" cy="70" r="48" fill="#FFFFFF" stroke="#2B354F" stroke-width="6"/> <circle cx="70" cy="70" r="40" fill="#FEF9C3"/> <line x1="70" y1="70" x2="96" y2="70" stroke="#2B354F" stroke-width="6" stroke-linecap="round"/> <g class="a-spin-slow" style="transform-origin:70px 70px"> <line x1="70" y1="70" x2="70" y2="34" stroke="#EF4444" stroke-width="5.5" stroke-linecap="round"/> </g> <circle cx="70" cy="70" r="6" fill="#2B354F"/> </g> </svg>`,
+      '枕頭': `<svg viewBox="0 0 140 140"> <g class="a-jiggle" style="transform-origin:70px 84px"> <rect x="16" y="54" width="108" height="58" rx="22" fill="#EDE9FE" stroke="#2B354F" stroke-width="5"/> <path d="M36 72 Q70 90 104 72" fill="none" stroke="#A78BFA" stroke-width="5" stroke-linecap="round"/> </g> <text class="a-zzz" x="88" y="42" font-size="20" font-weight="900" fill="#6366F1">Z</text> <text class="a-zzz d2" x="104" y="28" font-size="15" font-weight="900" fill="#818CF8">z</text> </svg>`,
+      '白飯': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M50 42 Q42 28 50 14" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d2" d="M72 38 Q80 24 72 10" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d3" d="M94 42 Q86 28 94 14" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <path d="M26 70 C26 32 114 32 114 70 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <circle cx="56" cy="54" r="3.5" fill="#E2E8F0"/><circle cx="72" cy="48" r="3.5" fill="#E2E8F0"/><circle cx="86" cy="56" r="3.5" fill="#E2E8F0"/> <path d="M20 68 H120 C120 102 98 118 70 118 C42 118 20 102 20 68 Z" fill="#38BDF8" stroke="#2B354F" stroke-width="5"/> </svg>`,
+      '麵條': `<svg viewBox="0 0 140 140"> <g class="a-pull" style="transform-origin:70px 56px"> <line x1="28" y1="22" x2="112" y2="28" stroke="#D97706" stroke-width="7" stroke-linecap="round"/> <path d="M52 25 V78 M66 26 V80 M80 27 V78" stroke="#FDE047" stroke-width="7" stroke-linecap="round"/> </g> <path d="M20 72 H120 C120 106 98 120 70 120 C42 120 20 106 20 72 Z" fill="#F97316" stroke="#2B354F" stroke-width="5"/> <path class="a-steam" d="M36 62 Q30 48 36 36" fill="none" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/> </svg>`,
+      '雞蛋': `<svg viewBox="0 0 140 140"> <g class="a-waddle" style="transform-origin:70px 104px"> <ellipse cx="70" cy="70" rx="38" ry="48" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <path d="M48 88 C58 106 88 106 96 82" fill="none" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/> <ellipse cx="56" cy="48" rx="7" ry="12" transform="rotate(-18 56 48)" fill="#F1F5F9"/> </g> <text class="a-sparkle" x="102" y="36" font-size="18">✨</text> </svg>`,
+      '麵包': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M48 38 Q42 24 50 14" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/> <path class="a-steam d2" d="M88 38 Q94 24 86 14" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/> <g class="a-jiggle" style="transform-origin:70px 84px"> <path d="M22 64 C22 30 118 30 118 64 V104 C118 112 110 116 100 116 H40 C30 116 22 112 22 104 Z" fill="#FDE047" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path d="M38 60 H102" stroke="#EAB308" stroke-width="6.5" stroke-linecap="round"/> <circle cx="56" cy="84" r="4" fill="#2B354F"/><circle cx="84" cy="84" r="4" fill="#2B354F"/> <path d="M62 94 Q70 100 78 94" fill="none" stroke="#2B354F" stroke-width="3.5" stroke-linecap="round"/> </g> </svg>`,
+      '披薩': `<svg viewBox="0 0 140 140"> <g class="a-hop" style="transform-origin:70px 70px"> <path d="M70 20 L118 104 H22 Z" fill="#FDE047" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path d="M22 104 Q70 120 118 104" fill="none" stroke="#D97706" stroke-width="11" stroke-linecap="round"/> <circle cx="70" cy="64" r="9" fill="#EF4444"/><circle cx="54" cy="86" r="8" fill="#EF4444"/><circle cx="86" cy="86" r="8" fill="#EF4444"/> </g> <text class="a-sparkle" x="102" y="42" font-size="18">🧀</text> </svg>`,
+      '餃子': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M50 42 Q44 28 52 16" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <path class="a-steam d2" d="M88 42 Q94 28 86 16" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <g class="a-sail" style="transform-origin:70px 80px"> <path d="M22 86 C22 40 118 40 118 86 C118 102 98 108 70 108 C42 108 22 102 22 86 Z" fill="#FEF9C3" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path d="M40 62 Q49 46 58 62 M61 56 Q70 40 79 56 M82 62 Q91 46 100 62" fill="none" stroke="#D97706" stroke-width="4.5" stroke-linecap="round"/> </g> <path d="M16 114 Q44 104 70 114 T124 114" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/> </svg>`,
+      '優格': `<svg viewBox="0 0 140 140"> <g class="a-scoop" style="transform-origin:92px 34px"> <line x1="94" y1="22" x2="72" y2="54" stroke="#94A3B8" stroke-width="7" stroke-linecap="round"/> <ellipse cx="68" cy="56" rx="12" ry="7" fill="#FFFFFF" stroke="#2B354F" stroke-width="3.5"/> </g> <path d="M32 54 H108 L96 118 H44 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <ellipse cx="70" cy="54" rx="38" ry="11" fill="#FBCFE8" stroke="#2B354F" stroke-width="4.5"/> <rect x="52" y="78" width="36" height="16" rx="8" fill="#38BDF8"/> </svg>`,
+      '玉米': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 80px"> <ellipse cx="70" cy="64" rx="25" ry="46" fill="#FACC15" stroke="#2B354F" stroke-width="5"/> <path d="M52 44 H88 M48 60 H92 M48 76 H92" stroke="#EAB308" stroke-width="3.5"/> <path d="M44 88 Q26 112 62 116 Q56 90 44 88 Z" fill="#22C55E" stroke="#2B354F" stroke-width="4.5"/> <path d="M96 88 Q114 112 78 116 Q84 90 96 88 Z" fill="#22C55E" stroke="#2B354F" stroke-width="4.5"/> </g> <text class="a-sparkle" x="102" y="36" font-size="18">✨</text> </svg>`,
+      '豆腐': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M54 38 Q48 24 56 14" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <path class="a-steam d2" d="M86 38 Q92 24 84 14" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <g class="a-jiggle" style="transform-origin:70px 80px"> <rect x="26" y="46" width="88" height="64" rx="12" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <path d="M26 62 L70 46 L114 62 L70 78 Z" fill="#FEF9C3" stroke="#CBD5E1" stroke-width="3.5"/> <circle cx="58" cy="88" r="3.5" fill="#2B354F"/><circle cx="82" cy="88" r="3.5" fill="#2B354F"/> <path d="M64 96 Q70 101 76 96" fill="none" stroke="#2B354F" stroke-width="3" stroke-linecap="round"/> </g> </svg>`,
+      '包子': `<svg viewBox="0 0 140 140"> <path class="a-steam" d="M48 36 Q40 22 48 10" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d2" d="M72 32 Q80 18 72 6" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <path class="a-steam d3" d="M94 36 Q86 22 94 10" fill="none" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/> <g class="a-jiggle" style="transform-origin:70px 84px"> <circle cx="70" cy="80" r="44" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <path d="M54 44 Q70 58 86 44 M70 36 V56" fill="none" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round"/> <circle cx="56" cy="82" r="4" fill="#2B354F"/><circle cx="84" cy="82" r="4" fill="#2B354F"/> <path d="M62 92 Q70 98 78 92" fill="none" stroke="#F43F5E" stroke-width="3.5" stroke-linecap="round"/> </g> </svg>`,
+      '蘋果': `<svg viewBox="0 0 140 140"> <line x1="16" y1="22" x2="124" y2="22" stroke="#78350F" stroke-width="7" stroke-linecap="round"/> <g class="a-swing" style="transform-origin:70px 22px"> <path d="M70 40 V22" stroke="#78350F" stroke-width="6" stroke-linecap="round"/> <ellipse cx="86" cy="30" rx="14" ry="7" transform="rotate(-25 86 30)" fill="#22C55E" stroke="#2B354F" stroke-width="3.5"/> <circle cx="70" cy="78" r="38" fill="#EF4444" stroke="#2B354F" stroke-width="5"/> <ellipse cx="54" cy="64" rx="8" ry="12" fill="#FCA5A5" opacity="0.65"/> </g> <text class="a-sparkle" x="104" y="54" font-size="18">✨</text> </svg>`,
+      '香蕉': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 76px"> <path d="M30 98 C74 114 110 70 104 24 C86 64 60 88 30 98 Z" fill="#FDE047" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <path class="a-peel" d="M98 30 C118 44 122 68 106 74" fill="none" stroke="#FACC15" stroke-width="9" stroke-linecap="round"/> <rect x="96" y="18" width="14" height="10" rx="4" fill="#78350F"/> </g> <text class="a-sparkle" x="30" y="44" font-size="20">✨</text> </svg>`,
+      '西瓜': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 66px"> <path d="M20 56 A52 52 0 0 0 120 56 Z" fill="#EF4444" stroke="#2B354F" stroke-width="5"/> <path d="M16 56 A56 56 0 0 0 124 56" fill="none" stroke="#16A34A" stroke-width="11" stroke-linecap="round"/> <circle cx="54" cy="74" r="4" fill="#1E293B"/><circle cx="70" cy="84" r="4" fill="#1E293B"/><circle cx="86" cy="74" r="4" fill="#1E293B"/> </g> <circle class="a-drip" cx="56" cy="112" r="5" fill="#F43F5E"/> <circle class="a-drip d2" cx="84" cy="110" r="4.5" fill="#F43F5E"/> </svg>`,
+      '草莓': `<svg viewBox="0 0 140 140"> <g class="a-hop" style="transform-origin:70px 76px"> <path d="M70 116 C34 94 28 50 70 38 C112 50 106 94 70 116 Z" fill="#F43F5E" stroke="#2B354F" stroke-width="5"/> <path d="M44 42 L70 26 L96 42 L70 50 Z" fill="#22C55E" stroke="#2B354F" stroke-width="4"/> <circle cx="56" cy="68" r="3" fill="#FEF08A"/><circle cx="84" cy="68" r="3" fill="#FEF08A"/><circle cx="70" cy="88" r="3" fill="#FEF08A"/> </g> <text class="a-sparkle" x="102" y="42" font-size="18">✨</text> </svg>`,
+      '葡萄': `<svg viewBox="0 0 140 140"> <g class="a-swing" style="transform-origin:70px 18px"> <path d="M70 34 V16" stroke="#78350F" stroke-width="6.5" stroke-linecap="round"/> <circle cx="52" cy="54" r="15" fill="#9333EA" stroke="#2B354F" stroke-width="4.5"/> <circle cx="88" cy="54" r="15" fill="#A855F7" stroke="#2B354F" stroke-width="4.5"/> <circle cx="70" cy="68" r="15" fill="#7E22CE" stroke="#2B354F" stroke-width="4.5"/> <circle cx="56" cy="86" r="15" fill="#A855F7" stroke="#2B354F" stroke-width="4.5"/> <circle cx="84" cy="86" r="15" fill="#9333EA" stroke="#2B354F" stroke-width="4.5"/> <circle cx="70" cy="104" r="14" fill="#7E22CE" stroke="#2B354F" stroke-width="4.5"/> </g> </svg>`,
+      '橘子': `<svg viewBox="0 0 140 140"> <g class="a-jiggle" style="transform-origin:70px 76px"> <circle cx="70" cy="76" r="42" fill="#FB923C" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="30" rx="14" ry="7" fill="#22C55E" stroke="#2B354F" stroke-width="3.5"/> <path d="M44 76 A26 26 0 0 0 96 76 Z" fill="#FED7AA" stroke="#EA580C" stroke-width="3.5"/> </g> <text class="a-sparkle" x="104" y="42" font-size="18">✨</text> </svg>`,
+      '鳳梨': `<svg viewBox="0 0 140 140"> <g class="a-rock" style="transform-origin:70px 92px"> <path d="M70 14 L52 48 L70 36 L88 48 Z" fill="#16A34A" stroke="#2B354F" stroke-width="4.5" stroke-linejoin="round"/> <path d="M48 24 L62 48 M92 24 L78 48" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/> <ellipse cx="70" cy="84" rx="32" ry="36" fill="#FACC15" stroke="#2B354F" stroke-width="5"/> <path d="M48 68 L92 102 M92 68 L48 102" stroke="#D97706" stroke-width="4.5"/> </g> <text class="a-sparkle" x="104" y="44" font-size="18">✨</text> </svg>`,
+      '芭樂': `<svg viewBox="0 0 140 140"> <g class="a-hop" style="transform-origin:70px 74px"> <circle cx="70" cy="74" r="42" fill="#4ADE80" stroke="#2B354F" stroke-width="5"/> <circle cx="70" cy="74" r="31" fill="#FFFFFF" stroke="#16A34A" stroke-width="4"/> <circle cx="60" cy="68" r="3.5" fill="#FDE047"/><circle cx="80" cy="68" r="3.5" fill="#FDE047"/><circle cx="70" cy="84" r="3.5" fill="#FDE047"/> </g> <text class="a-sparkle" x="104" y="34" font-size="20">✨</text> </svg>`,
+      '芒果': `<svg viewBox="0 0 140 140"> <circle class="a-glow" cx="108" cy="28" r="14" fill="#FDE047"/> <g class="a-rock" style="transform-origin:70px 76px"> <ellipse cx="70" cy="76" rx="35" ry="44" transform="rotate(24 70 76)" fill="#FBBF24" stroke="#2B354F" stroke-width="5"/> <ellipse cx="64" cy="64" rx="10" ry="18" transform="rotate(24 64 64)" fill="#FEF08A" opacity="0.6"/> </g> </svg>`,
+      '奇異果': `<svg viewBox="0 0 140 140"> <g class="a-spin-slow" style="transform-origin:70px 70px"> <circle cx="70" cy="70" r="46" fill="#92400E" stroke="#2B354F" stroke-width="5"/> <circle cx="70" cy="70" r="35" fill="#84CC16"/> <circle cx="70" cy="70" r="11" fill="#ECFCCB"/> <circle cx="56" cy="56" r="3" fill="#1E293B"/><circle cx="84" cy="56" r="3" fill="#1E293B"/> <circle cx="56" cy="84" r="3" fill="#1E293B"/><circle cx="84" cy="84" r="3" fill="#1E293B"/> <circle cx="70" cy="48" r="3" fill="#1E293B"/><circle cx="70" cy="92" r="3" fill="#1E293B"/> </g> </svg>`,
+      '狗狗': `<svg viewBox="0 0 140 140"> <g class="a-wag" style="transform-origin:100px 92px"> <path d="M98 94 Q122 80 118 62" fill="none" stroke="#92400E" stroke-width="11" stroke-linecap="round"/> </g> <g class="a-hop" style="transform-origin:66px 76px"> <ellipse cx="36" cy="64" rx="15" ry="26" transform="rotate(20 36 64)" fill="#92400E" stroke="#2B354F" stroke-width="5"/> <ellipse cx="96" cy="64" rx="15" ry="26" transform="rotate(-20 96 64)" fill="#92400E" stroke="#2B354F" stroke-width="5"/> <circle cx="66" cy="70" r="34" fill="#FDE68A" stroke="#2B354F" stroke-width="5"/> <circle cx="54" cy="64" r="4.5" fill="#2B354F"/><circle cx="78" cy="64" r="4.5" fill="#2B354F"/> <ellipse cx="66" cy="76" rx="8" ry="5.5" fill="#2B354F"/> <path d="M58 84 Q66 94 74 84" fill="#FB7185" stroke="#2B354F" stroke-width="3.5"/> </g> <text class="a-roar" x="88" y="34" font-size="18" font-weight="900" fill="#EA580C">汪汪!</text> </svg>`,
+      '貓咪': `<svg viewBox="0 0 140 140"> <circle class="a-glow" cx="114" cy="24" r="14" fill="#FDE047"/> <g class="a-wag" style="transform-origin:100px 100px"> <path d="M96 102 Q122 92 116 68" fill="none" stroke="#FB923C" stroke-width="10" stroke-linecap="round"/> </g> <g class="a-rock" style="transform-origin:66px 76px"> <path d="M34 56 L30 26 L56 42 Z M98 56 L102 26 L76 42 Z" fill="#FDBA74" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <circle cx="66" cy="74" r="34" fill="#FED7AA" stroke="#2B354F" stroke-width="5"/> <circle cx="54" cy="68" r="4.5" fill="#2B354F"/><circle cx="78" cy="68" r="4.5" fill="#2B354F"/> <path d="M62 78 L66 84 L70 78" fill="none" stroke="#F43F5E" stroke-width="4" stroke-linecap="round"/> </g> <text class="a-roar" x="14" y="34" font-size="16" font-weight="900" fill="#EC4899">喵喵~</text> </svg>`,
+      '大象': `<svg viewBox="0 0 140 140"> <circle cx="32" cy="66" r="24" fill="#94A3B8" stroke="#2B354F" stroke-width="5"/> <circle cx="104" cy="66" r="24" fill="#94A3B8" stroke="#2B354F" stroke-width="5"/> <circle cx="68" cy="66" r="32" fill="#CBD5E1" stroke="#2B354F" stroke-width="5"/> <circle cx="55" cy="58" r="4.5" fill="#2B354F"/><circle cx="81" cy="58" r="4.5" fill="#2B354F"/> <g class="a-trunk" style="transform-origin:68px 72px"> <path d="M62 72 C62 104 92 108 98 88" fill="none" stroke="#94A3B8" stroke-width="15" stroke-linecap="round"/> </g> <circle class="a-bubble" cx="104" cy="62" r="6" fill="#38BDF8"/> <circle class="a-bubble d2" cx="114" cy="48" r="5" fill="#7DD3FC"/> <circle class="a-bubble d3" cx="96" cy="44" r="4.5" fill="#38BDF8"/> </svg>`,
+      '長頸鹿': `<svg viewBox="0 0 140 140"> <circle cx="116" cy="30" r="20" fill="#4ADE80" stroke="#2B354F" stroke-width="4"/> <g class="a-stretch" style="transform-origin:66px 112px"> <rect x="52" y="42" width="24" height="74" rx="11" fill="#FDE047" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="36" rx="22" ry="15" fill="#FDE047" stroke="#2B354F" stroke-width="5"/> <circle cx="78" cy="34" r="4" fill="#2B354F"/> <circle cx="62" cy="64" r="6" fill="#92400E"/><circle cx="66" cy="86" r="6.5" fill="#92400E"/> </g> </svg>`,
+      '兔子': `<svg viewBox="0 0 140 140"> <ellipse cx="70" cy="122" rx="34" ry="7" fill="#CBD5E1" opacity="0.6"/> <g class="a-hop" style="transform-origin:70px 84px"> <ellipse cx="52" cy="36" rx="11" ry="26" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <ellipse cx="52" cy="38" rx="5" ry="15" fill="#FBCFE8"/> <ellipse cx="88" cy="36" rx="11" ry="26" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <ellipse cx="88" cy="38" rx="5" ry="15" fill="#FBCFE8"/> <circle cx="70" cy="78" r="32" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <circle cx="58" cy="74" r="4.5" fill="#2B354F"/><circle cx="82" cy="74" r="4.5" fill="#2B354F"/> <circle cx="70" cy="82" r="4.5" fill="#F472B6"/> </g> </svg>`,
+      '獅子': `<svg viewBox="0 0 140 140"> <g class="a-waddle" style="transform-origin:70px 72px"> <circle cx="70" cy="72" r="46" fill="#D97706" stroke="#2B354F" stroke-width="5"/> <circle cx="70" cy="74" r="30" fill="#FDE047" stroke="#2B354F" stroke-width="4.5"/> <circle cx="58" cy="68" r="4.5" fill="#2B354F"/><circle cx="82" cy="68" r="4.5" fill="#2B354F"/> <ellipse cx="70" cy="80" rx="7" ry="4.5" fill="#92400E"/> <circle cx="70" cy="91" r="6" fill="#EF4444" stroke="#2B354F" stroke-width="3"/> </g> <text class="a-roar" x="98" y="34" font-size="20" font-weight="900" fill="#DC2626">吼!</text> </svg>`,
+      '猴子': `<svg viewBox="0 0 140 140"> <line x1="12" y1="26" x2="128" y2="26" stroke="#78350F" stroke-width="8" stroke-linecap="round"/> <g class="a-swing" style="transform-origin:70px 26px"> <path d="M52 26 L56 54 M88 26 L84 54" stroke="#92400E" stroke-width="9" stroke-linecap="round"/> <circle cx="34" cy="74" r="14" fill="#92400E" stroke="#2B354F" stroke-width="4.5"/> <circle cx="106" cy="74" r="14" fill="#92400E" stroke="#2B354F" stroke-width="4.5"/> <circle cx="70" cy="76" r="32" fill="#92400E" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="84" rx="22" ry="18" fill="#FDE68A"/> <circle cx="60" cy="72" r="4" fill="#2B354F"/><circle cx="80" cy="72" r="4" fill="#2B354F"/> <path d="M62 88 Q70 95 78 88" fill="none" stroke="#2B354F" stroke-width="3.5" stroke-linecap="round"/> </g> </svg>`,
+      '企鵝': `<svg viewBox="0 0 140 140"> <!-- 飄落雪花 + 冰地 --> <ellipse cx="70" cy="122" rx="50" ry="10" fill="#BAE6FD"/> <text class="a-snow" x="18" y="32" font-size="16">❄️</text> <text class="a-snow d2" x="108" y="38" font-size="15">❄️</text> <!-- 企鵝搖搖晃晃走路 --> <g class="a-waddle" style="transform-origin:70px 114px"> <!-- 交替抬起的橘色小腳 --> <ellipse class="a-step-l" cx="55" cy="116" rx="12" ry="6" fill="#F97316" stroke="#2B354F" stroke-width="3.5"/> <ellipse class="a-step-r" cx="85" cy="116" rx="12" ry="6" fill="#F97316" stroke="#2B354F" stroke-width="3.5"/> <!-- 拍動小翅膀 --> <ellipse class="a-flap-l" style="transform-origin:42px 70px" cx="34" cy="80" rx="10" ry="22" transform="rotate(20 34 80)" fill="#1E293B" stroke="#2B354F" stroke-width="4"/> <ellipse class="a-flap-r" style="transform-origin:98px 70px" cx="106" cy="80" rx="10" ry="22" transform="rotate(-20 106 80)" fill="#1E293B" stroke="#2B354F" stroke-width="4"/> <!-- 身體與白肚子 --> <ellipse cx="70" cy="74" rx="33" ry="43" fill="#1E293B" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="82" rx="21" ry="30" fill="#FFFFFF"/> <!-- 臉 --> <circle cx="58" cy="56" r="4.5" fill="#FFFFFF"/><circle cx="58" cy="56" r="2" fill="#1E293B"/> <circle cx="82" cy="56" r="4.5" fill="#FFFFFF"/><circle cx="82" cy="56" r="2" fill="#1E293B"/> <path d="M61 64 L79 64 L70 74 Z" fill="#F59E0B" stroke="#2B354F" stroke-width="3"/> </g> </svg>`,
+      '青蛙': `<svg viewBox="0 0 140 140"> <ellipse cx="70" cy="118" rx="48" ry="12" fill="#22C55E" stroke="#15803D" stroke-width="4"/> <g class="a-hop" style="transform-origin:70px 88px"> <circle cx="48" cy="48" r="15" fill="#4ADE80" stroke="#2B354F" stroke-width="5"/> <circle cx="92" cy="48" r="15" fill="#4ADE80" stroke="#2B354F" stroke-width="5"/> <ellipse cx="70" cy="80" rx="42" ry="28" fill="#4ADE80" stroke="#2B354F" stroke-width="5"/> <circle cx="48" cy="48" r="5.5" fill="#2B354F"/><circle cx="92" cy="48" r="5.5" fill="#2B354F"/> <path d="M48 86 Q70 100 92 86" fill="none" stroke="#2B354F" stroke-width="4.5" stroke-linecap="round"/> </g> <text class="a-roar" x="96" y="34" font-size="16" font-weight="900" fill="#16A34A">呱呱!</text> </svg>`,
+      '烏龜': `<svg viewBox="0 0 140 140"> <line x1="12" y1="114" x2="128" y2="114" stroke="#86EFAC" stroke-width="6" stroke-linecap="round"/> <g class="a-crawl" style="transform-origin:70px 84px"> <path d="M26 88 C26 46 106 46 106 88 Z" fill="#16A34A" stroke="#2B354F" stroke-width="5"/> <circle cx="110" cy="80" r="14" fill="#86EFAC" stroke="#2B354F" stroke-width="4.5"/> <circle cx="114" cy="77" r="3" fill="#2B354F"/> <rect class="a-step-l" x="32" y="88" width="18" height="18" rx="7" fill="#86EFAC" stroke="#2B354F" stroke-width="4.5"/> <rect class="a-step-r" x="80" y="88" width="18" height="18" rx="7" fill="#86EFAC" stroke="#2B354F" stroke-width="4.5"/> </g> </svg>`,
+      '魚兒': `<svg viewBox="0 0 140 140"> <circle class="a-bubble" cx="28" cy="54" r="6" fill="#E0F2FE" stroke="#0EA5E9" stroke-width="3"/> <circle class="a-bubble d2" cx="20" cy="36" r="5" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/> <g class="a-swim" style="transform-origin:70px 74px"> <g class="a-wag" style="transform-origin:98px 74px"> <path d="M98 74 L124 50 V98 Z" fill="#38BDF8" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> </g> <ellipse cx="64" cy="74" rx="40" ry="26" fill="#0EA5E9" stroke="#2B354F" stroke-width="5"/> <circle cx="44" cy="68" r="5" fill="#FFFFFF"/><circle cx="43" cy="68" r="2.5" fill="#2B354F"/> <path d="M58 66 Q66 74 58 82 M72 66 Q80 74 72 82" fill="none" stroke="#BAE6FD" stroke-width="3.5" stroke-linecap="round"/> </g> </svg>`,
+      '恐龍': `<svg viewBox="0 0 140 140"> <g class="a-waddle" style="transform-origin:68px 108px"> <path d="M22 108 L48 76 L58 42 C58 22 106 22 106 46 L92 58 L80 58 L76 108 Z" fill="#4ADE80" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <circle cx="80" cy="38" r="4.5" fill="#2B354F"/> <path d="M44 84 L24 102" stroke="#16A34A" stroke-width="11" stroke-linecap="round"/> </g> <text class="a-roar" x="98" y="34" font-size="18" font-weight="900" fill="#DC2626">吼吼!</text> </svg>`,
+      '公車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/> <line class="a-road" x1="12" y1="120" x2="128" y2="120" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="14 14"/> <g class="a-drive" style="transform-origin:70px 80px"> <rect x="14" y="42" width="112" height="58" rx="14" fill="#FBBF24" stroke="#2B354F" stroke-width="5"/> <rect x="24" y="52" width="24" height="20" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <rect x="56" y="52" width="24" height="20" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <rect x="88" y="52" width="26" height="20" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <circle cx="40" cy="100" r="13" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="40" cy="100" r="5" fill="#E2E8F0"/> <circle cx="100" cy="100" r="13" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="100" cy="100" r="5" fill="#E2E8F0"/> </g> </svg>`,
+      '火車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#64748B" stroke-width="6" stroke-linecap="round"/> <circle class="a-steam" cx="38" cy="36" r="9" fill="#E2E8F0" stroke="#94A3B8" stroke-width="3"/> <circle class="a-steam d2" cx="54" cy="24" r="11" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="3"/> <g class="a-drive" style="transform-origin:70px 80px"> <rect x="28" y="38" width="14" height="18" rx="4" fill="#2B354F"/> <rect x="18" y="52" width="52" height="48" rx="10" fill="#EF4444" stroke="#2B354F" stroke-width="5"/> <rect x="74" y="58" width="48" height="42" rx="10" fill="#3B82F6" stroke="#2B354F" stroke-width="5"/> <rect x="40" y="60" width="22" height="16" rx="4" fill="#BAE6FD" stroke="#2B354F" stroke-width="3"/> <rect x="84" y="66" width="28" height="16" rx="4" fill="#BAE6FD" stroke="#2B354F" stroke-width="3"/> <circle cx="34" cy="100" r="11" fill="#1E293B"/><circle cx="58" cy="100" r="11" fill="#1E293B"/> <circle cx="88" cy="100" r="10" fill="#1E293B"/><circle cx="110" cy="100" r="10" fill="#1E293B"/> </g> </svg>`,
+      '捷運': `<svg viewBox="0 0 140 140"> <line x1="8" y1="108" x2="132" y2="108" stroke="#94A3B8" stroke-width="6"/> <g class="a-drive" style="transform-origin:70px 76px"> <rect x="12" y="42" width="116" height="58" rx="22" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <rect x="16" y="76" width="108" height="11" fill="#14B8A6"/> <rect x="26" y="52" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2B354F" stroke-width="3"/> <rect class="a-glow" x="58" y="50" width="24" height="46" rx="4" fill="#E0F2FE" stroke="#0284C7" stroke-width="3.5"/> <rect x="92" y="52" width="22" height="18" rx="4" fill="#38BDF8" stroke="#2B354F" stroke-width="3"/> </g> <text class="a-roar" x="50" y="34" font-size="16" font-weight="900" fill="#0D9488">嗶嗶!</text> </svg>`,
+      '飛機': `<svg viewBox="0 0 140 140"> <path d="M18 112 H54 C62 112 64 102 56 98 C52 90 36 88 32 98 C20 98 14 112 18 112 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/> <path d="M84 42 H120 C128 42 130 32 122 28 C118 20 102 18 98 28 C86 28 80 42 84 42 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/> <g class="a-fly" style="transform-origin:70px 70px"> <path d="M18 76 L56 64 L74 24 H90 L78 64 L116 64 L124 76 L78 80 L70 116 H56 L62 80 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <circle cx="94" cy="72" r="5" fill="#38BDF8"/> </g> </svg>`,
+      '輪船': `<svg viewBox="0 0 140 140"> <circle class="a-steam" cx="70" cy="24" r="9" fill="#E2E8F0"/> <g class="a-sail" style="transform-origin:70px 84px"> <rect x="62" y="32" width="16" height="18" rx="4" fill="#EF4444" stroke="#2B354F" stroke-width="4"/> <rect x="42" y="46" width="56" height="24" rx="6" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <path d="M18 70 H122 L106 102 H34 Z" fill="#0284C7" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> </g> <path class="a-wave" d="M10 110 Q38 98 70 110 T130 110" fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round"/> </svg>`,
+      '消防車': `<svg viewBox="0 0 140 140"> <!-- 跳動小火苗被水柱撲滅 --> <g class="a-flame" style="transform-origin:118px 98px"> <path d="M106 112 Q112 80 118 96 Q124 76 130 112 Z" fill="#F97316" stroke="#DC2626" stroke-width="3"/> </g> <!-- 弧形噴射水柱 --> <path class="a-water-jet" d="M68 38 Q98 28 118 86" fill="none" stroke="#38BDF8" stroke-width="8" stroke-dasharray="10 6" stroke-linecap="round"/> <circle class="a-bubble" cx="118" cy="84" r="7" fill="#BAE6FD"/> <!-- 紅色消防車＋閃燈＋雲梯 --> <g class="a-drive" style="transform-origin:52px 86px"> <rect class="a-siren-r" x="72" y="48" width="12" height="10" rx="4" fill="#FDE047" stroke="#2B354F" stroke-width="3"/> <line x1="18" y1="54" x2="68" y2="36" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/> <line x1="18" y1="54" x2="68" y2="36" stroke="#64748B" stroke-width="3" stroke-dasharray="6 6"/> <rect x="12" y="58" width="84" height="42" rx="10" fill="#EF4444" stroke="#2B354F" stroke-width="5"/> <rect x="66" y="66" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <circle cx="32" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="78" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> </g> </svg>`,
+      '救護車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5"/> <g class="a-drive" style="transform-origin:70px 80px"> <rect class="a-siren-r" x="62" y="34" width="16" height="12" rx="5" fill="#EF4444" stroke="#2B354F" stroke-width="3.5"/> <rect x="16" y="46" width="108" height="54" rx="14" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <rect x="18" y="76" width="104" height="9" fill="#EF4444"/> <path d="M44 54 V72 M35 63 H53" stroke="#EF4444" stroke-width="7.5" stroke-linecap="round"/> <rect x="86" y="54" width="26" height="20" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <circle cx="40" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="100" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> </g> <text class="a-roar" x="86" y="32" font-size="15" font-weight="900" fill="#EF4444">喔伊喔伊!</text> </svg>`,
+      '警車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5"/> <g class="a-drive" style="transform-origin:70px 80px"> <rect class="a-siren-r" x="52" y="34" width="18" height="12" rx="4" fill="#EF4444"/> <rect class="a-siren-b" x="70" y="34" width="18" height="12" rx="4" fill="#3B82F6"/> <path d="M20 72 L38 46 H102 L120 72 V98 H20 Z" fill="#FFFFFF" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <rect x="20" y="76" width="100" height="20" fill="#1E293B"/> <circle cx="42" cy="100" r="13" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="98" cy="100" r="13" fill="#334155" stroke="#2B354F" stroke-width="4"/> </g> </svg>`,
+      '垃圾車': `<svg viewBox="0 0 140 140"> <text class="a-note" x="28" y="36" font-size="20">🎵</text> <text class="a-note d2" x="72" y="28" font-size="18">🎶</text> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5"/> <g class="a-drive" style="transform-origin:70px 80px"> <rect x="16" y="46" width="66" height="54" rx="10" fill="#FDE047" stroke="#2B354F" stroke-width="5"/> <rect x="82" y="58" width="42" height="42" rx="10" fill="#FFFFFF" stroke="#2B354F" stroke-width="5"/> <rect x="94" y="66" width="22" height="16" rx="4" fill="#BAE6FD" stroke="#2B354F" stroke-width="3"/> <circle cx="40" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> <circle cx="102" cy="102" r="12" fill="#334155" stroke="#2B354F" stroke-width="4"/> </g> </svg>`,
+      '挖土機': `<svg viewBox="0 0 140 140"> <path d="M96 112 Q114 90 132 112 Z" fill="#92400E" stroke="#2B354F" stroke-width="4"/> <rect x="16" y="84" width="62" height="24" rx="12" fill="#334155" stroke="#2B354F" stroke-width="4.5"/> <rect x="26" y="54" width="42" height="32" rx="8" fill="#FACC15" stroke="#2B354F" stroke-width="5"/> <rect x="44" y="62" width="18" height="14" rx="3" fill="#BAE6FD"/> <g class="a-dig" style="transform-origin:68px 70px"> <path d="M68 70 L96 34 L116 68 L104 88" fill="none" stroke="#FACC15" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/> <path d="M68 70 L96 34 L116 68 L104 88" fill="none" stroke="#2B354F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/> </g> </svg>`,
+      '腳踏車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5"/> <g class="a-drive" style="transform-origin:70px 80px"> <circle cx="38" cy="88" r="22" fill="none" stroke="#2B354F" stroke-width="6.5"/> <circle cx="102" cy="88" r="22" fill="none" stroke="#2B354F" stroke-width="6.5"/> <path d="M38 88 L64 52 H94 L102 88 M64 52 L72 88 H38" fill="none" stroke="#0EA5E9" stroke-width="6.5" stroke-linejoin="round"/> <line x1="56" y1="52" x2="72" y2="52" stroke="#2B354F" stroke-width="6" stroke-linecap="round"/> </g> </svg>`,
+      '汽車': `<svg viewBox="0 0 140 140"> <line x1="8" y1="112" x2="132" y2="112" stroke="#94A3B8" stroke-width="5"/> <line class="a-road" x1="12" y1="120" x2="128" y2="120" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="14 14"/> <g class="a-drive" style="transform-origin:70px 80px"> <path d="M20 74 L40 44 H100 L120 74 V100 H20 Z" fill="#FB7185" stroke="#2B354F" stroke-width="5" stroke-linejoin="round"/> <rect x="44" y="52" width="52" height="20" rx="5" fill="#BAE6FD" stroke="#2B354F" stroke-width="3.5"/> <circle cx="60" cy="64" r="5" fill="#FDE68A"/><circle cx="80" cy="64" r="5" fill="#FDE68A"/> <circle cx="42" cy="100" r="14" fill="#334155" stroke="#2B354F" stroke-width="4.5"/> <circle cx="42" cy="100" r="5.5" fill="#E2E8F0"/> <circle cx="98" cy="100" r="14" fill="#334155" stroke="#2B354F" stroke-width="4.5"/> <circle cx="98" cy="100" r="5.5" fill="#E2E8F0"/> </g> <text class="a-sparkle" x="106" y="38" font-size="18">✨</text> </svg>`
+    };
+
+    function getSvg(name) {
+      return SVGS[name] || `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#FEF3C7" stroke="#2B354F" stroke-width="5"/><text x="60" y="72" text-anchor="middle" font-size="42">⭐</text></svg>`;
+    }
+
+    function getAnimSvg(name) {
+      return ANIM_SVGS[name] || getSvg(name);
+    }
+
+    // =========================================================================
+    // 三、破音字校正 toTtsText()
+    // =========================================================================
+    const ZHANG_PROTECT = [
+      '長在', '長大', '長的', '長得', '長出', '生長', '成長',
+      '校長', '院長', '家長', '船長', '機長', '課長', '組長', '局長', '部長', '市長'
+    ];
+    function toTtsText(text) {
+      if (!text || !state.settings.polyphoneFix) return text;
+      let out = text;
+      const saved = [];
+      ZHANG_PROTECT.forEach((w, idx) => {
+        if (out.includes(w)) {
+          const token = `__ZP_${idx}__`;
+          saved.push([token, w]);
+          out = out.split(w).join(token);
+        }
+      });
+      out = out.replace(/長/g, '常').replace(/盛飯/g, '成飯');
+      saved.forEach(([token, w]) => { out = out.split(token).join(w); });
+      return out;
+    }
+
+    // =========================================================================
+    // 四、狀態與 localStorage 無痛遷移（auditory_open_set_v1）
+    // =========================================================================
+    const STORAGE_KEY = 'auditory_open_set_v1';
+    const MIGRATE_KEYS = [
+      'auditory_open_set_v1',
+      'ruirui_auditory_semi_auto_v1',
+      'ruirui_auditory_final_v1',
+      'ruirui_auditory_ta_tw_v2',
+      'ruirui_auditory_ta_tw_v1',
+      'ruirui_auditory_tashi_v1'
+    ];
+
+    let state = {
+      progress: {},
+      history: [],
+      totalStars: 0,
+      settings: { voiceURI: '', normalRate: 0.90, slowRate: 0.65, polyphoneFix: true, micEnabled: true }
+    };
+
+    let activeMode = 'mixed';
+    let roundQueue = [];
+    let roundIndex = 0;
+    let roundResults = [];
+    let currentQ = null;
+    let hasStarted = false;
+    let usedHelp = false;
+    let wrongCount = 0;
+    let inRescue = false;
+    let revealed = false;
+    let isSpeaking = false;
+    let playToken = 0;
+    let fallbackTimer = null;
+    let availableVoices = [];
+    let audioCtx = null;
+    let lastAutoSnapshot = null;
+
+    function loadState() {
+      for (const k of MIGRATE_KEYS) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p.progress) {
+              Object.entries(p.progress).forEach(([key, val]) => {
+                if (val && typeof val === 'object') {
+                  state.progress[key] = {
+                    streak: Math.min(3, Math.max(0, Number(val.streak || val.masteryCount || 0))),
+                    inRetrain: Boolean(val.inRetrain ?? val.retrain ?? val.needsRetrain ?? false)
+                  };
+                }
+              });
+            }
+            if (Array.isArray(p.history)) state.history = p.history;
+            if (typeof p.totalStars === 'number') state.totalStars = p.totalStars;
+            if (p.settings) state.settings = { ...state.settings, ...p.settings };
+            break;
+          }
+        } catch (e) {}
+      }
+      ITEM_DATA.forEach(q => {
+        if (!state.progress[q.id]) {
+          state.progress[q.id] = state.progress[q.answer] || { streak: 0, inRetrain: false };
+        }
+      });
+      saveState();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+
+    // =========================================================================
+    // 五、台灣語音評分 & Web Audio API 可愛嘟嘟車音效
+    // =========================================================================
+    function scoreTw(v) {
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      let s = 0;
+      if (['zh-tw', 'zh_tw', 'cmn-hant-tw'].includes(lang)) s += 140;
+      if (['台灣', '臺灣', 'taiwan', 'meijia', '美佳', 'hsiaochen', 'hsiaoyu', 'yunjhe', 'yating', 'hanhan', 'zhiwei', 'google 國語（臺灣）'].some(k => name.includes(k))) s += 100;
+      if (['zh-cn', 'zh-hk', 'zh-sg', 'yue'].some(k => lang.includes(k))) s -= 130;
+      if (lang.startsWith('zh') && s <= 0) s += 10;
+      return s;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const all = window.speechSynthesis.getVoices() || [];
+      availableVoices = all.filter(v => (v.lang || '').toLowerCase().startsWith('zh') || /台灣|臺灣|國語|meijia/i.test(v.name)).sort((a, b) => scoreTw(b) - scoreTw(a));
+      const sel = document.getElementById('voiceSelect');
+      sel.innerHTML = '';
+      availableVoices.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v.voiceURI;
+        o.textContent = `${scoreTw(v) >= 100 ? '🇹🇼 ' : ''}${v.name} (${v.lang})`;
+        sel.appendChild(o);
+      });
+      if (!state.settings.voiceURI && availableVoices.length) state.settings.voiceURI = availableVoices[0].voiceURI;
+      sel.value = state.settings.voiceURI;
+    }
+
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+    function tone(freq, dur = 0.14, gain = 0.08, delay = 0) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.02);
+    }
+    const sfxHorn = () => { tone(587, 0.09, 0.09, 0); tone(784, 0.12, 0.09, 0.1); };
+    const sfxCue = n => tone([523, 587, 659, 784][n - 1] || 523, 0.14, 0.08);
+    const sfxWin = () => { tone(523, 0.12, 0.1, 0); tone(659, 0.12, 0.1, 0.09); tone(784, 0.15, 0.1, 0.18); tone(1046, 0.3, 0.11, 0.27); };
+    const sfxErr = () => { tone(240, 0.12, 0.07, 0); tone(190, 0.16, 0.06, 0.1); };
+
+    function confetti(id = 'confettiLayer', n = 30) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '';
+      const cols = ['#FF5D73', '#FFD23F', '#2FD196', '#38BDF8', '#A78BFA', '#FF924C'];
+      for (let i = 0; i < n; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.backgroundColor = cols[i % cols.length];
+        p.style.animationDelay = Math.random() * 0.28 + 's';
+        el.appendChild(p);
+      }
+      setTimeout(() => { el.innerHTML = ''; }, 2200);
+    }
+
+    // =========================================================================
+    // 六、半自動 10 秒語音作答引擎（iPad / iPhone Safari 容錯＋寬鬆同義比對）
+    // =========================================================================
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const FILLER_REGEX = /(我知道|我覺得是|答案是|應該是|可能是|它是|他是|就是|叫做|那個|這個|[嗯啊喔哦耶是叫吧嗎呢啦囉了\s.,，。！？!?、~～])/g;
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 55;
+
+    let micRec = null;
+    let micActive = false;
+    let micManualStop = false;
+    let micPermDenied = false;
+    let micDeadline = 0;
+    let micTickTimer = null;
+    let micRestartTimer = null;
+    let micAutoDelayTimer = null;
+    let micStartGuardTimer = null;
+    let micLastTranscript = '';
+    let micTestRec = null;
+    let micTestTimer = null;
+
+    function normalizeSpeech(str) {
+      if (!str) return '';
+      return str.toLowerCase().replace(FILLER_REGEX, '');
+    }
+
+    function checkSpeechMatch(rawList, targetAnswer) {
+      const aliases = ALIAS_MAP[targetAnswer] || [targetAnswer];
+      const siblings = CONFLICT_SIBLINGS[targetAnswer] || [];
+
+      for (const raw of rawList) {
+        const clean = normalizeSpeech(raw);
+        if (!clean) continue;
+        if (siblings.some(sib => clean.includes(sib.toLowerCase()))) {
+          return { matched: false, conflict: true, heard: raw };
+        }
+      }
+
+      for (const raw of rawList) {
+        const clean = normalizeSpeech(raw);
+        if (!clean) continue;
+        for (const alias of aliases) {
+          const a = alias.toLowerCase();
+          if (a.length === 1) {
+            if (clean === a || (clean.length <= 3 && clean.includes(a))) {
+              return { matched: true, heard: raw, alias };
+            }
+          } else if (clean.includes(a)) {
+            return { matched: true, heard: raw, alias };
+          }
+        }
+      }
+      return { matched: false, heard: rawList[0] || '' };
+    }
+
+    function stopMic() {
+      micManualStop = true;
+      micActive = false;
+      clearTimeout(micAutoDelayTimer);
+      clearTimeout(micRestartTimer);
+      clearTimeout(micStartGuardTimer);
+      clearInterval(micTickTimer);
+      if (micRec) {
+        try { micRec.onstart = null; micRec.onresult = null; micRec.onerror = null; micRec.onend = null; micRec.abort(); } catch (e) {}
+        micRec = null;
+      }
+      const btn = document.getElementById('bigMicBtn');
+      if (btn) btn.classList.remove('listening', 'need-tap');
+    }
+
+    function updateMicRing(secLeft) {
+      const fg = document.getElementById('micRingFg');
+      const badge = document.getElementById('micSecBadge');
+      const clamped = Math.max(0, Math.min(10, secLeft));
+      badge.textContent = Math.ceil(clamped);
+      fg.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - clamped / 10);
+      fg.classList.toggle('warn', clamped <= 3);
+    }
+
+    function showAdultConfirm(heardText) {
+      stopMic();
+      const card = document.getElementById('adultConfirmCard');
+      const txt = document.getElementById('adultConfirmText');
+      if (heardText) {
+        txt.textContent = `系統好像聽到：「${heardText}」`;
+        document.getElementById('liveTranscript').textContent = `聽到：「${heardText}」`;
+      } else {
+        txt.textContent = '10 秒內沒有偵測到聲音';
+        document.getElementById('liveTranscript').textContent = '沒聽清楚喔～';
+      }
+      document.getElementById('micPromptPill').textContent = '🤔 沒聽清楚，請爸爸媽媽確認！';
+      card.classList.remove('hidden');
+      document.getElementById('childRetryMicBtn').classList.remove('hidden');
+    }
+
+    function beginMicCountdownAndListen(fromUserTap = false) {
+      if (!currentQ || revealed || inRescue || !state.settings.micEnabled || !SpeechRec) return;
+      stopMic();
+      micManualStop = false;
+      micPermDenied = false;
+      micLastTranscript = '';
+
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('questionPrompt').classList.add('hidden');
+      document.getElementById('micAnswerZone').classList.remove('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      const btn = document.getElementById('bigMicBtn');
+      const pill = document.getElementById('micPromptPill');
+      const live = document.getElementById('liveTranscript');
+
+      live.textContent = '我在聽喔，請說答案…';
+      pill.textContent = '換小朋友說答案囉！（10秒）';
+      btn.classList.remove('need-tap');
+      btn.classList.add('listening');
+
+      micDeadline = Date.now() + 10000;
+      updateMicRing(10);
+
+      micTickTimer = setInterval(() => {
+        const left = (micDeadline - Date.now()) / 1000;
+        if (left <= 0) {
+          updateMicRing(0);
+          clearInterval(micTickTimer);
+          const finalCheck = micLastTranscript ? checkSpeechMatch([micLastTranscript], currentQ.answer) : { matched: false };
+          if (finalCheck.matched) {
+            finishCorrect(false, true, finalCheck.heard);
+          } else {
+            showAdultConfirm(micLastTranscript);
+          }
+        } else {
+          updateMicRing(left);
+        }
+      }, 100);
+
+      const startRecInstance = () => {
+        if (micManualStop || micPermDenied || revealed || inRescue) return;
+        try {
+          micRec = new SpeechRec();
+          micRec.lang = 'zh-TW';
+          micRec.interimResults = true;
+          micRec.maxAlternatives = 5;
+          micRec.continuous = false;
+
+          let started = false;
+          if (!fromUserTap) {
+            micStartGuardTimer = setTimeout(() => {
+              if (!started && !micManualStop && !revealed) {
+                stopMic();
+                btn.classList.add('need-tap');
+                pill.textContent = '點一下大麥克風，換小朋友說答案！';
+                live.textContent = 'Safari 需要點一下麥克風';
+                updateMicRing(10);
+              }
+            }, 700);
+          }
+
+          micRec.onstart = () => {
+            started = true;
+            micActive = true;
+            clearTimeout(micStartGuardTimer);
+            btn.classList.remove('need-tap');
+            btn.classList.add('listening');
+          };
+
+          micRec.onresult = (e) => {
+            if (revealed || micManualStop) return;
+            const candidates = [];
+            for (let i = 0; i < e.results.length; i++) {
+              const res = e.results[i];
+              for (let j = 0; j < res.length; j++) {
+                if (res[j].transcript) candidates.push(res[j].transcript);
+              }
+            }
+            if (candidates.length) {
+              micLastTranscript = candidates[0];
+              live.textContent = `聽到：「${micLastTranscript}」`;
+              const check = checkSpeechMatch(candidates, currentQ.answer);
+              if (check.matched) {
+                stopMic();
+                finishCorrect(false, true, check.heard);
+              }
+            }
+          };
+
+          micRec.onerror = (err) => {
+            clearTimeout(micStartGuardTimer);
+            if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
+              micPermDenied = true;
+              stopMic();
+              btn.classList.add('need-tap');
+              pill.textContent = '點一下大麥克風允許收音！';
+              live.textContent = '需要麥克風權限';
+              updateMicRing(10);
+            }
+          };
+
+          micRec.onend = () => {
+            micActive = false;
+            clearTimeout(micStartGuardTimer);
+            if (!micManualStop && !micPermDenied && !revealed && !inRescue && Date.now() < micDeadline - 350) {
+              micRestartTimer = setTimeout(startRecInstance, 180);
+            }
+          };
+
+          micRec.start();
+        } catch (err) {
+          clearTimeout(micStartGuardTimer);
+          stopMic();
+          btn.classList.add('need-tap');
+          pill.textContent = '點一下大麥克風，換小朋友說答案！';
+          live.textContent = '點麥克風開始收音';
+          updateMicRing(10);
+        }
+      };
+
+      startRecInstance();
+    }
+
+    function cancelSpeech() {
+      playToken++;
+      clearTimeout(fallbackTimer);
+      isSpeaking = false;
+      stopMic();
+      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    function speakOne(rawText, rate, tok, cb) {
+      if (tok !== playToken) return;
+      const text = toTtsText(rawText);
+      if (!('speechSynthesis' in window)) {
+        fallbackTimer = setTimeout(() => { if (tok === playToken) cb(); }, 800);
+        return;
+      }
+      let done = false;
+      const fin = () => { if (!done && tok === playToken) { done = true; clearTimeout(fallbackTimer); cb(); } };
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-TW';
+        u.rate = rate;
+        const v = availableVoices.find(x => x.voiceURI === state.settings.voiceURI);
+        if (v) u.voice = v;
+        u.onend = fin;
+        u.onerror = fin;
+        window.speechSynthesis.speak(u);
+        fallbackTimer = setTimeout(fin, Math.max(1500, (text.length * 460) / Math.max(0.4, rate) + 900));
+      } catch (e) { fin(); }
+    }
+
+    function playFourCues(mode = 'start') {
+      if (!currentQ || revealed) return;
+      unlockAudio();
+      cancelSpeech();
+      const tok = playToken;
+
+      const isFirstStart = !hasStarted && mode === 'start';
+      if (mode === 'replay' || mode === 'slow' || hasStarted) {
+        usedHelp = true;
+      }
+      hasStarted = true;
+      isSpeaking = true;
+
+      if (isFirstStart) sfxHorn();
+
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.remove('hint');
+
+      if (!inRescue) {
+        document.getElementById('stateWaitView').classList.add('hidden');
+        document.getElementById('stateListenView').classList.remove('hidden');
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`cueBadge${i}`).className = `cue-block c${i}`;
+        }
+        document.getElementById('listeningEar').classList.remove('hidden');
+        document.getElementById('questionPrompt').classList.add('hidden');
+        document.getElementById('micAnswerZone').classList.add('hidden');
+      }
+      updateHud();
+
+      const rate = mode === 'slow' ? state.settings.slowRate : state.settings.normalRate;
+      let i = 0;
+      const next = () => {
+        if (tok !== playToken) return;
+        if (i >= 4) {
+          isSpeaking = false;
+          if (!inRescue) {
+            for (let k = 1; k <= 4; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
+            document.getElementById('listeningEar').classList.add('hidden');
+            tone(784, 0.14, 0.08, 0); tone(1046, 0.22, 0.09, 0.08);
+
+            if (state.settings.micEnabled && SpeechRec) {
+              document.getElementById('micAnswerZone').classList.remove('hidden');
+              document.getElementById('micPromptPill').textContent = '準備開麥…';
+              document.getElementById('liveTranscript').textContent = '馬上換小朋友說答案！';
+              updateMicRing(10);
+              micAutoDelayTimer = setTimeout(() => {
+                if (tok === playToken && !revealed && !inRescue) beginMicCountdownAndListen(false);
+              }, 450);
+            } else {
+              document.getElementById('questionPrompt').classList.remove('hidden');
+              document.getElementById('guessPromptText').textContent = wrongCount > 0 ? '再聽一次想想看喔！' : '🚗 嘟嘟！可以猜囉！';
+            }
+          }
+          updateHud();
+          return;
+        }
+        const n = i + 1;
+        if (!inRescue) {
+          for (let k = 1; k < n; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
+          document.getElementById(`cueBadge${n}`).classList.add('lit', 'speaking');
+        }
+        sfxCue(n);
+        fallbackTimer = setTimeout(() => {
+          speakOne(currentQ.clues[i], rate, tok, () => {
+            i++;
+            fallbackTimer = setTimeout(next, mode === 'slow' ? 680 : 420);
+          });
+        }, 160);
+      };
+      fallbackTimer = setTimeout(next, isFirstStart ? 260 : 140);
+    }
+
+    // =========================================================================
+    // 七、首頁、遊戲控制、撤銷誤判、三錯救援與紀錄結算
+    // =========================================================================
+    function renderHome() {
+      document.getElementById('homeTotalStars').textContent = state.totalStars;
+      const grid = document.getElementById('categoryGrid');
+      grid.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const items = ITEM_DATA.filter(q => q.category === cat.id);
+        const retCount = items.filter(q => state.progress[q.id]?.inRetrain).length;
+        const doneCount = items.filter(q => (state.progress[q.id]?.streak || 0) >= 3 && !state.progress[q.id]?.inRetrain).length;
+        const pct = Math.round((doneCount / items.length) * 100);
+        const carLeft = Math.min(88, Math.max(8, pct));
+
+        const card = document.createElement('button');
+        card.className = 'cat-card';
+        card.style.background = cat.bg;
+        card.innerHTML = `
+          <div class="cat-awning" style="background:${cat.color};"></div>
+          <div class="cat-top">
+            <div class="cat-icon">${cat.emoji}</div>
+            <div class="cat-badges">
+              ${cat.badge ? `<span class="badge-pill badge-special">✨ ${cat.badge}</span>` : ''}
+              ${retCount > 0 ? `<span class="badge-pill badge-retrain">重練 ${retCount}</span>` : ''}
+            </div>
+          </div>
+          <div>
+            <div class="cat-title-row">
+              <span class="cat-name">${cat.name}</span>
+              <span class="cat-count">${items.length} 題</span>
+            </div>
+            <div class="road-prog-wrap">
+              <span class="mini-car-marker" style="left:${carLeft}%;">🚗</span>
+              <span class="mini-flag-end">🏁</span>
+              <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${cat.color};"></div></div>
+            </div>
+            <div class="cat-meta">已通關 ${doneCount}/${items.length}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => startMode(cat.id));
+        grid.appendChild(card);
+      });
+
+      const totalRet = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
+      document.getElementById('retryTitle').textContent = `🔧 小小修車廠・重練專區 (${totalRet})`;
+      document.getElementById('retryModeBtn').disabled = totalRet === 0;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildQueue(mode) {
+      if (mode === 'retry') return shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
+      if (mode === 'mixed') {
+        const ret = shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
+        const ids = new Set(ret.map(q => q.id));
+        const norm = shuffle(ITEM_DATA.filter(q => !ids.has(q.id)));
+        return shuffle([...ret, ...norm.slice(0, Math.max(0, 10 - ret.length))]);
+      }
+      const catAll = ITEM_DATA.filter(q => q.category === mode);
+      const ret = shuffle(catAll.filter(q => state.progress[q.id]?.inRetrain));
+      const norm = shuffle(catAll.filter(q => !state.progress[q.id]?.inRetrain));
+      return shuffle([...ret.slice(0, 10), ...norm.slice(0, Math.max(0, 10 - ret.length))]);
+    }
+
+    function startMode(mode) {
+      unlockAudio();
+      loadVoices();
+      cancelSpeech();
+      activeMode = mode;
+      roundQueue = buildQueue(mode);
+      if (!roundQueue.length) return;
+      roundIndex = 0;
+      roundResults = [];
+      document.getElementById('homeScreen').classList.add('hidden');
+      document.getElementById('summaryModal').classList.add('hidden');
+      document.getElementById('playScreen').classList.remove('hidden');
+      loadQuestion(0);
+    }
+
+    function renderStarTrack() {
+      const track = document.getElementById('starTrack');
+      track.innerHTML = '';
+      for (let i = 0; i < roundQueue.length; i++) {
+        const r = roundResults[i];
+        const d = document.createElement('div');
+        const isCurr = !r && i === roundIndex;
+        d.className = 'star-slot' + (r ? (r.ind ? ' done-ind' : ' done-ast') : (isCurr ? ' current' : ''));
+        d.textContent = r ? (r.ind ? '⭐' : '💖') : (isCurr ? '🚗' : '');
+        track.appendChild(d);
+      }
+      const flag = document.createElement('span');
+      flag.className = 'track-flag';
+      flag.textContent = '🏁';
+      track.appendChild(flag);
+    }
+
+    function loadQuestion(idx) {
+      cancelSpeech();
+      currentQ = roundQueue[idx];
+      hasStarted = false;
+      usedHelp = false;
+      wrongCount = 0;
+      inRescue = false;
+      revealed = false;
+      isSpeaking = false;
+      lastAutoSnapshot = null;
+
+      document.getElementById('stateWaitView').classList.remove('hidden');
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.add('hidden');
+      document.getElementById('stateRevealView').classList.add('hidden');
+      document.getElementById('peekDrawer').classList.add('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('judgeRow').classList.remove('hidden');
+      document.getElementById('rescueAdultNote').classList.add('hidden');
+      document.getElementById('nextRow').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      document.getElementById('peekClues').innerHTML = currentQ.clues.map((c, i) => `<span>${i + 1}.${c}</span>`).join('');
+      document.getElementById('peekAnswer').textContent = currentQ.answer;
+      document.getElementById('peekAliases').textContent = (ALIAS_MAP[currentQ.answer] || [currentQ.answer]).join('、');
+
+      renderStarTrack();
+      updateHud();
+    }
+
+    function updateHud() {
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      document.getElementById('hudIndex').textContent = roundIndex + 1;
+      document.getElementById('hudTotal').textContent = roundQueue.length;
+      document.getElementById('hudCatBadge').textContent = CAT_MAP[currentQ.category]?.name || '';
+
+      const sb = document.getElementById('hudStateBadge');
+      sb.textContent = `${p.inRetrain ? '重練' : '一般'}・${p.streak}/3`;
+      sb.className = `hud-pill ${p.inRetrain ? 'hud-retrain' : ''}`;
+
+      const ab = document.getElementById('hudAssistBadge');
+      ab.textContent = usedHelp ? '已用輔助' : '無輔助';
+      ab.className = `hud-pill ${usedHelp ? 'hud-assist-yes' : 'hud-assist-no'}`;
+
+      document.getElementById('hudWrongBadge').textContent = `錯 ${wrongCount}/3`;
+
+      const mp = document.getElementById('micTogglePill');
+      mp.textContent = `🎤 語音判題：${state.settings.micEnabled ? '開' : '關'}`;
+      mp.classList.toggle('off', !state.settings.micEnabled);
+
+      document.getElementById('childReplayBtn').classList.toggle('hidden', !(hasStarted && !revealed));
+      document.getElementById('adultStartBtn').disabled = hasStarted || revealed;
+      document.getElementById('slowBtn').disabled = !hasStarted || revealed;
+      document.getElementById('correctBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
+      document.getElementById('wrongBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
+    }
+
+    function finishCorrect(fromRescue = false, fromAutoMic = false, heardText = '') {
+      if (revealed) return;
+      cancelSpeech();
+      revealed = true;
+      inRescue = false;
+
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      if (fromAutoMic) {
+        lastAutoSnapshot = {
+          prevStreak: p.streak,
+          prevInRetrain: p.inRetrain,
+          prevStars: state.totalStars
+        };
+      } else {
+        lastAutoSnapshot = null;
+      }
+
+      const ind = !usedHelp && wrongCount === 0 && !fromRescue;
+      let graduated = false;
+
+      if (ind) {
+        p.streak = Math.min(3, p.streak + 1);
+        state.totalStars++;
+        if (p.streak >= 3 && p.inRetrain) {
+          p.inRetrain = false;
+          graduated = true;
+        }
+      } else {
+        p.inRetrain = true;
+      }
+      state.progress[currentQ.id] = p;
+      saveState();
+
+      roundResults.push({
+        id: currentQ.id,
+        answer: currentQ.answer,
+        cat: CAT_MAP[currentQ.category]?.name || '',
+        ind,
+        usedHelp,
+        wrongCount,
+        fromRescue,
+        fromAutoMic,
+        streak: p.streak,
+        inRetrain: p.inRetrain,
+        graduated
+      });
+
+      const autoBadge = document.getElementById('heardAutoBadge');
+      if (fromAutoMic && heardText) {
+        autoBadge.textContent = `🎉 聽到你說：「${heardText}」！`;
+        autoBadge.classList.remove('hidden');
+      } else {
+        autoBadge.classList.add('hidden');
+      }
+
+      document.getElementById('revealPraise').textContent = ind ? '🚗 嘟嘟！答對了！太棒了！' : '🎉 找到答案囉！拍拍手！';
+      document.getElementById('revealVisual').innerHTML = getAnimSvg(currentQ.answer);
+      document.getElementById('revealActionCaption').textContent = ACTION_LABELS[currentQ.answer] || `✨ 就是${currentQ.answer}！`;
+      document.getElementById('revealAnswerName').textContent = currentQ.answer;
+      document.getElementById('revealStarsRow').innerHTML = [1, 2, 3].map(i => `<span style="color:${i <= p.streak ? '#F59E0B' : '#E2E8F0'}">★</span>`).join('');
+      document.getElementById('revealCrownBadge').classList.toggle('hidden', !graduated);
+
+      document.getElementById('stateWaitView').classList.add('hidden');
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.add('hidden');
+      document.getElementById('stateRevealView').classList.remove('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childReplayBtn').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+      document.getElementById('judgeRow').classList.add('hidden');
+      document.getElementById('rescueAdultNote').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.toggle('hidden', !fromAutoMic);
+      document.getElementById('nextRow').classList.remove('hidden');
+      document.getElementById('nextBtn').textContent = roundIndex === roundQueue.length - 1 ? '🏁 看本回合總結' : '🚗 下一題出發！';
+
+      renderStarTrack();
+      sfxWin();
+      confetti('confettiLayer', 34);
+      speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
+    }
+
+    function undoAutoCorrect() {
+      if (!lastAutoSnapshot || !revealed) return;
+      cancelSpeech();
+      state.progress[currentQ.id] = {
+        streak: lastAutoSnapshot.prevStreak,
+        inRetrain: lastAutoSnapshot.prevInRetrain
+      };
+      state.totalStars = lastAutoSnapshot.prevStars;
+      roundResults.pop();
+      lastAutoSnapshot = null;
+      revealed = false;
+      saveState();
+
+      document.getElementById('stateRevealView').classList.add('hidden');
+      document.getElementById('stateListenView').classList.remove('hidden');
+      document.getElementById('nextRow').classList.add('hidden');
+      document.getElementById('undoAutoBtn').classList.add('hidden');
+      document.getElementById('judgeRow').classList.remove('hidden');
+      renderStarTrack();
+      updateHud();
+      showAdultConfirm(micLastTranscript);
+      showToast('已撤銷誤判，請大人重新確認');
+    }
+
+    function handleWrong() {
+      if (!hasStarted || isSpeaking || inRescue || revealed) return;
+      cancelSpeech();
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+      document.getElementById('childRetryMicBtn').classList.add('hidden');
+
+      wrongCount++;
+      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
+      p.inRetrain = true;
+      state.progress[currentQ.id] = p;
+      saveState();
+      sfxErr();
+
+      if (wrongCount >= 3) {
+        enterRescue();
+      } else {
+        document.getElementById('childReplayBtn').classList.add('hint');
+        if (state.settings.micEnabled && SpeechRec) {
+          document.getElementById('micPromptPill').textContent = '再聽一次想想看喔！';
+          document.getElementById('childRetryMicBtn').classList.remove('hidden');
+        } else {
+          document.getElementById('guessPromptText').textContent = '再聽一次想想看喔！';
+        }
+        showToast('再聽一次想想看喔！');
+        updateHud();
+      }
+    }
+
+    function enterRescue() {
+      inRescue = true;
+      usedHelp = true;
+      stopMic();
+      document.getElementById('stateListenView').classList.add('hidden');
+      document.getElementById('stateRescueView').classList.remove('hidden');
+      document.getElementById('rescueAdultNote').classList.remove('hidden');
+      document.getElementById('adultConfirmCard').classList.add('hidden');
+
+      const sameCat = ITEM_DATA.filter(q => q.category === currentQ.category && q.id !== currentQ.id);
+      const dist = [];
+      if (Array.isArray(currentQ.fixedDistractors)) {
+        currentQ.fixedDistractors.forEach(name => {
+          const f = sameCat.find(q => q.answer === name);
+          if (f) dist.push(f);
+        });
+      }
+      for (const q of shuffle(sameCat)) {
+        if (dist.length >= 3) break;
+        if (!dist.some(x => x.id === q.id)) dist.push(q);
+      }
+
+      const opts = shuffle([currentQ, ...dist.slice(0, 3)]);
+      const grid = document.getElementById('rescueGrid');
+      grid.innerHTML = '';
+      opts.forEach(opt => {
+        const b = document.createElement('button');
+        b.className = 'rescue-card';
+        b.innerHTML = `<div class="rescue-svg">${getSvg(opt.answer)}</div><div class="rescue-name">${opt.answer}</div>`;
+        b.addEventListener('click', () => {
+          if (opt.id === currentQ.id) {
+            finishCorrect(true, false, '');
+          } else {
+            sfxErr();
+            b.classList.remove('shake-wrong');
+            void b.offsetWidth;
+            b.classList.add('shake-wrong');
+            speakOne('再聽一次想想看喔', state.settings.normalRate, playToken, () => {});
+          }
+        });
+        grid.appendChild(b);
+      });
+      updateHud();
+    }
+
+    function showSummary() {
+      cancelSpeech();
+      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
+      const indCount = roundResults.filter(r => r.ind).length;
+      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
+      const grad = roundResults.filter(r => r.graduated).map(r => r.answer);
+      const retNow = roundResults.filter(r => r.inRetrain).map(r => r.answer);
+
+      state.history.unshift({
+        date: new Date().toLocaleString('zh-TW'),
+        mode: modeName,
+        total: roundResults.length,
+        ind: indCount,
+        auto: autoCount
+      });
+      state.history = state.history.slice(0, 30);
+      saveState();
+
+      document.getElementById('sumMetaText').textContent = `${new Date().toLocaleDateString('zh-TW')}｜${modeName}（共 ${roundResults.length} 題）`;
+      document.getElementById('sumInd').textContent = indCount;
+      document.getElementById('sumAuto').textContent = autoCount;
+      document.getElementById('sumRetrainCount').textContent = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
+      document.getElementById('sumGrad').textContent = grad.length ? grad.join('、') : '無';
+      document.getElementById('sumRetrainNames').textContent = retNow.length ? retNow.join('、') : '無';
+
+      document.getElementById('sumList').innerHTML = roundResults.map((r, i) => `
+        <div class="result-row">
+          <span>${i + 1}. <b>${r.answer}</b> (${r.cat}) ${r.fromAutoMic ? '🎤' : ''}</span>
+          <span class="tag ${r.ind ? 'tag-ok' : (r.fromRescue ? 'tag-res' : 'tag-ast')}">
+            ${r.ind ? '獨立答對' : (r.fromRescue ? '三錯救援' : '輔助答對')} ${r.streak}/3
+          </span>
+        </div>
+      `).join('');
+
+      document.getElementById('copyReportBtn').textContent = '📋 複製紀錄給老師';
+      document.getElementById('summaryModal').classList.remove('hidden');
+      confetti('sumConfettiLayer', 38);
+    }
+
+    function copyReport() {
+      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
+      const indCount = roundResults.filter(r => r.ind).length;
+      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
+      const pct = roundResults.length ? Math.round((indCount / roundResults.length) * 100) : 0;
+      const text = [
+        '【AVT 聽覺描述開放式遊戲・練習紀錄】',
+        `時間：${new Date().toLocaleString('zh-TW')}`,
+        `類別：${modeName}（共 ${roundResults.length} 題）`,
+        `獨立無輔助答對：${indCount}/${roundResults.length}（${pct}%）｜自動語音判對：${autoCount} 題`,
+        ...roundResults.map((r, i) => `${i + 1}. ${r.answer}（${r.cat}）：${r.ind ? '獨立答對' : '輔助/救援'}${r.fromAutoMic ? '(語音)' : ''}｜錯${r.wrongCount}次｜累積${r.streak}/3｜${r.inRetrain ? '待重練' : '已過關'}`)
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        document.getElementById('copyReportBtn').textContent = '已複製 ✓';
+        showToast('已複製 ✓ 可直接貼給老師！');
+      } catch (e) {
+        showToast('請長按紀錄複製');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openHistory() {
+      const rets = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain);
+      document.getElementById('histRetrainCount').textContent = rets.length;
+      document.getElementById('histRetrainList').textContent = rets.length ? rets.map(q => `${q.answer}(${state.progress[q.id].streak}/3)`).join('、') : '目前全部完成，好棒！';
+      document.getElementById('histLogs').innerHTML = state.history.length ? state.history.map(h => `
+        <div class="result-row">
+          <div><b>${h.mode}</b><div style="font-size:11px; color:#64748B;">${h.date}</div></div>
+          <div>獨立 <b>${h.ind}</b>/${h.total} ${h.auto ? `｜🎤${h.auto}` : ''}</div>
+        </div>
+      `).join('') : '<div style="font-size:13px; color:#64748B;">尚無練習紀錄</div>';
+      document.getElementById('historyModal').classList.remove('hidden');
+    }
+
+    function testMic5s() {
+      if (!SpeechRec) {
+        document.getElementById('testMicResult').textContent = '此瀏覽器不支援 SpeechRecognition，請改用 Safari/Chrome。';
+        return;
+      }
+      if (micTestRec) try { micTestRec.abort(); } catch (e) {}
+      clearTimeout(micTestTimer);
+      const resEl = document.getElementById('testMicResult');
+      resEl.textContent = '🎤 正在收音 5 秒… 請對著麥克風說「湯匙」或「消防車」';
+      try {
+        micTestRec = new SpeechRec();
+        micTestRec.lang = 'zh-TW';
+        micTestRec.interimResults = true;
+        micTestRec.onresult = (e) => {
+          const t = e.results[e.results.length - 1][0].transcript;
+          resEl.textContent = `✅ 收到聲音：「${t}」`;
+        };
+        micTestRec.onerror = (err) => {
+          resEl.textContent = `⚠️ 收音錯誤：${err.error}（請確認允許麥克風權限）`;
+        };
+        micTestRec.start();
+        micTestTimer = setTimeout(() => {
+          if (micTestRec) try { micTestRec.stop(); } catch (e) {}
+          if (resEl.textContent.startsWith('🎤')) resEl.textContent = '測試結束（未偵測到明顯語音）';
+        }, 5000);
+      } catch (e) {
+        resEl.textContent = '無法啟動麥克風，請確認為 https:// 正式網址。';
+      }
+    }
+
+    // =========================================================================
+    // 八、初始化與事件綁定
+    // =========================================================================
+    window.addEventListener('load', () => {
+      loadState();
+      renderHome();
+      loadVoices();
+      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
+
+      document.getElementById('mixedModeBtn').addEventListener('click', () => startMode('mixed'));
+      document.getElementById('retryModeBtn').addEventListener('click', () => startMode('retry'));
+      document.getElementById('homeHistoryBtn').addEventListener('click', openHistory);
+      document.getElementById('closeHistoryBtn').addEventListener('click', () => document.getElementById('historyModal').classList.add('hidden'));
+
+      document.getElementById('backHomeBtn').addEventListener('click', () => {
+        cancelSpeech();
+        document.getElementById('playScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        renderHome();
+      });
+
+      document.getElementById('bigEarStartBtn').addEventListener('click', () => playFourCues('start'));
+      document.getElementById('adultStartBtn').addEventListener('click', () => playFourCues('start'));
+      document.getElementById('childReplayBtn').addEventListener('click', () => playFourCues('replay'));
+      document.getElementById('slowBtn').addEventListener('click', () => playFourCues('slow'));
+      document.getElementById('togglePeekBtn').addEventListener('click', () => document.getElementById('peekDrawer').classList.toggle('hidden'));
+      document.getElementById('correctBtn').addEventListener('click', () => finishCorrect(false, false, ''));
+      document.getElementById('wrongBtn').addEventListener('click', handleWrong);
+
+      document.getElementById('bigMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('childRetryMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('confirmRightBtn').addEventListener('click', () => finishCorrect(false, false, ''));
+      document.getElementById('confirmWrongBtn').addEventListener('click', handleWrong);
+      document.getElementById('confirmRetryMicBtn').addEventListener('click', () => {
+        unlockAudio();
+        beginMicCountdownAndListen(true);
+      });
+      document.getElementById('undoAutoBtn').addEventListener('click', undoAutoCorrect);
+
+      document.getElementById('micTogglePill').addEventListener('click', () => {
+        state.settings.micEnabled = !state.settings.micEnabled;
+        saveState();
+        if (!state.settings.micEnabled) {
+          stopMic();
+          document.getElementById('adultConfirmCard').classList.add('hidden');
+          document.getElementById('micAnswerZone').classList.add('hidden');
+          if (hasStarted && !isSpeaking && !inRescue && !revealed) {
+            document.getElementById('questionPrompt').classList.remove('hidden');
+          }
+        }
+        updateHud();
+        showToast(state.settings.micEnabled ? '已開啟 10 秒語音判題' : '已切換回純手動模式');
+      });
+
+      // 答對大動畫卡點擊：Q 彈果凍晃動 + 重播動畫 + 朗讀答案
+      document.getElementById('revealCard').addEventListener('click', () => {
+        if (!revealed || !currentQ) return;
+        const c = document.getElementById('revealCard');
+        c.classList.remove('jelly');
+        void c.offsetWidth;
+        c.classList.add('jelly');
+        document.getElementById('revealVisual').innerHTML = getAnimSvg(currentQ.answer);
+        unlockAudio();
+        sfxWin();
+        cancelSpeech();
+        speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
+      });
+
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        if (roundIndex < roundQueue.length - 1) {
+          roundIndex++;
+          loadQuestion(roundIndex);
+        } else {
+          showSummary();
+        }
+      });
+
+      document.getElementById('copyReportBtn').addEventListener('click', copyReport);
+      document.getElementById('sumRetryBtn').addEventListener('click', () => startMode(activeMode));
+      document.getElementById('sumHomeBtn').addEventListener('click', () => {
+        document.getElementById('summaryModal').classList.add('hidden');
+        document.getElementById('playScreen').classList.add('hidden');
+        document.getElementById('homeScreen').classList.remove('hidden');
+        renderHome();
+      });
+      document.getElementById('sumCloseBtn').addEventListener('click', () => document.getElementById('summaryModal').classList.add('hidden'));
+
+      const openVoice = () => {
+        stopMic();
+        loadVoices();
+        const isSecure = window.isSecureContext || location.hostname === 'localhost';
+        document.getElementById('micEnvStatus').textContent =
+          `語音辨識：${SpeechRec ? '✅ 支援' : '❌ 不支援'}｜安全連線：${isSecure ? '✅ HTTPS/本機' : '⚠️ 非安全連線（可能擋麥克風）'}`;
+        document.getElementById('testMicResult').textContent = '';
+        document.getElementById('normalRateInput').value = state.settings.normalRate;
+        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
+        document.getElementById('slowRateInput').value = state.settings.slowRate;
+        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
+        document.getElementById('polyphoneToggle').checked = state.settings.polyphoneFix;
+        document.getElementById('voiceModal').classList.remove('hidden');
+      };
+      document.getElementById('homeVoiceBtn').addEventListener('click', openVoice);
+      document.getElementById('adultVoiceBtn').addEventListener('click', openVoice);
+      document.getElementById('closeVoiceModalBtn').addEventListener('click', () => {
+        if (micTestRec) try { micTestRec.abort(); } catch (e) {}
+        clearTimeout(micTestTimer);
+        document.getElementById('voiceModal').classList.add('hidden');
+      });
+      document.getElementById('testMic5sBtn').addEventListener('click', testMic5s);
+
+      document.getElementById('voiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; saveState(); });
+      document.getElementById('normalRateInput').addEventListener('input', e => {
+        state.settings.normalRate = parseFloat(e.target.value);
+        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
+        saveState();
+      });
+      document.getElementById('slowRateInput').addEventListener('input', e => {
+        state.settings.slowRate = parseFloat(e.target.value);
+        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
+        saveState();
+      });
+      document.getElementById('polyphoneToggle').addEventListener('change', e => { state.settings.polyphoneFix = e.target.checked; saveState(); });
+
+      document.getElementById('testBtn1').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他細細長長的', state.settings.normalRate, playToken, () => {}); });
+      document.getElementById('testBtn2').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他長在果樹上面', state.settings.normalRate, playToken, () => {}); });
+      document.getElementById('testBtn3').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他可以幫忙盛飯', state.settings.normalRate, playToken, () => {}); });
+
+      document.getElementById('resetAllBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.remove('hidden'));
+      document.getElementById('confirmCancelBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        ITEM_DATA.forEach(q => { state.progress[q.id] = { streak: 0, inRetrain: false }; });
+        state.history = [];
+        state.totalStars = 0;
+        saveState();
+        document.getElementById('confirmModal').classList.add('hidden');
+        document.getElementById('historyModal').classList.add('hidden');
+        renderHome();
+        showToast('已重置全部進度與紀錄');
+      });
+    });
+  </script>
+</body>
+</html>
