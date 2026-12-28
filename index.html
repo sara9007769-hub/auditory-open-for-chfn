@@ -39,7 +39,11 @@
     .title { font-size: 20px; font-weight: 900; }
     .desc { font-size: 13px; color: #64748B; margin-top: 3px; }
     .arrow { font-size: 22px; font-weight: 900; color: #0EA5E9; }
-    .coming { opacity: 0.55; pointer-events: none; border-style: dashed; }
+    .forest { border-color: #215944; color: #194e3e; background: linear-gradient(110deg,#effbdd,#fffef7); }
+    .forest .icon { display: block; width: 38px; flex: 0 0 38px; }
+    .forest .desc { color: #376452; line-height: 1.65; }
+    .forest .arrow { color: #197854; }
+    .card:focus-visible { outline: 4px solid #1178bf; outline-offset: 4px; }
   </style>
 </head>
 <body>
@@ -60,16 +64,15 @@
         <div class="arrow">→</div>
       </a>
 
-      <!-- 日後新增第 2 個遊戲時，把這整塊的 class="card coming" 改成 class="card"，並換上新檔名 -->
-      <a class="card coming" href="./game2.html">
+      <a class="card forest" href="./listen-forest/">
         <div class="card-left">
-          <div class="icon">✨</div>
+          <img class="icon" src="./listen-forest/acorn.svg" width="38" height="38" alt="" />
           <div>
-            <div class="title">下一個練習（敬請期待）</div>
-            <div class="desc">準備中</div>
+            <div class="title">聽聽森林</div>
+            <div class="desc">100 道聽聽猜猜・26 組相似音<br>本週練習店家、情緒和「要不然」</div>
           </div>
         </div>
-        <div class="arrow">→</div>
+        <div class="arrow" aria-hidden="true">→</div>
       </a>
     </div>
   </div>
