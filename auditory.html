@@ -6,24 +6,24 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="聽覺描述開放式遊戲" />
-  <title>聽覺描述開放式遊戲</title>
+  <title>聽覺描述開放式遊戲（車車探險動畫版）</title>
   <style>
     /* =====================================================================
-       全域樣式與童趣繪本視覺系統
+       全域樣式與車車繪本童趣視覺系統（針對 iPad / iPhone Safari 最佳化）
        ===================================================================== */
     :root {
-      --bg-sky: #E3F4FF;
-      --bg-cream: #FFFBF0;
-      --bg-warm: #FFF2D8;
-      --ink: #2D3748;
+      --bg-sky: #C8ECFF;
+      --bg-cream: #FFF9EB;
+      --bg-warm: #FFECC8;
+      --ink: #2B3445;
       --ink-soft: #64748B;
-      --adult-bg: #EAF0EC;
+      --adult-bg: #EBF2EE;
       --adult-card: #FFFFFF;
-      --border-dark: #2D3748;
-      --radius-lg: 24px;
+      --border-dark: #2B3445;
+      --radius-lg: 26px;
       --radius-md: 18px;
       --radius-sm: 12px;
-      --shadow-soft: 0 8px 24px rgba(45, 55, 72, 0.1);
+      --shadow-soft: 0 8px 24px rgba(43, 52, 69, 0.11);
     }
 
     * {
@@ -48,42 +48,83 @@
       overflow: hidden;
       font-family: "jf-openhuninn", "PingFang TC", "Hiragino Maru Gothic ProN", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       color: var(--ink);
-      background: linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 48%, var(--bg-warm) 100%);
+      background: linear-gradient(180deg, var(--bg-sky) 0%, var(--bg-cream) 54%, var(--bg-warm) 100%);
     }
 
     .hidden { display: none !important; }
 
-    /* 飄動雲朵與閃爍星星背景 */
+    /* 背景裝飾：微笑太陽、飄動白雲、山丘與行駛小車 */
     @keyframes floatRight {
       0%, 100% { transform: translateX(0px) translateY(0px); }
-      50% { transform: translateX(18px) translateY(-5px); }
+      50% { transform: translateX(22px) translateY(-5px); }
     }
     @keyframes floatLeft {
       0%, 100% { transform: translateX(0px) translateY(0px); }
-      50% { transform: translateX(-16px) translateY(6px); }
+      50% { transform: translateX(-20px) translateY(6px); }
+    }
+    @keyframes sunSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     @keyframes twinkle {
-      0%, 100% { opacity: 0.45; transform: scale(0.9) rotate(0deg); }
-      50% { opacity: 1; transform: scale(1.18) rotate(12deg); }
+      0%, 100% { opacity: 0.45; transform: scale(0.88) rotate(0deg); }
+      50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
+    }
+    @keyframes cruiseCar {
+      0% { transform: translateX(-90px); }
+      100% { transform: translateX(calc(100vw + 90px)); }
+    }
+    @keyframes engineBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
     }
     .deco-layer {
-      position: absolute;
+      position: fixed;
       inset: 0;
       pointer-events: none;
       overflow: hidden;
       z-index: 0;
     }
-    .cloud-a { position: absolute; top: 18px; left: 16px; opacity: 0.85; animation: floatRight 10s ease-in-out infinite; }
-    .cloud-b { position: absolute; top: 44px; right: 20px; opacity: 0.78; animation: floatLeft 12s ease-in-out infinite; }
-    .twinkle-a { position: absolute; top: 16%; left: 22%; font-size: 22px; animation: twinkle 3.2s ease-in-out infinite; }
-    .twinkle-b { position: absolute; bottom: 22%; right: 10%; font-size: 24px; animation: twinkle 4s ease-in-out 1s infinite; }
+    .sun-deco {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      width: 64px;
+      height: 64px;
+      opacity: 0.9;
+    }
+    .sun-rays-mini {
+      transform-origin: 32px 32px;
+      animation: sunSpin 26s linear infinite;
+    }
+    .cloud-a { position: absolute; top: 18px; left: 12px; opacity: 0.9; animation: floatRight 11s ease-in-out infinite; }
+    .cloud-b { position: absolute; top: 56px; right: 92px; opacity: 0.82; animation: floatLeft 13s ease-in-out infinite; }
+    .twinkle-a { position: absolute; top: 15%; left: 20%; font-size: 20px; animation: twinkle 3.2s ease-in-out infinite; }
+    .twinkle-b { position: absolute; bottom: 26%; right: 8%; font-size: 22px; animation: twinkle 4s ease-in-out 1s infinite; }
+
+    .scenic-hills {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 92px;
+    }
+    .cruise-car-wrap {
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      animation: cruiseCar 16s linear infinite;
+    }
+    .cruise-car-bob {
+      animation: engineBob 0.45s ease-in-out infinite;
+    }
 
     /* 糖果立體按鈕 */
     .btn {
       border: 3px solid var(--border-dark);
       border-radius: var(--radius-md);
       font-family: inherit;
-      font-weight: 800;
+      font-weight: 900;
       cursor: pointer;
       min-height: 44px;
       display: inline-flex;
@@ -93,7 +134,7 @@
       transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.15s ease;
     }
     .btn:active:not(:disabled) {
-      transform: translateY(3px) scale(0.98);
+      transform: translateY(3px) scale(0.97);
     }
     .btn:disabled {
       opacity: 0.45;
@@ -121,7 +162,7 @@
     }
 
     /* =====================================================================
-       畫面 1：首頁（7 大類別選擇大廳）
+       畫面 1：首頁（車車探險大廳・7 大類別車廂卡片）
        ===================================================================== */
     #homeScreen {
       position: relative;
@@ -129,27 +170,51 @@
       height: 100dvh;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: calc(14px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(54px + env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .home-wrap {
       position: relative;
-      z-index: 1;
+      z-index: 2;
       width: 100%;
       max-width: 1020px;
       margin: auto 0;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
     }
+    .lobby-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      margin-bottom: -4px;
+    }
+    .btn-lobby {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 15px;
+      min-height: 38px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2.5px solid var(--border-dark);
+      box-shadow: 0 4px 0 rgba(43, 52, 69, 0.16);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 900;
+      text-decoration: none;
+      transition: transform 0.1s ease;
+    }
+    .btn-lobby:active { transform: translateY(2px) scale(0.98); }
+
     .home-header {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.94);
       border: 4px solid #FFFFFF;
-      border-radius: 26px;
+      border-radius: 30px;
       padding: 12px 16px;
-      box-shadow: var(--shadow-soft);
+      box-shadow: 0 8px 0 rgba(56, 189, 248, 0.2), var(--shadow-soft);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -158,115 +223,165 @@
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .mascot-box {
-      width: 56px;
-      height: 56px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #FDE68A, #FDBA74);
-      border: 3px solid var(--border-dark);
+      width: 64px;
+      height: 64px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, #FEF08A, #FDBA74);
+      border: 3.5px solid var(--border-dark);
+      box-shadow: 0 4px 0 #D97706;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
     }
-    .brand h1 { margin: 0; font-size: clamp(19px, 3vw, 27px); line-height: 1.15; }
-    .brand p { margin: 3px 0 0; font-size: 12px; font-weight: 700; color: #B45309; }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(20px, 3.2vw, 28px);
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+      color: #1E293B;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #D97706;
+    }
     .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .chip-star {
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 999px;
-      background: #FEF3C7;
-      border: 2px solid #F59E0B;
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+      border: 2.5px solid #F59E0B;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 900;
       color: #92400E;
+      box-shadow: 0 3px 0 #F59E0B;
     }
     .btn-header {
-      padding: 8px 13px;
+      padding: 8px 14px;
       font-size: 13px;
+      border-radius: 999px;
       background: #FFFFFF;
-      border: 2px solid var(--border-dark);
-      box-shadow: 0 3px 0 #CBD5E1;
+      border: 2.5px solid var(--border-dark);
+      box-shadow: 0 4px 0 #CBD5E1;
       color: var(--ink);
     }
 
+    /* 車車造型類別卡片（每張卡片像一台可愛小巴士／小火車車廂！） */
     #categoryGrid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
+      gap: 12px 10px;
+      padding-bottom: 6px;
     }
     @media (min-width: 768px) {
-      #categoryGrid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
-    }
-    .fallback-notice {
-      grid-column: 1 / -1;
-      background: #FFFBEB;
-      border: 3px dashed #F59E0B;
-      border-radius: 20px;
-      padding: 18px;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 800;
-      color: #92400E;
-      line-height: 1.6;
+      #categoryGrid { grid-template-columns: repeat(4, 1fr); gap: 16px 13px; }
     }
     .cat-card {
       position: relative;
-      border: 3px solid var(--border-dark);
-      border-radius: 22px;
-      padding: 13px;
+      border: 3.5px solid var(--border-dark);
+      border-radius: 26px 26px 20px 20px;
+      padding: 13px 13px 16px;
       text-align: left;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      min-height: 122px;
-      box-shadow: 0 6px 0 rgba(45, 55, 72, 0.16);
-      transition: transform 0.12s ease;
+      min-height: 130px;
+      box-shadow: 0 7px 0 rgba(43, 52, 69, 0.18), inset 0 5px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
     }
-    .cat-card:active { transform: translateY(3px); }
+    .cat-card:hover { transform: translateY(-3px); }
+    .cat-card:active { transform: translateY(4px) scale(0.98); box-shadow: 0 3px 0 rgba(43, 52, 69, 0.18); }
+    /* 可愛裝飾小輪子 */
+    .cat-wheel-l, .cat-wheel-r {
+      position: absolute;
+      bottom: -9px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #334155;
+      border: 3px solid var(--border-dark);
+      box-shadow: inset 0 0 0 3px #CBD5E1;
+      pointer-events: none;
+    }
+    .cat-wheel-l { left: 20px; }
+    .cat-wheel-r { right: 20px; }
+
     .cat-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
     .cat-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      background: rgba(255,255,255,0.88);
-      border: 2px solid rgba(45,55,72,0.18);
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: #FFFFFF;
+      border: 2.5px solid var(--border-dark);
+      box-shadow: 0 3px 0 rgba(43, 52, 69, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 23px;
+      font-size: 26px;
     }
     .cat-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
     .badge-pill {
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 10px;
-      font-weight: 800;
+      font-weight: 900;
       white-space: nowrap;
     }
-    .badge-special { background: #FFFFFF; color: #6D28D9; border: 1.5px solid #C4B5FD; }
-    .badge-retrain { background: #F97316; color: #FFFFFF; }
+    .badge-special { background: #FFFFFF; color: #7C3AED; border: 2px solid #C4B5FD; }
+    .badge-retrain { background: #F97316; color: #FFFFFF; border: 1.5px solid #9A3412; }
     .cat-title-row { display: flex; align-items: baseline; justify-content: space-between; }
-    .cat-name { font-size: 18px; font-weight: 900; }
-    .cat-count { font-size: 12px; font-weight: 700; color: #475569; }
+    .cat-name { font-size: 19px; font-weight: 900; color: #1E293B; }
+    .cat-count {
+      font-size: 11px;
+      font-weight: 900;
+      color: #475569;
+      background: rgba(255,255,255,0.75);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
     .prog-track {
+      position: relative;
       width: 100%;
-      height: 9px;
-      background: rgba(255,255,255,0.88);
+      height: 11px;
+      background: rgba(255,255,255,0.92);
       border-radius: 999px;
       overflow: hidden;
-      margin-top: 5px;
-      border: 1.5px solid rgba(45,55,72,0.15);
+      margin-top: 6px;
+      border: 2px solid rgba(43,52,69,0.2);
     }
     .prog-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
-    .cat-meta { font-size: 11px; font-weight: 700; color: #475569; margin-top: 3px; }
+    .cat-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      margin-top: 4px;
+    }
 
-    .quick-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    @media (min-width: 640px) { .quick-row { grid-template-columns: 1fr 1fr; gap: 12px; } }
-    .btn-quick { padding: 14px 18px; border-radius: 22px; justify-content: space-between; color: #FFFFFF; text-align: left; }
-    .btn-mixed { background: linear-gradient(135deg, #2DD4BF, #10B981); box-shadow: 0 6px 0 #0F766E; }
-    .btn-retry-mode { background: linear-gradient(135deg, #FB923C, #F59E0B); box-shadow: 0 6px 0 #C2410C; }
+    .quick-row { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 4px; }
+    @media (min-width: 640px) { .quick-row { grid-template-columns: 1fr 1fr; gap: 14px; } }
+    .btn-quick {
+      padding: 14px 18px;
+      border-radius: 26px;
+      justify-content: space-between;
+      color: #FFFFFF;
+      text-align: left;
+      box-shadow: inset 0 4px 0 rgba(255,255,255,0.3);
+    }
+    .btn-mixed {
+      background: linear-gradient(135deg, #2DD4BF, #10B981);
+      box-shadow: 0 7px 0 #0F766E, inset 0 4px 0 rgba(255,255,255,0.3);
+    }
+    .btn-retry-mode {
+      background: linear-gradient(135deg, #FB923C, #F59E0B);
+      box-shadow: 0 7px 0 #C2410C, inset 0 4px 0 rgba(255,255,255,0.3);
+    }
 
     /* =====================================================================
        畫面 2：遊戲頁（嚴格平板上下角色分區隔離 62% / 38%）
@@ -284,8 +399,8 @@
       position: relative;
       flex: 1 1 62%;
       min-height: 55%;
-      background: linear-gradient(180deg, #E3F4FF 0%, #FFF9E6 60%, #FFEFD0 100%);
-      border-bottom: 4px dashed #FBBF24;
+      background: linear-gradient(180deg, #C9EDFF 0%, #FFF9E8 62%, #FFEFCE 100%);
+      border-bottom: 5px dashed #F59E0B;
       padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
       display: flex;
       flex-direction: column;
@@ -301,42 +416,69 @@
       gap: 8px;
     }
     .btn-home-mini {
-      padding: 6px 12px;
-      min-height: 36px;
+      padding: 6px 13px;
+      min-height: 38px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.92);
-      border: 2px solid #94A3B8;
+      background: rgba(255,255,255,0.95);
+      border: 2.5px solid var(--border-dark);
+      box-shadow: 0 3px 0 rgba(43,52,69,0.14);
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 900;
       color: var(--ink);
       cursor: pointer;
       flex-shrink: 0;
     }
+
+    /* 車車前進道路集點軌道！ */
     #starTrack {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 4px;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.9);
-      border: 2px solid #FDE68A;
+      background: #475569;
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 4px 10px rgba(43,52,69,0.18);
       overflow-x: auto;
-      max-width: calc(100% - 86px);
+      max-width: calc(100% - 80px);
+    }
+    #starTrack::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 50%;
+      height: 2px;
+      border-top: 2px dashed rgba(253, 224, 71, 0.55);
+      pointer-events: none;
     }
     .star-slot {
-      width: 22px;
-      height: 22px;
+      position: relative;
+      z-index: 2;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
-      border: 2px solid #CBD5E1;
+      border: 2px solid #94A3B8;
       background: #F8FAFC;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 13px;
       flex-shrink: 0;
+      transition: transform 0.25s ease;
     }
-    .star-slot.current { border-color: #F59E0B; background: #FEF3C7; transform: scale(1.16); }
+    @keyframes carBounceTrack {
+      0%, 100% { transform: scale(1.22) translateY(0); }
+      50% { transform: scale(1.26) translateY(-2.5px); }
+    }
+    .star-slot.current {
+      border-color: #FDE047;
+      background: #FEF3C7;
+      font-size: 15px;
+      animation: carBounceTrack 0.75s ease-in-out infinite;
+    }
     .star-slot.done-ind { border-color: #F59E0B; background: #FEF08A; }
     .star-slot.done-ast { border-color: #F472B6; background: #FCE7F3; }
 
@@ -351,36 +493,37 @@
       padding: 2px;
     }
 
-    /* 大耳朵呼吸脈衝按鈕 */
+    /* 車車大耳朵呼吸脈衝開始按鈕 */
     @keyframes earPulse {
-      0%, 100% { transform: scale(1); box-shadow: 0 10px 0 #D97706, 0 18px 30px rgba(245, 158, 11, 0.35); }
-      50% { transform: scale(1.05); box-shadow: 0 12px 0 #D97706, 0 24px 40px rgba(245, 158, 11, 0.5); }
+      0%, 100% { transform: scale(1); box-shadow: 0 10px 0 #EA580C, 0 18px 32px rgba(249, 115, 22, 0.35); }
+      50% { transform: scale(1.055); box-shadow: 0 12px 0 #EA580C, 0 24px 42px rgba(249, 115, 22, 0.52); }
     }
     #bigEarStartBtn {
-      width: clamp(136px, 24vh, 172px);
-      height: clamp(136px, 24vh, 172px);
+      width: clamp(138px, 24vh, 178px);
+      height: clamp(138px, 24vh, 178px);
       border-radius: 50%;
       border: 6px solid #FFFFFF;
-      background: linear-gradient(135deg, #FEF08A, #FDBA74);
+      background: radial-gradient(circle at 32% 28%, #FEF08A, #FDBA74 70%, #FB923C 100%);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      animation: earPulse 2.3s ease-in-out infinite;
+      animation: earPulse 2.2s ease-in-out infinite;
     }
-    #bigEarStartBtn:active { animation: none; transform: translateY(5px) scale(0.96); }
+    #bigEarStartBtn:active { animation: none; transform: translateY(5px) scale(0.95); }
     .ear-label {
       margin-top: 12px;
-      padding: 6px 18px;
+      padding: 7px 20px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.94);
-      border: 3px solid #FBBF24;
-      font-size: clamp(16px, 3vw, 20px);
+      background: rgba(255,255,255,0.96);
+      border: 3px solid #F59E0B;
+      box-shadow: 0 4px 0 #FDE68A;
+      font-size: clamp(15px, 3vw, 20px);
       font-weight: 900;
-      color: var(--ink);
+      color: #9A3412;
     }
 
-    /* 播音狀態：垂直 1→2→3→4 與問號 / 10 秒語音作答區 */
+    /* 播音狀態：4 節可愛彩虹小車廂 1→2→3→4 */
     #stateListenView {
       display: flex;
       align-items: center;
@@ -389,13 +532,14 @@
       width: 100%;
       max-width: 720px;
     }
-    #cueStack { display: flex; flex-direction: column; gap: 8px; }
+    #cueStack { display: flex; flex-direction: column; gap: 9px; }
     .cue-block {
-      width: 68px;
-      height: 42px;
-      border-radius: 999px;
+      position: relative;
+      width: 76px;
+      height: 44px;
+      border-radius: 16px 20px 14px 14px;
       border: 3px dashed #CBD5E1;
-      background: rgba(255,255,255,0.75);
+      background: rgba(255,255,255,0.82);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -405,16 +549,29 @@
       color: #CBD5E1;
       transition: all 0.25s ease;
     }
+    .cue-block.lit::before, .cue-block.lit::after {
+      content: "";
+      position: absolute;
+      bottom: -6px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #334155;
+      border: 2px solid #FFFFFF;
+    }
+    .cue-block.lit::before { left: 12px; }
+    .cue-block.lit::after { right: 12px; }
+
     @keyframes popIn {
-      0% { opacity: 0; transform: translateX(-14px) scale(0.7); }
-      70% { opacity: 1; transform: translateX(3px) scale(1.08); }
+      0% { opacity: 0; transform: translateX(-16px) scale(0.68); }
+      70% { opacity: 1; transform: translateX(4px) scale(1.09); }
       100% { opacity: 1; transform: translateX(0) scale(1); }
     }
-    .cue-block.lit { border-style: solid; border-color: #FFFFFF; color: #FFFFFF; animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-    .cue-block.c1.lit { background: #FB7185; box-shadow: 0 4px 0 #E11D48; }
-    .cue-block.c2.lit { background: #FBBF24; box-shadow: 0 4px 0 #D97706; }
-    .cue-block.c3.lit { background: #34D399; box-shadow: 0 4px 0 #059669; }
-    .cue-block.c4.lit { background: #38BDF8; box-shadow: 0 4px 0 #0284C7; }
+    .cue-block.lit { border-style: solid; border-color: #FFFFFF; color: #FFFFFF; animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .cue-block.c1.lit { background: linear-gradient(135deg, #FB7185, #F43F5E); box-shadow: 0 4px 0 #BE123C; }
+    .cue-block.c2.lit { background: linear-gradient(135deg, #FCD34D, #F59E0B); box-shadow: 0 4px 0 #B45309; }
+    .cue-block.c3.lit { background: linear-gradient(135deg, #34D399, #10B981); box-shadow: 0 4px 0 #047857; }
+    .cue-block.c4.lit { background: linear-gradient(135deg, #38BDF8, #0EA5E9); box-shadow: 0 4px 0 #0369A1; }
     .cue-wave { display: none; font-size: 14px; }
     .cue-block.speaking .cue-wave { display: inline; }
 
@@ -422,19 +579,19 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-width: 170px;
+      min-width: 174px;
       max-width: 280px;
     }
     .ear-circle-small {
-      width: 112px;
-      height: 112px;
+      width: 118px;
+      height: 118px;
       border-radius: 50%;
       background: #FFFFFF;
       border: 5px solid #38BDF8;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.25);
+      box-shadow: 0 8px 22px rgba(56, 189, 248, 0.28);
     }
 
     @keyframes qPop {
@@ -447,8 +604,8 @@
       50% { transform: translateY(-6px); }
     }
     .q-bubble {
-      width: 108px;
-      height: 108px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       background: linear-gradient(135deg, #FDE047, #FB923C);
       border: 6px solid #FFFFFF;
@@ -458,7 +615,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.4);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.42);
       animation: qPop 0.42s ease forwards, qFloat 2.2s ease-in-out 0.45s infinite;
     }
 
@@ -543,7 +700,7 @@
       min-height: 28px;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.94);
       border: 2px solid #BAE6FD;
       font-size: 14px;
       font-weight: 800;
@@ -559,7 +716,7 @@
       padding: 5px 14px;
       border-radius: 999px;
       background: #FEF3C7;
-      border: 2px solid #F59E0B;
+      border: 2.5px solid #F59E0B;
       font-size: 14px;
       font-weight: 900;
       color: #92400E;
@@ -572,7 +729,7 @@
     .rescue-card {
       background: #FFFFFF;
       border: 4px solid #FDE68A;
-      border-radius: 22px;
+      border-radius: 24px;
       padding: 8px;
       box-shadow: 0 6px 0 #FCD34D;
       display: flex;
@@ -580,7 +737,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      min-height: 116px;
+      min-height: 114px;
       transition: transform 0.1s ease;
     }
     .rescue-card:active { transform: translateY(3px); }
@@ -589,40 +746,40 @@
     @keyframes shakeWrong { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
     .shake-wrong { animation: shakeWrong 0.35s ease; border-color: #FDA4AF !important; opacity: 0.6; }
 
-    /* 答對陽光放射大貼紙卡 */
+    /* 答對陽光放射大貼紙卡（含專屬小動畫展示框！） */
     #stateRevealView { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     @keyframes spinRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     .sun-rays {
       position: absolute;
-      width: 260px;
-      height: 260px;
+      width: 280px;
+      height: 280px;
       border-radius: 50%;
-      background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.35) 0deg 15deg, transparent 15deg 30deg);
+      background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.38) 0deg 15deg, transparent 15deg 30deg);
       animation: spinRays 20s linear infinite;
       pointer-events: none;
     }
     @keyframes revealPop {
-      0% { opacity: 0; transform: scale(0.45) rotate(-6deg); }
+      0% { opacity: 0; transform: scale(0.42) rotate(-6deg); }
       70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
       100% { opacity: 1; transform: scale(1) rotate(0deg); }
     }
     @keyframes jellyBounce {
       0% { transform: scale(1, 1); }
-      30% { transform: scale(1.16, 0.85); }
-      55% { transform: scale(0.92, 1.1); }
-      80% { transform: scale(1.05, 0.95); }
+      30% { transform: scale(1.13, 0.88); }
+      55% { transform: scale(0.93, 1.08); }
+      80% { transform: scale(1.04, 0.96); }
       100% { transform: scale(1, 1); }
     }
     #heardAutoBadge {
       position: relative;
       z-index: 3;
-      margin-bottom: 6px;
-      padding: 4px 14px;
+      margin-bottom: 5px;
+      padding: 3px 13px;
       border-radius: 999px;
       background: #D1FAE5;
       border: 2px solid #10B981;
       color: #065F46;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 900;
     }
     #revealCard {
@@ -630,9 +787,9 @@
       z-index: 2;
       background: #FFFFFF;
       border: 5px solid #10B981;
-      border-radius: 28px;
-      padding: 12px 24px;
-      box-shadow: 0 14px 32px rgba(16, 185, 129, 0.25);
+      border-radius: 30px;
+      padding: 10px 22px 12px;
+      box-shadow: 0 12px 0 rgba(16, 185, 129, 0.2), 0 18px 34px rgba(16, 185, 129, 0.22);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -641,9 +798,9 @@
     }
     #revealCard.jelly { animation: jellyBounce 0.45s ease-in-out; }
     #revealPraise {
-      padding: 3px 12px;
+      padding: 3px 13px;
       border-radius: 999px;
-      background: #FEF3C7;
+      background: linear-gradient(135deg, #FEF3C7, #FDE68A);
       border: 2px solid #F59E0B;
       font-size: 13px;
       font-weight: 900;
@@ -651,17 +808,32 @@
       margin-bottom: 6px;
     }
     #revealVisual {
-      width: 118px;
-      height: 118px;
-      border-radius: 22px;
-      background: linear-gradient(180deg, #FFFBEB, #FFFFFF);
-      border: 2px solid #FDE68A;
-      padding: 5px;
+      width: clamp(120px, 21vh, 152px);
+      height: clamp(120px, 21vh, 152px);
+      border-radius: 24px;
+      background: linear-gradient(180deg, #F0F9FF 0%, #FFFBEB 100%);
+      border: 3px solid #BAE6FD;
+      padding: 4px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
-    #revealAnswerName { font-size: 28px; font-weight: 900; margin-top: 4px; }
-    #revealStarsRow { font-size: 22px; letter-spacing: 3px; }
-    #revealCrownBadge {
+    #revealVisual svg { width: 100%; height: 100%; }
+    #revealAnswerName { font-size: clamp(22px, 3.6vh, 28px); font-weight: 900; margin-top: 4px; line-height: 1.15; }
+    #revealActionDesc {
       margin-top: 3px;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: #E0F2FE;
+      border: 2px solid #7DD3FC;
+      color: #0369A1;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    #revealStarsRow { font-size: 20px; letter-spacing: 3px; margin-top: 2px; }
+    #revealCrownBadge {
+      margin-top: 2px;
       padding: 2px 10px;
       border-radius: 999px;
       background: linear-gradient(135deg, #FACC15, #F59E0B);
@@ -674,14 +846,14 @@
     .child-bottom {
       position: relative;
       z-index: 12;
-      min-height: 48px;
+      min-height: 46px;
       display: flex;
       align-items: center;
       justify-content: flex-end;
       gap: 8px;
     }
     .btn-child-pill {
-      padding: 9px 18px;
+      padding: 8px 18px;
       min-height: 44px;
       border-radius: 999px;
       border: 3px solid #FFFFFF;
@@ -705,6 +877,296 @@
       100% { transform: translateY(420px) rotate(540deg); opacity: 0; }
     }
     .confetti-piece { position: absolute; top: 0; width: 11px; height: 15px; border-radius: 4px; animation: confettiFall 1.85s ease-out forwards; }
+
+    /* =====================================================================
+       74 題專屬語意小動畫 CSS Keyframes（全數支援 iOS / iPadOS Safari）
+       ===================================================================== */
+    @keyframes kWaddle {
+      0%, 100% { transform: rotate(-9deg) translateY(0px); }
+      50% { transform: rotate(9deg) translateY(-4px); }
+    }
+    @keyframes kFootL {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-7px) rotate(-14deg); }
+    }
+    @keyframes kFootR {
+      0%, 100% { transform: translateY(-7px) rotate(14deg); }
+      50% { transform: translateY(0px) rotate(0deg); }
+    }
+    @keyframes kBoilLid {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      25% { transform: translateY(-6px) rotate(-5deg); }
+      50% { transform: translateY(-2px) rotate(0deg); }
+      75% { transform: translateY(-7px) rotate(5deg); }
+    }
+    @keyframes kFlame {
+      0%, 100% { transform: scaleY(0.86) scaleX(1.03); }
+      50% { transform: scaleY(1.22) scaleX(0.95); }
+    }
+    @keyframes kSteam {
+      0% { transform: translateY(8px); opacity: 0; }
+      40% { opacity: 0.92; }
+      100% { transform: translateY(-16px); opacity: 0; }
+    }
+    @keyframes kSpray {
+      0%, 100% { transform: scale(0.92); opacity: 0.78; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes kFireOut {
+      0%, 100% { transform: scale(1.05, 1.1); }
+      50% { transform: scale(0.75, 0.62); opacity: 0.7; }
+    }
+    @keyframes kLadderUp {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-8deg); }
+    }
+    @keyframes kSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes kWindR {
+      0% { transform: translateX(-8px); opacity: 0; }
+      45% { opacity: 1; }
+      100% { transform: translateX(10px); opacity: 0; }
+    }
+    @keyframes kWindD {
+      0% { transform: translateY(-6px); opacity: 0; }
+      45% { opacity: 1; }
+      100% { transform: translateY(10px); opacity: 0; }
+    }
+    @keyframes kSnow {
+      0% { transform: translateY(-6px) rotate(0deg); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(18px) rotate(60deg); opacity: 0; }
+    }
+    @keyframes kDrive {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes kRoadMove {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 48; }
+    }
+    @keyframes kSmoke {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0.85; }
+      100% { transform: translate(-18px, -16px) scale(1.3); opacity: 0; }
+    }
+    @keyframes kFlash {
+      0%, 49% { opacity: 1; filter: drop-shadow(0 0 6px currentColor); }
+      50%, 100% { opacity: 0.25; }
+    }
+    @keyframes kDigArm {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-16deg); }
+    }
+    @keyframes kFly {
+      0%, 100% { transform: translate(-4px, 4px) rotate(-3deg); }
+      50% { transform: translate(6px, -7px) rotate(3deg); }
+    }
+    @keyframes kCloudSlide {
+      0% { transform: translateX(18px); opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { transform: translateX(-22px); opacity: 0.4; }
+    }
+    @keyframes kSail {
+      0%, 100% { transform: rotate(-5deg) translateY(0px); }
+      50% { transform: rotate(5deg) translateY(-5px); }
+    }
+    @keyframes kWaveSlide {
+      0%, 100% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+    }
+    @keyframes kHop {
+      0%, 100% { transform: translateY(0) scale(1.04, 0.96); }
+      45% { transform: translateY(-16px) scale(0.95, 1.06); }
+      70% { transform: translateY(0) scale(1.08, 0.92); }
+    }
+    @keyframes kSwim {
+      0%, 100% { transform: translate(4px, 0px); }
+      50% { transform: translate(-7px, -4px); }
+    }
+    @keyframes kTailWag {
+      0%, 100% { transform: rotate(-16deg); }
+      50% { transform: rotate(16deg); }
+    }
+    @keyframes kBubble {
+      0% { transform: translateY(8px) scale(0.6); opacity: 0; }
+      40% { opacity: 0.95; }
+      100% { transform: translateY(-18px) scale(1.15); opacity: 0; }
+    }
+    @keyframes kScoop {
+      0%, 100% { transform: rotate(0deg) translateY(0); }
+      45% { transform: rotate(-16deg) translateY(8px); }
+      75% { transform: rotate(8deg) translateY(-8px); }
+    }
+    @keyframes kStab {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(10px); }
+      75% { transform: translateY(-10px); }
+    }
+    @keyframes kChopT {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(9deg); }
+    }
+    @keyframes kChopB {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-6deg); }
+    }
+    @keyframes kBrush {
+      0%, 100% { transform: translateX(-10px); }
+      50% { transform: translateX(12px); }
+    }
+    @keyframes kComb {
+      0%, 100% { transform: translateY(-4px); }
+      50% { transform: translateY(12px); }
+    }
+    @keyframes kSnipL {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-16deg); }
+    }
+    @keyframes kSnipR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(16deg); }
+    }
+    @keyframes kPull {
+      0%, 100% { transform: translateY(6px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes kRain {
+      0% { transform: translateY(-8px); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(24px); opacity: 0; }
+    }
+    @keyframes kSparkle {
+      0%, 100% { transform: scale(0.82); opacity: 0.65; }
+      50% { transform: scale(1.22); opacity: 1; }
+    }
+    @keyframes kGlow {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+    @keyframes kSquish {
+      0%, 100% { transform: scale(1, 1); }
+      50% { transform: scale(1.07, 0.93); }
+    }
+    @keyframes kZzz {
+      0% { transform: translate(0, 6px) scale(0.8); opacity: 0; }
+      45% { opacity: 1; }
+      100% { transform: translate(8px, -12px) scale(1.15); opacity: 0; }
+    }
+    @keyframes kPeelL {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-22deg); }
+    }
+    @keyframes kPeelR {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(22deg); }
+    }
+    @keyframes kSwing {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(10deg); }
+    }
+    @keyframes kTilt {
+      0%, 100% { transform: rotate(-8deg); }
+      50% { transform: rotate(8deg); }
+    }
+    @keyframes kLidPop {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-24deg); }
+    }
+    @keyframes kSuck {
+      0% { transform: translateX(-10px); opacity: 0; }
+      40% { opacity: 1; }
+      100% { transform: translateX(18px) scale(0.3); opacity: 0; }
+    }
+    @keyframes kTrunk {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-20deg); }
+    }
+    @keyframes kNeck {
+      0%, 100% { transform: scaleY(0.95); }
+      50% { transform: scaleY(1.08); }
+    }
+    @keyframes kRoar {
+      0% { transform: scale(0.75); opacity: 1; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    @keyframes kCrawl {
+      0%, 100% { transform: translateX(-6px); }
+      50% { transform: translateX(7px); }
+    }
+    @keyframes kMusic {
+      0% { transform: translateY(6px) rotate(-10deg); opacity: 0; }
+      40% { opacity: 1; }
+      100% { transform: translateY(-14px) rotate(12deg); opacity: 0; }
+    }
+
+    .a-waddle { animation: kWaddle 1.05s ease-in-out infinite; }
+    .a-foot-l { animation: kFootL 0.65s ease-in-out infinite; }
+    .a-foot-r { animation: kFootR 0.65s ease-in-out infinite; }
+    .a-boil-lid { animation: kBoilLid 0.55s ease-in-out infinite; }
+    .a-flame { animation: kFlame 0.45s ease-in-out infinite; }
+    .a-steam1 { animation: kSteam 1.4s ease-out infinite; }
+    .a-steam2 { animation: kSteam 1.4s ease-out 0.45s infinite; }
+    .a-steam3 { animation: kSteam 1.4s ease-out 0.9s infinite; }
+    .a-spray { animation: kSpray 0.45s ease-in-out infinite; }
+    .a-fire-out { animation: kFireOut 0.65s ease-in-out infinite; }
+    .a-ladder-up { animation: kLadderUp 1.5s ease-in-out infinite; }
+    .a-spin-fast { animation: kSpin 0.65s linear infinite; }
+    .a-spin-slow { animation: kSpin 2.6s linear infinite; }
+    .a-wind-r { animation: kWindR 0.9s ease-in-out infinite; }
+    .a-wind-r2 { animation: kWindR 0.9s ease-in-out 0.45s infinite; }
+    .a-wind-d { animation: kWindD 1.1s ease-in-out infinite; }
+    .a-snow { animation: kSnow 1.5s ease-in-out infinite; }
+    .a-snow2 { animation: kSnow 1.5s ease-in-out 0.7s infinite; }
+    .a-drive { animation: kDrive 0.42s ease-in-out infinite; }
+    .a-road-move { animation: kRoadMove 0.6s linear infinite; }
+    .a-smoke { animation: kSmoke 1.1s ease-out infinite; }
+    .a-flash-r { animation: kFlash 0.5s linear infinite; }
+    .a-flash-b { animation: kFlash 0.5s linear 0.25s infinite; }
+    .a-dig-arm { animation: kDigArm 1.4s ease-in-out infinite; }
+    .a-fly { animation: kFly 1.6s ease-in-out infinite; }
+    .a-cloud-slide { animation: kCloudSlide 2.2s linear infinite; }
+    .a-cloud-slide2 { animation: kCloudSlide 2.2s linear 1.1s infinite; }
+    .a-sail { animation: kSail 1.5s ease-in-out infinite; }
+    .a-wave-slide { animation: kWaveSlide 1.3s ease-in-out infinite; }
+    .a-hop { animation: kHop 0.9s ease-in-out infinite; }
+    .a-swim { animation: kSwim 1.4s ease-in-out infinite; }
+    .a-tail-wag { animation: kTailWag 0.35s ease-in-out infinite; }
+    .a-bubble1 { animation: kBubble 1.3s ease-out infinite; }
+    .a-bubble2 { animation: kBubble 1.3s ease-out 0.45s infinite; }
+    .a-bubble3 { animation: kBubble 1.3s ease-out 0.9s infinite; }
+    .a-scoop { animation: kScoop 1.3s ease-in-out infinite; }
+    .a-stab { animation: kStab 1.1s ease-in-out infinite; }
+    .a-chop-t { animation: kChopT 0.9s ease-in-out infinite; }
+    .a-chop-b { animation: kChopB 0.9s ease-in-out infinite; }
+    .a-brush { animation: kBrush 0.55s ease-in-out infinite; }
+    .a-wipe { animation: kBrush 0.9s ease-in-out infinite; }
+    .a-comb { animation: kComb 1.0s ease-in-out infinite; }
+    .a-snip-l { animation: kSnipL 0.65s ease-in-out infinite; }
+    .a-snip-r { animation: kSnipR 0.65s ease-in-out infinite; }
+    .a-pull { animation: kPull 1.3s ease-in-out infinite; }
+    .a-rain1 { animation: kRain 0.9s linear infinite; }
+    .a-rain2 { animation: kRain 0.9s linear 0.3s infinite; }
+    .a-rain3 { animation: kRain 0.9s linear 0.6s infinite; }
+    .a-sparkle { animation: kSparkle 1.1s ease-in-out infinite; }
+    .a-glow { animation: kGlow 1.3s ease-in-out infinite; }
+    .a-squish { animation: kSquish 1.1s ease-in-out infinite; }
+    .a-zzz { animation: kZzz 1.6s ease-out infinite; }
+    .a-zzz2 { animation: kZzz 1.6s ease-out 0.8s infinite; }
+    .a-peel-l { animation: kPeelL 1.5s ease-in-out infinite; }
+    .a-peel-r { animation: kPeelR 1.5s ease-in-out infinite; }
+    .a-swing { animation: kSwing 1.4s ease-in-out infinite; }
+    .a-tilt { animation: kTilt 1.3s ease-in-out infinite; }
+    .a-lid-pop { animation: kLidPop 1.3s ease-in-out infinite; }
+    .a-suck { animation: kSuck 0.85s ease-in infinite; }
+    .a-suck2 { animation: kSuck 0.85s ease-in 0.4s infinite; }
+    .a-trunk { animation: kTrunk 1.2s ease-in-out infinite; }
+    .a-neck { animation: kNeck 1.4s ease-in-out infinite; }
+    .a-roar { animation: kRoar 1.0s ease-out infinite; }
+    .a-crawl { animation: kCrawl 1.8s ease-in-out infinite; }
+    .a-music1 { animation: kMusic 1.4s ease-out infinite; }
+    .a-music2 { animation: kMusic 1.4s ease-out 0.65s infinite; }
 
     /* 下方：大人區（鐵律：完全不出現重聽按鈕！） */
     #adultZone {
@@ -859,34 +1321,73 @@
 
   <div id="toast" class="hidden"></div>
 
-  <!-- ==================== 畫面 1：首頁 7 大類別選擇大廳 ==================== -->
+  <!-- ==================== 畫面 1：首頁（車車探險大廳） ==================== -->
   <section id="homeScreen">
     <div class="deco-layer">
+      <!-- 微笑小太陽 -->
+      <svg class="sun-deco" viewBox="0 0 64 64">
+        <g class="sun-rays-mini" stroke="#FBBF24" stroke-width="4" stroke-linecap="round">
+          <line x1="32" y1="4" x2="32" y2="11"/><line x1="32" y1="53" x2="32" y2="60"/>
+          <line x1="4" y1="32" x2="11" y2="32"/><line x1="53" y1="32" x2="60" y2="32"/>
+          <line x1="12" y1="12" x2="17" y2="17"/><line x1="47" y1="47" x2="52" y2="52"/>
+          <line x1="52" y1="12" x2="47" y2="17"/><line x1="17" y1="47" x2="12" y2="52"/>
+        </g>
+        <circle cx="32" cy="32" r="15" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/>
+        <circle cx="27" cy="30" r="2" fill="#92400E"/><circle cx="37" cy="30" r="2" fill="#92400E"/>
+        <path d="M27 36 Q32 40 37 36" fill="none" stroke="#92400E" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
       <div class="cloud-a">
-        <svg width="110" height="50" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/></svg>
+        <svg width="114" height="52" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="3"/></svg>
       </div>
       <div class="cloud-b">
         <svg width="96" height="44" viewBox="0 0 110 52"><path d="M22 44 H86 C98 44 104 34 98 25 C94 19 85 18 80 21 C76 8 56 4 46 15 C38 12 26 16 24 25 C12 24 6 38 22 44 Z" fill="#FFFFFF" stroke="#FDE68A" stroke-width="3"/></svg>
       </div>
       <div class="twinkle-a">✨</div>
       <div class="twinkle-b">🎵</div>
+
+      <!-- 底部綠色小山丘＋行駛中可愛紅車車 -->
+      <svg class="scenic-hills" viewBox="0 0 1000 92" preserveAspectRatio="none">
+        <path d="M0 54 Q220 12 480 48 T1000 40 V92 H0 Z" fill="#BBF7D0"/>
+        <path d="M0 64 Q300 32 620 62 T1000 54 V92 H0 Z" fill="#86EFAC"/>
+        <rect x="0" y="68" width="1000" height="24" fill="#64748B"/>
+        <line x1="0" y1="80" x2="1000" y2="80" stroke="#FEF08A" stroke-width="3" stroke-dasharray="22 18"/>
+      </svg>
+      <div class="cruise-car-wrap">
+        <svg class="cruise-car-bob" width="66" height="40" viewBox="0 0 80 48">
+          <path d="M8 28 L18 12 H54 L68 28 V38 H8 Z" fill="#FB7185" stroke="#2B3445" stroke-width="3.5" stroke-linejoin="round"/>
+          <rect x="22" y="16" width="26" height="10" rx="3" fill="#BAE6FD" stroke="#2B3445" stroke-width="2.5"/>
+          <circle cx="62" cy="31" r="3" fill="#FEF08A"/>
+          <circle cx="22" cy="39" r="7" fill="#334155" stroke="#2B3445" stroke-width="2.5"/>
+          <circle cx="22" cy="39" r="2.5" fill="#E2E8F0"/>
+          <circle cx="56" cy="39" r="7" fill="#334155" stroke="#2B3445" stroke-width="2.5"/>
+          <circle cx="56" cy="39" r="2.5" fill="#E2E8F0"/>
+        </svg>
+      </div>
     </div>
 
     <div class="home-wrap">
+      <div class="lobby-bar">
+        <a href="./index.html" class="btn-lobby">← 回到遊戲大廳</a>
+      </div>
       <header class="home-header">
         <div class="brand">
           <div class="mascot-box">
-            <svg viewBox="0 0 100 100" width="46" height="46">
-              <path d="M52 14 C28 14 16 32 18 52 C20 68 32 82 44 86 C56 90 66 82 66 72 C66 64 58 60 52 56 C46 52 44 44 50 38 C56 32 64 34 66 42 C68 50 76 50 76 40 C76 24 66 14 52 14 Z" fill="#FFFBEB" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/>
-              <circle cx="44" cy="48" r="4" fill="#2D3748"/>
-              <circle cx="56" cy="48" r="4" fill="#2D3748"/>
-              <path d="M44 58 Q50 64 56 58" fill="none" stroke="#2D3748" stroke-width="3.5" stroke-linecap="round"/>
-              <path d="M78 28 Q86 38 78 48" fill="none" stroke="#F59E0B" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- 可愛車車小耳朵吉祥物 -->
+            <svg viewBox="0 0 100 100" width="54" height="54">
+              <path d="M14 58 L26 34 H72 L86 58 V76 H14 Z" fill="#EF4444" stroke="#2B3445" stroke-width="4.5" stroke-linejoin="round"/>
+              <rect x="30" y="40" width="38" height="16" rx="5" fill="#E0F2FE" stroke="#2B3445" stroke-width="3.5"/>
+              <circle cx="42" cy="48" r="3" fill="#2B3445"/><circle cx="56" cy="48" r="3" fill="#2B3445"/>
+              <path d="M44 53 Q49 57 54 53" fill="none" stroke="#2B3445" stroke-width="2.5" stroke-linecap="round"/>
+              <!-- 車頂小耳朵發聲標誌 -->
+              <circle cx="50" cy="22" r="13" fill="#FEF08A" stroke="#2B3445" stroke-width="3.5"/>
+              <path d="M49 14 C44 14 42 18 43 23 C44 27 47 30 50 30 C52 30 54 28 54 26 C54 24 51 23 50 22 C49 21 49 19 51 18" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="30" cy="78" r="10" fill="#334155" stroke="#2B3445" stroke-width="3.5"/><circle cx="30" cy="78" r="4" fill="#CBD5E1"/>
+              <circle cx="70" cy="78" r="10" fill="#334155" stroke="#2B3445" stroke-width="3.5"/><circle cx="70" cy="78" r="4" fill="#CBD5E1"/>
             </svg>
           </div>
           <div>
-            <h1>聽覺描述開放式遊戲</h1>
-            <p>iPad / iPhone Safari 半自動語音判題版・7 大類共 74 題</p>
+            <h1>🚗 聽覺描述開放式遊戲</h1>
+            <p>車車探險動畫版・7 大類 74 題專屬小動畫</p>
           </div>
         </div>
         <div class="header-actions">
@@ -896,27 +1397,22 @@
         </div>
       </header>
 
-      <div id="categoryGrid">
-        <!-- 若 JavaScript 正常載入，此提示會立刻被 7 大類別卡片取代 -->
-        <div class="fallback-notice">
-          📱 若在 iPhone / iPad「檔案」App 預覽看不到類別，是因為預覽模式停用了互動程式，請上傳至 GitHub Pages 後用 Safari 開啟。
-        </div>
-      </div>
+      <div id="categoryGrid"></div>
 
       <div class="quick-row">
         <button id="mixedModeBtn" class="btn btn-quick btn-mixed">
           <div>
-            <div style="font-size:18px;">🎲 全部混和 10 題</div>
-            <div style="font-size:12px; opacity:0.9;">74 題隨機抽考・優先混入待重練題</div>
+            <div style="font-size:18px;">🚂 全部混和 10 題（隨機發車！）</div>
+            <div style="font-size:12px; opacity:0.94;">74 題隨機抽考・優先混入待重練題</div>
           </div>
-          <span style="font-size:22px;">→</span>
+          <span style="font-size:24px;">→</span>
         </button>
         <button id="retryModeBtn" class="btn btn-quick btn-retry-mode">
           <div>
-            <div id="retryTitle" style="font-size:18px;">🔁 重練專區 (0)</div>
-            <div style="font-size:12px; opacity:0.9;">累積 3 次獨立答對就畢業移出</div>
+            <div id="retryTitle" style="font-size:18px;">🔧 重練維修站 (0)</div>
+            <div style="font-size:12px; opacity:0.94;">累積 3 次獨立答對就畢業移出</div>
           </div>
-          <span style="font-size:22px;">→</span>
+          <span style="font-size:24px;">→</span>
         </button>
       </div>
     </div>
@@ -930,26 +1426,31 @@
       <div class="child-top">
         <button id="backHomeBtn" class="btn-home-mini">← 首頁</button>
         <div id="starTrack"></div>
-        <div style="width:54px;"></div>
+        <div style="width:46px;"></div>
       </div>
 
       <div class="child-stage">
-        <!-- 準備狀態：呼吸脈衝大耳朵 -->
+        <!-- 準備狀態：車車大耳朵呼吸脈衝按鈕 -->
         <div id="stateWaitView" style="display:flex; flex-direction:column; align-items:center;">
-          <button id="bigEarStartBtn" aria-label="點耳朵開始聽">
-            <svg viewBox="0 0 120 120" width="112" height="112">
-              <path d="M56 16 C28 16 14 38 18 62 C20 82 34 98 48 102 C62 106 74 96 74 84 C74 74 64 68 58 62 C50 56 48 48 54 40 C60 32 72 34 74 44 C76 54 84 54 84 42 C84 24 72 16 56 16 Z" fill="#FFFBEB" stroke="#2D3748" stroke-width="6" stroke-linejoin="round"/>
-              <circle cx="46" cy="54" r="4.5" fill="#2D3748"/>
-              <circle cx="60" cy="54" r="4.5" fill="#2D3748"/>
-              <path d="M46 66 Q53 74 60 66" fill="none" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/>
-              <path d="M88 42 Q98 54 88 66" fill="none" stroke="#F59E0B" stroke-width="6" stroke-linecap="round"/>
-              <path d="M98 30 Q114 54 98 78" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linecap="round"/>
+          <button id="bigEarStartBtn" aria-label="點車車耳朵開始聽">
+            <svg viewBox="0 0 130 130" width="124" height="124">
+              <!-- 可愛大耳朵 + 微笑小車車方向盤感 -->
+              <path d="M56 16 C30 16 18 35 21 56 C23 73 36 86 48 90 C60 94 70 85 70 75 C70 67 62 62 56 57 C50 52 48 45 54 38 C60 31 69 33 71 42 C73 50 81 50 81 40 C81 24 70 16 56 16 Z" fill="#FFFBEB" stroke="#2B3445" stroke-width="5.5" stroke-linejoin="round"/>
+              <path d="M88 34 Q98 46 88 58" fill="none" stroke="#EF4444" stroke-width="6" stroke-linecap="round"/>
+              <path d="M98 24 Q112 46 98 68" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linecap="round"/>
+              <!-- 可愛紅車車在下方開心微笑 -->
+              <path d="M24 98 L34 78 H86 L98 98 V112 H24 Z" fill="#EF4444" stroke="#2B3445" stroke-width="4.5" stroke-linejoin="round"/>
+              <rect x="40" y="83" width="38" height="13" rx="4" fill="#BAE6FD" stroke="#2B3445" stroke-width="3"/>
+              <circle cx="51" cy="89" r="2.6" fill="#2B3445"/><circle cx="67" cy="89" r="2.6" fill="#2B3445"/>
+              <path d="M54 93 Q59 96 64 93" fill="none" stroke="#2B3445" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="40" cy="112" r="9" fill="#334155" stroke="#2B3445" stroke-width="3"/><circle cx="40" cy="112" r="3.5" fill="#E2E8F0"/>
+              <circle cx="82" cy="112" r="9" fill="#334155" stroke="#2B3445" stroke-width="3"/><circle cx="82" cy="112" r="3.5" fill="#E2E8F0"/>
             </svg>
           </button>
-          <div class="ear-label">👂 點耳朵開始聽！</div>
+          <div class="ear-label">🚗 點車車耳朵，出發聽題！</div>
         </div>
 
-        <!-- 播音狀態：垂直 1→2→3→4 ＋ 問號 / 10 秒語音作答區 -->
+        <!-- 播音狀態：垂直 4 節小車廂 1→2→3→4 ＋ 問號 / 10 秒語音作答區 -->
         <div id="stateListenView" class="hidden">
           <div id="cueStack">
             <div id="cueBadge1" class="cue-block c1"><span>1</span><span class="cue-wave">🔊</span></div>
@@ -960,14 +1461,14 @@
           <div class="listen-right">
             <div id="listeningEar">
               <div class="ear-circle-small">
-                <svg viewBox="0 0 120 120" width="82" height="82">
-                  <path d="M56 18 C30 18 18 38 22 60 C24 78 36 92 48 96 C60 100 70 92 70 80 C70 72 62 66 56 60 C50 54 48 48 54 40" fill="#FDE68A" stroke="#2D3748" stroke-width="5.5" stroke-linejoin="round"/>
-                  <line x1="82" y1="38" x2="82" y2="70" stroke="#F43F5E" stroke-width="7" stroke-linecap="round"/>
-                  <line x1="95" y1="28" x2="95" y2="80" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>
-                  <line x1="108" y1="40" x2="108" y2="68" stroke="#10B981" stroke-width="7" stroke-linecap="round"/>
+                <svg viewBox="0 0 120 120" width="88" height="88">
+                  <path d="M56 18 C30 18 18 38 22 60 C24 78 36 92 48 96 C60 100 70 92 70 80 C70 72 62 66 56 60 C50 54 48 48 54 40" fill="#FDE68A" stroke="#2B3445" stroke-width="5.5" stroke-linejoin="round"/>
+                  <line x1="82" y1="38" x2="82" y2="70" stroke="#F43F5E" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:82px 54px;"/>
+                  <line x1="95" y1="28" x2="95" y2="80" stroke="#F59E0B" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:95px 54px;"/>
+                  <line x1="108" y1="40" x2="108" y2="68" stroke="#10B981" stroke-width="7" stroke-linecap="round" class="a-flame" style="transform-origin:108px 54px;"/>
                 </svg>
               </div>
-              <div class="prompt-pill" style="background:#E0F2FE; border-color:#38BDF8; color:#075985;">仔細聽喔...</div>
+              <div class="prompt-pill" style="background:#E0F2FE; border-color:#38BDF8; color:#075985;">👂 仔細聽喔...</div>
             </div>
 
             <!-- 純手動模式：問號氣泡 -->
@@ -987,18 +1488,18 @@
                 <div id="micSecBadge" class="mic-sec-badge">10</div>
               </div>
               <div id="liveTranscript" class="live-transcript">準備聽小朋友說答案…</div>
-              <div id="micPromptPill" class="prompt-pill">換小朋友說答案囉！</div>
+              <div id="micPromptPill" class="prompt-pill">換小朋友說答案喔！</div>
             </div>
           </div>
         </div>
 
         <!-- 三錯救援：同類別四選一圖片網格 -->
         <div id="stateRescueView" class="hidden">
-          <div class="prompt-pill">點點看，是哪一個呢？</div>
+          <div class="prompt-pill">🚗 找找看，是哪一個呢？</div>
           <div id="rescueGrid"></div>
         </div>
 
-        <!-- 答對正增強慶祝：陽光放射大貼紙卡 -->
+        <!-- 答對正增強慶祝：陽光放射＋專屬主題小動畫卡片！ -->
         <div id="stateRevealView" class="hidden">
           <div class="sun-rays"></div>
           <div id="heardAutoBadge" class="hidden">🎉 聽到你說：「」！</div>
@@ -1006,10 +1507,11 @@
             <div id="revealPraise">答對了！太棒了！</div>
             <div id="revealVisual"></div>
             <div id="revealAnswerName"></div>
+            <div id="revealActionDesc"></div>
             <div id="revealStarsRow"></div>
             <div id="revealCrownBadge" class="hidden">👑 太厲害！過關移出重練！</div>
           </div>
-          <div style="font-size:11px; font-weight:700; color:#64748B; margin-top:4px;">點點看大貼紙會有驚喜喔 ✨</div>
+          <div style="font-size:11px; font-weight:800; color:#64748B; margin-top:4px;">點點看圖片再看一次動畫喔 ✨</div>
         </div>
       </div>
 
@@ -1065,7 +1567,7 @@
 
       <div id="nextRow" class="hidden">
         <button id="undoAutoBtn" class="btn hidden">↩️ 聽錯了，改判沒答對</button>
-        <button id="nextBtn" class="btn">➡️ 下一題</button>
+        <button id="nextBtn" class="btn">🚗 下一題</button>
       </div>
     </footer>
   </section>
@@ -1075,7 +1577,7 @@
     <div id="sumConfettiLayer"></div>
     <div class="modal-box" style="max-width:640px;">
       <div class="modal-head">
-        <h3>🎉 本回合總結報告</h3>
+        <h3>🏁 車車抵達終點！本回合總結</h3>
         <button id="sumCloseBtn" class="close-x">✕</button>
       </div>
       <div class="modal-body">
@@ -1096,14 +1598,14 @@
         </div>
         <div class="setting-box" style="background:#F0F9FF; border-color:#7DD3FC;">
           <div>👑 本回合移出重練：<span id="sumGrad">無</span></div>
-          <div style="margin-top:4px;">🔁 新增／留在重練：<span id="sumRetrainNames">無</span></div>
+          <div style="margin-top:4px;">🔧 新增／留在重練：<span id="sumRetrainNames">無</span></div>
         </div>
         <div id="sumList" style="display:flex; flex-direction:column; gap:6px; max-height:190px; overflow-y:auto;"></div>
         <button id="copyReportBtn" class="btn" style="width:100%; padding:13px; background:#0EA5E9; color:#FFFFFF; box-shadow:0 4px 0 #0369A1;">
           📋 複製紀錄給老師
         </button>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <button id="sumRetryBtn" class="btn" style="padding:11px; background:#10B981; color:#FFFFFF; box-shadow:0 4px 0 #047857;">🔁 再玩一回合</button>
+          <button id="sumRetryBtn" class="btn" style="padding:11px; background:#10B981; color:#FFFFFF; box-shadow:0 4px 0 #047857;">🚗 再玩一回合</button>
           <button id="sumHomeBtn" class="btn" style="padding:11px; background:#E2E8F0; color:#1E293B; box-shadow:0 4px 0 #94A3B8;">🏠 回首頁</button>
         </div>
       </div>
@@ -1118,7 +1620,6 @@
         <button id="closeVoiceModalBtn" class="close-x">✕</button>
       </div>
       <div class="modal-body">
-        <!-- iPad / iPhone 麥克風偵測與測試 -->
         <div class="setting-box" style="background:#ECFDF5; border-color:#6EE7B7;">
           <div style="font-weight:900; color:#065F46; margin-bottom:4px;">🎤 iPad / iPhone 麥克風狀態與測試</div>
           <div id="micEnvStatus" style="font-size:12px; color:#047857; margin-bottom:8px;">偵測中…</div>
@@ -1175,7 +1676,7 @@
       </div>
       <div class="modal-body">
         <div class="setting-box" style="background:#FFF7ED; border-color:#FDBA74;">
-          <div style="font-weight:900; color:#9A3412; margin-bottom:4px;">🔁 目前所有待重練題目（<span id="histRetrainCount">0</span>）</div>
+          <div style="font-weight:900; color:#9A3412; margin-bottom:4px;">🔧 目前所有待重練題目（<span id="histRetrainCount">0</span>）</div>
           <div id="histRetrainList" style="font-size:12px; color:#7C2D12; line-height:1.6;"></div>
         </div>
         <div>
@@ -1207,13 +1708,13 @@
     // 一、定稿類別與完整 74 題逐字題庫（id 1~74，100% 照錄）
     // =========================================================================
     const CATEGORIES = [
-      { id: 'cutlery', name: '餐具', color: '#FF9E64', bg: '#FFF3E8', emoji: '🍽️' },
-      { id: 'appliances', name: '電器', color: '#5BA4F5', bg: '#ECF5FF', emoji: '🔌' },
-      { id: 'daily', name: '日常用品', color: '#45B89E', bg: '#E9FAF6', emoji: '🧴' },
-      { id: 'food', name: '食物', color: '#F59E0B', bg: '#FFFBEB', emoji: '🍱' },
-      { id: 'fruit', name: '水果', color: '#F46B7A', bg: '#FFF0F2', emoji: '🍎' },
-      { id: 'animals', name: '動物', color: '#9D7BF0', bg: '#F4F0FF', badge: '加強練習', emoji: '🐾' },
-      { id: 'vehicles', name: '交通工具', color: '#38BDF8', bg: '#EDF9FF', emoji: '🚌' }
+      { id: 'vehicles', name: '交通工具', color: '#0EA5E9', bg: 'linear-gradient(180deg, #E0F2FE, #BAE6FD)', badge: '人氣最愛', emoji: '🚒' },
+      { id: 'animals', name: '動物', color: '#8B5CF6', bg: 'linear-gradient(180deg, #F5F3FF, #DDD6FE)', badge: '加強練習', emoji: '🐧' },
+      { id: 'cutlery', name: '餐具', color: '#F97316', bg: 'linear-gradient(180deg, #FFF7ED, #FED7AA)', emoji: '🍲' },
+      { id: 'appliances', name: '電器', color: '#3B82F6', bg: 'linear-gradient(180deg, #EFF6FF, #BFDBFE)', emoji: '🌀' },
+      { id: 'daily', name: '日常用品', color: '#14B8A6', bg: 'linear-gradient(180deg, #F0FDFA, #99F6E4)', emoji: '🪥' },
+      { id: 'food', name: '食物', color: '#EAB308', bg: 'linear-gradient(180deg, #FEFCE8, #FEF08A)', emoji: '🍕' },
+      { id: 'fruit', name: '水果', color: '#F43F5E', bg: 'linear-gradient(180deg, #FFF1F2, #FECDD3)', emoji: '🍉' }
     ];
     const CAT_MAP = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 
@@ -1307,7 +1808,6 @@
       { id: 74, category: 'vehicles', answer: '汽車', clues: ['他是交通工具', '他在馬路上開', '他有四個圓圓輪子', '他載著全家去玩'] }
     ];
 
-    // 全部 74 題台灣口語別名與 ASR 常見同音/近音錯字庫
     const ALIAS_MAP = {
       '湯匙': ['湯匙','湯池','湯瓷','湯持','湯食','調羹','勺子','小湯匙','大湯匙'],
       '叉子': ['叉子','插子','茶子','小叉子'],
@@ -1385,7 +1885,6 @@
       '汽車': ['汽車','小汽車','車子','轎車','車車','車']
     };
 
-    // 防誤判兄弟詞表
     const CONFLICT_SIBLINGS = {
       '杯子': ['漱口杯', '刷牙杯', '牙刷杯', '樹口杯', '素口杯'],
       '湯匙': ['飯匙', '飯勺', '飯池', '范匙', '範匙'],
@@ -1396,7 +1895,7 @@
     };
 
     // =========================================================================
-    // 二、全 74 題可愛粗線條繪本風內聯 SVG 插畫庫
+    // 二、靜態四選一插畫庫（SVGS）＋ 74 題專屬主題小動畫庫（ANIM_SVGS）
     // =========================================================================
     const SVGS = {
       '湯匙': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="34" rx="22" ry="26" fill="#CBD5E1" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="34" rx="12" ry="14" fill="#F1F5F9"/><rect x="52" y="56" width="16" height="52" rx="8" fill="#94A3B8" stroke="#2D3748" stroke-width="5"/></svg>`,
@@ -1457,1102 +1956,4 @@
       '獅子': `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#D97706" stroke="#2D3748" stroke-width="5"/><circle cx="60" cy="62" r="28" fill="#FDE047" stroke="#2D3748" stroke-width="4"/><circle cx="49" cy="56" r="4" fill="#2D3748"/><circle cx="71" cy="56" r="4" fill="#2D3748"/><ellipse cx="60" cy="68" rx="6" ry="4" fill="#92400E"/></svg>`,
       '猴子': `<svg viewBox="0 0 120 120"><circle cx="26" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="94" cy="58" r="14" fill="#92400E" stroke="#2D3748" stroke-width="4"/><circle cx="60" cy="60" r="32" fill="#92400E" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="68" rx="22" ry="18" fill="#FDE68A"/><circle cx="50" cy="56" r="4" fill="#2D3748"/><circle cx="70" cy="56" r="4" fill="#2D3748"/></svg>`,
       '企鵝': `<svg viewBox="0 0 120 120"><ellipse cx="60" cy="64" rx="32" ry="42" fill="#1E293B" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="72" rx="20" ry="28" fill="#FFFFFF"/><circle cx="49" cy="48" r="4" fill="#FFFFFF"/><circle cx="71" cy="48" r="4" fill="#FFFFFF"/><path d="M52 56 L68 56 L60 66 Z" fill="#F59E0B"/></svg>`,
-      '青蛙': `<svg viewBox="0 0 120 120"><circle cx="40" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="80" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="66" rx="40" ry="28" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="40" cy="36" r="5" fill="#2D3748"/><circle cx="80" cy="36" r="5" fill="#2D3748"/><path d="M40 72 Q60 86 80 72" fill="none" stroke="#2D3748" stroke-width="4" stroke-linecap="round"/></svg>`,
-      '烏龜': `<svg viewBox="0 0 120 120"><path d="M22 72 C22 34 98 34 98 72 Z" fill="#16A34A" stroke="#2D3748" stroke-width="5"/><circle cx="98" cy="66" r="12" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="26" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/><rect x="74" y="72" width="16" height="16" rx="6" fill="#86EFAC" stroke="#2D3748" stroke-width="4"/></svg>`,
-      '魚兒': `<svg viewBox="0 0 120 120"><path d="M90 60 L110 40 V80 Z" fill="#38BDF8" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><ellipse cx="56" cy="60" rx="38" ry="24" fill="#0EA5E9" stroke="#2D3748" stroke-width="5"/><circle cx="38" cy="54" r="4.5" fill="#FFFFFF"/><circle cx="37" cy="54" r="2.2" fill="#2D3748"/></svg>`,
-      '恐龍': `<svg viewBox="0 0 120 120"><path d="M22 92 L44 64 L52 34 C52 18 92 18 92 38 L82 48 L72 48 L68 92 Z" fill="#4ADE80" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><circle cx="72" cy="32" r="4" fill="#2D3748"/><path d="M40 72 L24 88" stroke="#16A34A" stroke-width="10" stroke-linecap="round"/></svg>`,
-      '公車': `<svg viewBox="0 0 120 120"><rect x="12" y="34" width="96" height="52" rx="12" fill="#FBBF24" stroke="#2D3748" stroke-width="5"/><rect x="22" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="50" y="44" width="22" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><rect x="78" y="44" width="20" height="18" rx="4" fill="#BAE6FD" stroke="#2D3748" stroke-width="3"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="86" cy="88" r="12" fill="#334155"/></svg>`,
-      '火車': `<svg viewBox="0 0 120 120"><rect x="16" y="34" width="88" height="50" rx="10" fill="#3B82F6" stroke="#2D3748" stroke-width="5"/><rect x="26" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><rect x="64" y="44" width="28" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="88" r="11" fill="#1E293B"/><circle cx="86" cy="88" r="11" fill="#1E293B"/></svg>`,
-      '捷運': `<svg viewBox="0 0 120 120"><rect x="10" y="34" width="100" height="52" rx="20" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="64" width="92" height="10" fill="#14B8A6"/><rect x="26" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="54" y="44" width="22" height="16" rx="4" fill="#BAE6FD"/><rect x="82" y="44" width="16" height="16" rx="4" fill="#38BDF8"/></svg>`,
-      '飛機': `<svg viewBox="0 0 120 120"><path d="M12 64 L48 54 L66 18 H80 L70 54 L106 54 L112 64 L70 68 L62 102 H50 L54 68 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/></svg>`,
-      '輪船': `<svg viewBox="0 0 120 120"><rect x="36" y="34" width="48" height="24" rx="6" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><path d="M14 58 H106 L92 88 H28 Z" fill="#0284C7" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><path d="M12 96 Q36 86 60 96 T108 96" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round"/></svg>`,
-      '消防車': `<svg viewBox="0 0 120 120"><rect x="12" y="46" width="96" height="42" rx="10" fill="#EF4444" stroke="#2D3748" stroke-width="5"/><rect x="74" y="54" width="24" height="18" rx="4" fill="#BAE6FD"/><line x1="16" y1="34" x2="72" y2="22" stroke="#E2E8F0" stroke-width="10" stroke-linecap="round"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
-      '救護車': `<svg viewBox="0 0 120 120"><rect x="12" y="38" width="96" height="50" rx="12" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><rect x="14" y="66" width="92" height="8" fill="#EF4444"/><path d="M36 46 V64 M27 55 H45" stroke="#EF4444" stroke-width="7" stroke-linecap="round"/><rect x="74" y="46" width="24" height="18" rx="4" fill="#BAE6FD"/><circle cx="34" cy="90" r="12" fill="#334155"/><circle cx="86" cy="90" r="12" fill="#334155"/></svg>`,
-      '警車': `<svg viewBox="0 0 120 120"><rect x="44" y="28" width="16" height="12" rx="4" fill="#EF4444"/><rect x="60" y="28" width="16" height="12" rx="4" fill="#3B82F6"/><path d="M18 60 L34 38 H86 L102 60 V84 H18 Z" fill="#FFFFFF" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="18" y="64" width="84" height="18" fill="#1E293B"/><circle cx="34" cy="86" r="12" fill="#334155"/><circle cx="86" cy="86" r="12" fill="#334155"/></svg>`,
-      '垃圾車': `<svg viewBox="0 0 120 120"><rect x="12" y="36" width="60" height="50" rx="8" fill="#FDE047" stroke="#2D3748" stroke-width="5"/><rect x="72" y="48" width="36" height="38" rx="8" fill="#FFFFFF" stroke="#2D3748" stroke-width="5"/><circle cx="34" cy="88" r="12" fill="#334155"/><circle cx="88" cy="88" r="12" fill="#334155"/></svg>`,
-      '挖土機': `<svg viewBox="0 0 120 120"><rect x="16" y="66" width="54" height="22" rx="10" fill="#334155"/><rect x="26" y="42" width="36" height="26" rx="6" fill="#FACC15" stroke="#2D3748" stroke-width="5"/><path d="M62 56 L88 26 L104 54 L94 72" fill="none" stroke="#FACC15" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-      '腳踏車': `<svg viewBox="0 0 120 120"><circle cx="32" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><circle cx="88" cy="76" r="20" fill="none" stroke="#2D3748" stroke-width="6"/><path d="M32 76 L54 44 H80 L88 76 M54 44 L62 76 H32" fill="none" stroke="#0EA5E9" stroke-width="6" stroke-linejoin="round"/></svg>`,
-      '汽車': `<svg viewBox="0 0 120 120"><path d="M18 62 L34 36 H86 L102 62 V84 H18 Z" fill="#FB7185" stroke="#2D3748" stroke-width="5" stroke-linejoin="round"/><rect x="38" y="44" width="44" height="16" rx="4" fill="#BAE6FD"/><circle cx="36" cy="84" r="13" fill="#334155"/><circle cx="84" cy="84" r="13" fill="#334155"/></svg>`
-    };
-    function getSvg(name) {
-      return SVGS[name] || `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="44" fill="#FEF3C7" stroke="#2D3748" stroke-width="5"/><text x="60" y="72" text-anchor="middle" font-size="42">⭐</text></svg>`;
-    }
-
-    // =========================================================================
-    // 三、破音字校正 toTtsText()
-    // =========================================================================
-    const ZHANG_PROTECT = [
-      '長在', '長大', '長的', '長得', '長出', '生長', '成長',
-      '校長', '院長', '家長', '船長', '機長', '課長', '組長', '局長', '部長', '市長'
-    ];
-    function toTtsText(text) {
-      if (!text || !state.settings.polyphoneFix) return text;
-      let out = text;
-      const saved = [];
-      ZHANG_PROTECT.forEach((w, idx) => {
-        if (out.includes(w)) {
-          const token = `__ZP_${idx}__`;
-          saved.push([token, w]);
-          out = out.split(w).join(token);
-        }
-      });
-      out = out.replace(/長/g, '常').replace(/盛飯/g, '成飯');
-      saved.forEach(([token, w]) => { out = out.split(token).join(w); });
-      return out;
-    }
-
-    // =========================================================================
-    // 四、狀態與 localStorage 無痛遷移（auditory_open_set_v1）
-    // =========================================================================
-    const STORAGE_KEY = 'auditory_open_set_v1';
-    const MIGRATE_KEYS = [
-      'auditory_open_set_v1',
-      'ruirui_auditory_semi_auto_v1',
-      'ruirui_auditory_final_v1',
-      'ruirui_auditory_ta_tw_v2',
-      'ruirui_auditory_ta_tw_v1',
-      'ruirui_auditory_tashi_v1'
-    ];
-
-    let state = {
-      progress: {},
-      history: [],
-      totalStars: 0,
-      settings: { voiceURI: '', normalRate: 0.90, slowRate: 0.65, polyphoneFix: true, micEnabled: true }
-    };
-
-    let activeMode = 'mixed';
-    let roundQueue = [];
-    let roundIndex = 0;
-    let roundResults = [];
-    let currentQ = null;
-    let hasStarted = false;
-    let usedHelp = false;
-    let wrongCount = 0;
-    let inRescue = false;
-    let revealed = false;
-    let isSpeaking = false;
-    let playToken = 0;
-    let fallbackTimer = null;
-    let availableVoices = [];
-    let audioCtx = null;
-    let lastAutoSnapshot = null;
-
-    function loadState() {
-      for (const k of MIGRATE_KEYS) {
-        try {
-          const raw = localStorage.getItem(k);
-          if (raw) {
-            const p = JSON.parse(raw);
-            if (p.progress) {
-              Object.entries(p.progress).forEach(([key, val]) => {
-                if (val && typeof val === 'object') {
-                  state.progress[key] = {
-                    streak: Math.min(3, Math.max(0, Number(val.streak || val.masteryCount || 0))),
-                    inRetrain: Boolean(val.inRetrain ?? val.retrain ?? val.needsRetrain ?? false)
-                  };
-                }
-              });
-            }
-            if (Array.isArray(p.history)) state.history = p.history;
-            if (typeof p.totalStars === 'number') state.totalStars = p.totalStars;
-            if (p.settings) state.settings = { ...state.settings, ...p.settings };
-            break;
-          }
-        } catch (e) {}
-      }
-      ITEM_DATA.forEach(q => {
-        if (!state.progress[q.id]) {
-          state.progress[q.id] = state.progress[q.answer] || { streak: 0, inRetrain: false };
-        }
-      });
-      saveState();
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    let toastTimer = null;
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
-    }
-
-    // =========================================================================
-    // 五、台灣語音評分 & Web Audio API 木琴音效
-    // =========================================================================
-    function scoreTw(v) {
-      const lang = (v.lang || '').toLowerCase();
-      const name = (v.name || '').toLowerCase();
-      let s = 0;
-      if (['zh-tw', 'zh_tw', 'cmn-hant-tw'].includes(lang)) s += 140;
-      if (['台灣', '臺灣', 'taiwan', 'meijia', '美佳', 'hsiaochen', 'hsiaoyu', 'yunjhe', 'yating', 'hanhan', 'zhiwei', 'google 國語（臺灣）'].some(k => name.includes(k))) s += 100;
-      if (['zh-cn', 'zh-hk', 'zh-sg', 'yue'].some(k => lang.includes(k))) s -= 130;
-      if (lang.startsWith('zh') && s <= 0) s += 10;
-      return s;
-    }
-
-    function loadVoices() {
-      if (!('speechSynthesis' in window)) return;
-      const all = window.speechSynthesis.getVoices() || [];
-      availableVoices = all.filter(v => (v.lang || '').toLowerCase().startsWith('zh') || /台灣|臺灣|國語|meijia/i.test(v.name)).sort((a, b) => scoreTw(b) - scoreTw(a));
-      const sel = document.getElementById('voiceSelect');
-      sel.innerHTML = '';
-      availableVoices.forEach(v => {
-        const o = document.createElement('option');
-        o.value = v.voiceURI;
-        o.textContent = `${scoreTw(v) >= 100 ? '🇹🇼 ' : ''}${v.name} (${v.lang})`;
-        sel.appendChild(o);
-      });
-      if (!state.settings.voiceURI && availableVoices.length) state.settings.voiceURI = availableVoices[0].voiceURI;
-      sel.value = state.settings.voiceURI;
-    }
-
-    function unlockAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-      } catch (e) {}
-    }
-    function tone(freq, dur = 0.14, gain = 0.08, delay = 0) {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime + delay;
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(g); g.connect(audioCtx.destination);
-      osc.start(now); osc.stop(now + dur + 0.02);
-    }
-    const sfxCue = n => tone([523, 587, 659, 784][n - 1] || 523, 0.14, 0.08);
-    const sfxWin = () => { tone(523, 0.12, 0.1, 0); tone(659, 0.12, 0.1, 0.09); tone(784, 0.15, 0.1, 0.18); tone(1046, 0.3, 0.11, 0.27); };
-    const sfxErr = () => { tone(240, 0.12, 0.07, 0); tone(190, 0.16, 0.06, 0.1); };
-
-    function confetti(id = 'confettiLayer', n = 28) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.innerHTML = '';
-      const cols = ['#F43F5E', '#F59E0B', '#10B981', '#0EA5E9', '#A855F7', '#FACC15'];
-      for (let i = 0; i < n; i++) {
-        const p = document.createElement('div');
-        p.className = 'confetti-piece';
-        p.style.left = Math.random() * 100 + '%';
-        p.style.backgroundColor = cols[i % cols.length];
-        p.style.animationDelay = Math.random() * 0.28 + 's';
-        el.appendChild(p);
-      }
-      setTimeout(() => { el.innerHTML = ''; }, 2200);
-    }
-
-    // =========================================================================
-    // 六、半自動 10 秒語音作答引擎（iPad / iPhone Safari 容錯＋寬鬆同義比對）
-    // =========================================================================
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const FILLER_REGEX = /(我知道|我覺得是|答案是|應該是|可能是|它是|他是|就是|叫做|那個|這個|[嗯啊喔哦耶是叫吧嗎呢啦囉了\s.,，。！？!?、~～])/g;
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 55; // 345.58
-
-    let micRec = null;
-    let micActive = false;
-    let micManualStop = false;
-    let micPermDenied = false;
-    let micDeadline = 0;
-    let micTickTimer = null;
-    let micRestartTimer = null;
-    let micAutoDelayTimer = null;
-    let micStartGuardTimer = null;
-    let micLastTranscript = '';
-    let micTestRec = null;
-    let micTestTimer = null;
-
-    function normalizeSpeech(str) {
-      if (!str) return '';
-      return str.toLowerCase().replace(FILLER_REGEX, '');
-    }
-
-    function checkSpeechMatch(rawList, targetAnswer) {
-      const aliases = ALIAS_MAP[targetAnswer] || [targetAnswer];
-      const siblings = CONFLICT_SIBLINGS[targetAnswer] || [];
-
-      for (const raw of rawList) {
-        const clean = normalizeSpeech(raw);
-        if (!clean) continue;
-        if (siblings.some(sib => clean.includes(sib.toLowerCase()))) {
-          return { matched: false, conflict: true, heard: raw };
-        }
-      }
-
-      for (const raw of rawList) {
-        const clean = normalizeSpeech(raw);
-        if (!clean) continue;
-        for (const alias of aliases) {
-          const a = alias.toLowerCase();
-          if (a.length === 1) {
-            if (clean === a || (clean.length <= 3 && clean.includes(a))) {
-              return { matched: true, heard: raw, alias };
-            }
-          } else if (clean.includes(a)) {
-            return { matched: true, heard: raw, alias };
-          }
-        }
-      }
-      return { matched: false, heard: rawList[0] || '' };
-    }
-
-    function stopMic() {
-      micManualStop = true;
-      micActive = false;
-      clearTimeout(micAutoDelayTimer);
-      clearTimeout(micRestartTimer);
-      clearTimeout(micStartGuardTimer);
-      clearInterval(micTickTimer);
-      if (micRec) {
-        try { micRec.onstart = null; micRec.onresult = null; micRec.onerror = null; micRec.onend = null; micRec.abort(); } catch (e) {}
-        micRec = null;
-      }
-      const btn = document.getElementById('bigMicBtn');
-      if (btn) btn.classList.remove('listening', 'need-tap');
-    }
-
-    function updateMicRing(secLeft) {
-      const fg = document.getElementById('micRingFg');
-      const badge = document.getElementById('micSecBadge');
-      const clamped = Math.max(0, Math.min(10, secLeft));
-      badge.textContent = Math.ceil(clamped);
-      fg.style.strokeDashoffset = RING_CIRCUMFERENCE * (1 - clamped / 10);
-      fg.classList.toggle('warn', clamped <= 3);
-    }
-
-    function showAdultConfirm(heardText) {
-      stopMic();
-      const card = document.getElementById('adultConfirmCard');
-      const txt = document.getElementById('adultConfirmText');
-      if (heardText) {
-        txt.textContent = `系統好像聽到：「${heardText}」`;
-        document.getElementById('liveTranscript').textContent = `聽到：「${heardText}」`;
-      } else {
-        txt.textContent = '10 秒內沒有偵測到聲音';
-        document.getElementById('liveTranscript').textContent = '沒聽清楚喔～';
-      }
-      document.getElementById('micPromptPill').textContent = '🤔 沒聽清楚，請爸爸媽媽確認！';
-      card.classList.remove('hidden');
-      document.getElementById('childRetryMicBtn').classList.remove('hidden');
-    }
-
-    function beginMicCountdownAndListen(fromUserTap = false) {
-      if (!currentQ || revealed || inRescue || !state.settings.micEnabled || !SpeechRec) return;
-      stopMic();
-      micManualStop = false;
-      micPermDenied = false;
-      micLastTranscript = '';
-
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-      document.getElementById('questionPrompt').classList.add('hidden');
-      document.getElementById('micAnswerZone').classList.remove('hidden');
-      document.getElementById('childRetryMicBtn').classList.add('hidden');
-
-      const btn = document.getElementById('bigMicBtn');
-      const pill = document.getElementById('micPromptPill');
-      const live = document.getElementById('liveTranscript');
-
-      live.textContent = '我在聽喔，請說答案…';
-      pill.textContent = '換小朋友說答案囉！（10秒）';
-      btn.classList.remove('need-tap');
-      btn.classList.add('listening');
-
-      micDeadline = Date.now() + 10000;
-      updateMicRing(10);
-
-      micTickTimer = setInterval(() => {
-        const left = (micDeadline - Date.now()) / 1000;
-        if (left <= 0) {
-          updateMicRing(0);
-          clearInterval(micTickTimer);
-          const finalCheck = micLastTranscript ? checkSpeechMatch([micLastTranscript], currentQ.answer) : { matched: false };
-          if (finalCheck.matched) {
-            finishCorrect(false, true, finalCheck.heard);
-          } else {
-            showAdultConfirm(micLastTranscript);
-          }
-        } else {
-          updateMicRing(left);
-        }
-      }, 100);
-
-      const startRecInstance = () => {
-        if (micManualStop || micPermDenied || revealed || inRescue) return;
-        try {
-          micRec = new SpeechRec();
-          micRec.lang = 'zh-TW';
-          micRec.interimResults = true;
-          micRec.maxAlternatives = 5;
-          micRec.continuous = false;
-
-          let started = false;
-          if (!fromUserTap) {
-            micStartGuardTimer = setTimeout(() => {
-              if (!started && !micManualStop && !revealed) {
-                stopMic();
-                btn.classList.add('need-tap');
-                pill.textContent = '點一下大麥克風，換小朋友說答案！';
-                live.textContent = 'Safari 需要點一下麥克風';
-                updateMicRing(10);
-              }
-            }, 700);
-          }
-
-          micRec.onstart = () => {
-            started = true;
-            micActive = true;
-            clearTimeout(micStartGuardTimer);
-            btn.classList.remove('need-tap');
-            btn.classList.add('listening');
-          };
-
-          micRec.onresult = (e) => {
-            if (revealed || micManualStop) return;
-            const candidates = [];
-            for (let i = 0; i < e.results.length; i++) {
-              const res = e.results[i];
-              for (let j = 0; j < res.length; j++) {
-                if (res[j].transcript) candidates.push(res[j].transcript);
-              }
-            }
-            if (candidates.length) {
-              micLastTranscript = candidates[0];
-              live.textContent = `聽到：「${micLastTranscript}」`;
-              const check = checkSpeechMatch(candidates, currentQ.answer);
-              if (check.matched) {
-                stopMic();
-                finishCorrect(false, true, check.heard);
-              }
-            }
-          };
-
-          micRec.onerror = (err) => {
-            clearTimeout(micStartGuardTimer);
-            if (err && (err.error === 'not-allowed' || err.error === 'service-not-allowed')) {
-              micPermDenied = true;
-              stopMic();
-              btn.classList.add('need-tap');
-              pill.textContent = '點一下大麥克風允許收音！';
-              live.textContent = '需要麥克風權限';
-              updateMicRing(10);
-            }
-          };
-
-          micRec.onend = () => {
-            micActive = false;
-            clearTimeout(micStartGuardTimer);
-            if (!micManualStop && !micPermDenied && !revealed && !inRescue && Date.now() < micDeadline - 350) {
-              micRestartTimer = setTimeout(startRecInstance, 180);
-            }
-          };
-
-          micRec.start();
-        } catch (err) {
-          clearTimeout(micStartGuardTimer);
-          stopMic();
-          btn.classList.add('need-tap');
-          pill.textContent = '點一下大麥克風，換小朋友說答案！';
-          live.textContent = '點麥克風開始收音';
-          updateMicRing(10);
-        }
-      };
-
-      startRecInstance();
-    }
-
-    function cancelSpeech() {
-      playToken++;
-      clearTimeout(fallbackTimer);
-      isSpeaking = false;
-      stopMic();
-      if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
-
-    function speakOne(rawText, rate, tok, cb) {
-      if (tok !== playToken) return;
-      const text = toTtsText(rawText);
-      if (!('speechSynthesis' in window)) {
-        fallbackTimer = setTimeout(() => { if (tok === playToken) cb(); }, 800);
-        return;
-      }
-      let done = false;
-      const fin = () => { if (!done && tok === playToken) { done = true; clearTimeout(fallbackTimer); cb(); } };
-      try {
-        const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'zh-TW';
-        u.rate = rate;
-        const v = availableVoices.find(x => x.voiceURI === state.settings.voiceURI);
-        if (v) u.voice = v;
-        u.onend = fin;
-        u.onerror = fin;
-        window.speechSynthesis.speak(u);
-        fallbackTimer = setTimeout(fin, Math.max(1500, (text.length * 460) / Math.max(0.4, rate) + 900));
-      } catch (e) { fin(); }
-    }
-
-    function playFourCues(mode = 'start') {
-      if (!currentQ || revealed) return;
-      unlockAudio();
-      cancelSpeech();
-      const tok = playToken;
-
-      if (mode === 'replay' || mode === 'slow' || hasStarted) {
-        usedHelp = true;
-      }
-      hasStarted = true;
-      isSpeaking = true;
-
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-      document.getElementById('childRetryMicBtn').classList.add('hidden');
-      document.getElementById('childReplayBtn').classList.remove('hint');
-
-      if (!inRescue) {
-        document.getElementById('stateWaitView').classList.add('hidden');
-        document.getElementById('stateListenView').classList.remove('hidden');
-        for (let i = 1; i <= 4; i++) {
-          document.getElementById(`cueBadge${i}`).className = `cue-block c${i}`;
-        }
-        document.getElementById('listeningEar').classList.remove('hidden');
-        document.getElementById('questionPrompt').classList.add('hidden');
-        document.getElementById('micAnswerZone').classList.add('hidden');
-      }
-      updateHud();
-
-      const rate = mode === 'slow' ? state.settings.slowRate : state.settings.normalRate;
-      let i = 0;
-      const next = () => {
-        if (tok !== playToken) return;
-        if (i >= 4) {
-          isSpeaking = false;
-          if (!inRescue) {
-            for (let k = 1; k <= 4; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
-            document.getElementById('listeningEar').classList.add('hidden');
-            tone(784, 0.14, 0.08, 0); tone(1046, 0.22, 0.09, 0.08);
-
-            if (state.settings.micEnabled && SpeechRec) {
-              document.getElementById('micAnswerZone').classList.remove('hidden');
-              document.getElementById('micPromptPill').textContent = '準備開麥…';
-              document.getElementById('liveTranscript').textContent = '馬上換小朋友說答案！';
-              updateMicRing(10);
-              micAutoDelayTimer = setTimeout(() => {
-                if (tok === playToken && !revealed && !inRescue) beginMicCountdownAndListen(false);
-              }, 450);
-            } else {
-              document.getElementById('questionPrompt').classList.remove('hidden');
-              document.getElementById('guessPromptText').textContent = wrongCount > 0 ? '再聽一次想想看喔！' : '可以猜囉！';
-            }
-          }
-          updateHud();
-          return;
-        }
-        const n = i + 1;
-        if (!inRescue) {
-          for (let k = 1; k < n; k++) document.getElementById(`cueBadge${k}`).classList.remove('speaking');
-          document.getElementById(`cueBadge${n}`).classList.add('lit', 'speaking');
-        }
-        sfxCue(n);
-        fallbackTimer = setTimeout(() => {
-          speakOne(currentQ.clues[i], rate, tok, () => {
-            i++;
-            fallbackTimer = setTimeout(next, mode === 'slow' ? 680 : 420);
-          });
-        }, 160);
-      };
-      fallbackTimer = setTimeout(next, 140);
-    }
-
-    // =========================================================================
-    // 七、首頁、遊戲控制、撤銷誤判、三錯救援與紀錄結算
-    // =========================================================================
-    function renderHome() {
-      document.getElementById('homeTotalStars').textContent = state.totalStars;
-      const grid = document.getElementById('categoryGrid');
-      grid.innerHTML = '';
-
-      CATEGORIES.forEach(cat => {
-        const items = ITEM_DATA.filter(q => q.category === cat.id);
-        const retCount = items.filter(q => state.progress[q.id]?.inRetrain).length;
-        const doneCount = items.filter(q => (state.progress[q.id]?.streak || 0) >= 3 && !state.progress[q.id]?.inRetrain).length;
-        const pct = Math.round((doneCount / items.length) * 100);
-
-        const card = document.createElement('button');
-        card.className = 'cat-card';
-        card.style.background = cat.bg;
-        card.innerHTML = `
-          <div class="cat-top">
-            <div class="cat-icon">${cat.emoji}</div>
-            <div class="cat-badges">
-              ${cat.badge ? `<span class="badge-pill badge-special">✨ ${cat.badge}</span>` : ''}
-              ${retCount > 0 ? `<span class="badge-pill badge-retrain">重練 ${retCount}</span>` : ''}
-            </div>
-          </div>
-          <div>
-            <div class="cat-title-row">
-              <span class="cat-name">${cat.name}</span>
-              <span class="cat-count">${items.length}題</span>
-            </div>
-            <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${cat.color};"></div></div>
-            <div class="cat-meta">精熟 ${doneCount}/${items.length}</div>
-          </div>
-        `;
-        card.addEventListener('click', () => startMode(cat.id));
-        grid.appendChild(card);
-      });
-
-      const totalRet = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
-      document.getElementById('retryTitle').textContent = `🔁 重練專區 (${totalRet})`;
-      document.getElementById('retryModeBtn').disabled = totalRet === 0;
-    }
-
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function buildQueue(mode) {
-      if (mode === 'retry') return shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
-      if (mode === 'mixed') {
-        const ret = shuffle(ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain)).slice(0, 10);
-        const ids = new Set(ret.map(q => q.id));
-        const norm = shuffle(ITEM_DATA.filter(q => !ids.has(q.id)));
-        return shuffle([...ret, ...norm.slice(0, Math.max(0, 10 - ret.length))]);
-      }
-      const catAll = ITEM_DATA.filter(q => q.category === mode);
-      const ret = shuffle(catAll.filter(q => state.progress[q.id]?.inRetrain));
-      const norm = shuffle(catAll.filter(q => !state.progress[q.id]?.inRetrain));
-      return shuffle([...ret.slice(0, 10), ...norm.slice(0, Math.max(0, 10 - ret.length))]);
-    }
-
-    function startMode(mode) {
-      unlockAudio();
-      loadVoices();
-      cancelSpeech();
-      activeMode = mode;
-      roundQueue = buildQueue(mode);
-      if (!roundQueue.length) return;
-      roundIndex = 0;
-      roundResults = [];
-      document.getElementById('homeScreen').classList.add('hidden');
-      document.getElementById('summaryModal').classList.add('hidden');
-      document.getElementById('playScreen').classList.remove('hidden');
-      loadQuestion(0);
-    }
-
-    function renderStarTrack() {
-      const track = document.getElementById('starTrack');
-      track.innerHTML = '';
-      for (let i = 0; i < roundQueue.length; i++) {
-        const r = roundResults[i];
-        const d = document.createElement('div');
-        d.className = 'star-slot' + (r ? (r.ind ? ' done-ind' : ' done-ast') : (i === roundIndex ? ' current' : ''));
-        d.textContent = r ? (r.ind ? '⭐' : '💖') : '';
-        track.appendChild(d);
-      }
-    }
-
-    function loadQuestion(idx) {
-      cancelSpeech();
-      currentQ = roundQueue[idx];
-      hasStarted = false;
-      usedHelp = false;
-      wrongCount = 0;
-      inRescue = false;
-      revealed = false;
-      isSpeaking = false;
-      lastAutoSnapshot = null;
-
-      document.getElementById('stateWaitView').classList.remove('hidden');
-      document.getElementById('stateListenView').classList.add('hidden');
-      document.getElementById('stateRescueView').classList.add('hidden');
-      document.getElementById('stateRevealView').classList.add('hidden');
-      document.getElementById('peekDrawer').classList.add('hidden');
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-      document.getElementById('judgeRow').classList.remove('hidden');
-      document.getElementById('rescueAdultNote').classList.add('hidden');
-      document.getElementById('nextRow').classList.add('hidden');
-      document.getElementById('undoAutoBtn').classList.add('hidden');
-      document.getElementById('childReplayBtn').classList.add('hidden');
-      document.getElementById('childRetryMicBtn').classList.add('hidden');
-
-      document.getElementById('peekClues').innerHTML = currentQ.clues.map((c, i) => `<span>${i + 1}.${c}</span>`).join('');
-      document.getElementById('peekAnswer').textContent = currentQ.answer;
-      document.getElementById('peekAliases').textContent = (ALIAS_MAP[currentQ.answer] || [currentQ.answer]).join('、');
-
-      renderStarTrack();
-      updateHud();
-    }
-
-    function updateHud() {
-      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
-      document.getElementById('hudIndex').textContent = roundIndex + 1;
-      document.getElementById('hudTotal').textContent = roundQueue.length;
-      document.getElementById('hudCatBadge').textContent = CAT_MAP[currentQ.category]?.name || '';
-
-      const sb = document.getElementById('hudStateBadge');
-      sb.textContent = `${p.inRetrain ? '重練' : '一般'}・${p.streak}/3`;
-      sb.className = `hud-pill ${p.inRetrain ? 'hud-retrain' : ''}`;
-
-      const ab = document.getElementById('hudAssistBadge');
-      ab.textContent = usedHelp ? '已用輔助' : '無輔助';
-      ab.className = `hud-pill ${usedHelp ? 'hud-assist-yes' : 'hud-assist-no'}`;
-
-      document.getElementById('hudWrongBadge').textContent = `錯 ${wrongCount}/3`;
-
-      const mp = document.getElementById('micTogglePill');
-      mp.textContent = `🎤 語音判題：${state.settings.micEnabled ? '開' : '關'}`;
-      mp.classList.toggle('off', !state.settings.micEnabled);
-
-      document.getElementById('childReplayBtn').classList.toggle('hidden', !(hasStarted && !revealed));
-      document.getElementById('adultStartBtn').disabled = hasStarted || revealed;
-      document.getElementById('slowBtn').disabled = !hasStarted || revealed;
-      document.getElementById('correctBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
-      document.getElementById('wrongBtn').disabled = !hasStarted || isSpeaking || inRescue || revealed;
-    }
-
-    function finishCorrect(fromRescue = false, fromAutoMic = false, heardText = '') {
-      if (revealed) return;
-      cancelSpeech();
-      revealed = true;
-      inRescue = false;
-
-      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
-      if (fromAutoMic) {
-        lastAutoSnapshot = {
-          prevStreak: p.streak,
-          prevInRetrain: p.inRetrain,
-          prevStars: state.totalStars
-        };
-      } else {
-        lastAutoSnapshot = null;
-      }
-
-      const ind = !usedHelp && wrongCount === 0 && !fromRescue;
-      let graduated = false;
-
-      if (ind) {
-        p.streak = Math.min(3, p.streak + 1);
-        state.totalStars++;
-        if (p.streak >= 3 && p.inRetrain) {
-          p.inRetrain = false;
-          graduated = true;
-        }
-      } else {
-        p.inRetrain = true;
-      }
-      state.progress[currentQ.id] = p;
-      saveState();
-
-      roundResults.push({
-        id: currentQ.id,
-        answer: currentQ.answer,
-        cat: CAT_MAP[currentQ.category]?.name || '',
-        ind,
-        usedHelp,
-        wrongCount,
-        fromRescue,
-        fromAutoMic,
-        streak: p.streak,
-        inRetrain: p.inRetrain,
-        graduated
-      });
-
-      const autoBadge = document.getElementById('heardAutoBadge');
-      if (fromAutoMic && heardText) {
-        autoBadge.textContent = `🎉 聽到你說：「${heardText}」！`;
-        autoBadge.classList.remove('hidden');
-      } else {
-        autoBadge.classList.add('hidden');
-      }
-
-      document.getElementById('revealPraise').textContent = ind ? '答對了！太棒了！' : '找到答案囉！拍拍手！';
-      document.getElementById('revealVisual').innerHTML = getSvg(currentQ.answer);
-      document.getElementById('revealAnswerName').textContent = currentQ.answer;
-      document.getElementById('revealStarsRow').innerHTML = [1, 2, 3].map(i => `<span style="color:${i <= p.streak ? '#F59E0B' : '#E2E8F0'}">★</span>`).join('');
-      document.getElementById('revealCrownBadge').classList.toggle('hidden', !graduated);
-
-      document.getElementById('stateWaitView').classList.add('hidden');
-      document.getElementById('stateListenView').classList.add('hidden');
-      document.getElementById('stateRescueView').classList.add('hidden');
-      document.getElementById('stateRevealView').classList.remove('hidden');
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-      document.getElementById('childReplayBtn').classList.add('hidden');
-      document.getElementById('childRetryMicBtn').classList.add('hidden');
-      document.getElementById('judgeRow').classList.add('hidden');
-      document.getElementById('rescueAdultNote').classList.add('hidden');
-      document.getElementById('undoAutoBtn').classList.toggle('hidden', !fromAutoMic);
-      document.getElementById('nextRow').classList.remove('hidden');
-      document.getElementById('nextBtn').textContent = roundIndex === roundQueue.length - 1 ? '🎉 看本回合總結' : '➡️ 下一題';
-
-      renderStarTrack();
-      sfxWin();
-      confetti('confettiLayer', 32);
-      speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
-    }
-
-    function undoAutoCorrect() {
-      if (!lastAutoSnapshot || !revealed) return;
-      cancelSpeech();
-      state.progress[currentQ.id] = {
-        streak: lastAutoSnapshot.prevStreak,
-        inRetrain: lastAutoSnapshot.prevInRetrain
-      };
-      state.totalStars = lastAutoSnapshot.prevStars;
-      roundResults.pop();
-      lastAutoSnapshot = null;
-      revealed = false;
-      saveState();
-
-      document.getElementById('stateRevealView').classList.add('hidden');
-      document.getElementById('stateListenView').classList.remove('hidden');
-      document.getElementById('nextRow').classList.add('hidden');
-      document.getElementById('undoAutoBtn').classList.add('hidden');
-      document.getElementById('judgeRow').classList.remove('hidden');
-      renderStarTrack();
-      updateHud();
-      showAdultConfirm(micLastTranscript);
-      showToast('已撤銷誤判，請大人重新確認');
-    }
-
-    function handleWrong() {
-      if (!hasStarted || isSpeaking || inRescue || revealed) return;
-      cancelSpeech();
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-      document.getElementById('childRetryMicBtn').classList.add('hidden');
-
-      wrongCount++;
-      const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
-      p.inRetrain = true;
-      state.progress[currentQ.id] = p;
-      saveState();
-      sfxErr();
-
-      if (wrongCount >= 3) {
-        enterRescue();
-      } else {
-        document.getElementById('childReplayBtn').classList.add('hint');
-        if (state.settings.micEnabled && SpeechRec) {
-          document.getElementById('micPromptPill').textContent = '再聽一次想想看喔！';
-          document.getElementById('childRetryMicBtn').classList.remove('hidden');
-        } else {
-          document.getElementById('guessPromptText').textContent = '再聽一次想想看喔！';
-        }
-        showToast('再聽一次想想看喔！');
-        updateHud();
-      }
-    }
-
-    function enterRescue() {
-      inRescue = true;
-      usedHelp = true;
-      stopMic();
-      document.getElementById('stateListenView').classList.add('hidden');
-      document.getElementById('stateRescueView').classList.remove('hidden');
-      document.getElementById('rescueAdultNote').classList.remove('hidden');
-      document.getElementById('adultConfirmCard').classList.add('hidden');
-
-      const sameCat = ITEM_DATA.filter(q => q.category === currentQ.category && q.id !== currentQ.id);
-      const dist = [];
-      if (Array.isArray(currentQ.fixedDistractors)) {
-        currentQ.fixedDistractors.forEach(name => {
-          const f = sameCat.find(q => q.answer === name);
-          if (f) dist.push(f);
-        });
-      }
-      for (const q of shuffle(sameCat)) {
-        if (dist.length >= 3) break;
-        if (!dist.some(x => x.id === q.id)) dist.push(q);
-      }
-
-      const opts = shuffle([currentQ, ...dist.slice(0, 3)]);
-      const grid = document.getElementById('rescueGrid');
-      grid.innerHTML = '';
-      opts.forEach(opt => {
-        const b = document.createElement('button');
-        b.className = 'rescue-card';
-        b.innerHTML = `<div class="rescue-svg">${getSvg(opt.answer)}</div><div class="rescue-name">${opt.answer}</div>`;
-        b.addEventListener('click', () => {
-          if (opt.id === currentQ.id) {
-            finishCorrect(true, false, '');
-          } else {
-            sfxErr();
-            b.classList.remove('shake-wrong');
-            void b.offsetWidth;
-            b.classList.add('shake-wrong');
-            speakOne('再聽一次想想看喔', state.settings.normalRate, playToken, () => {});
-          }
-        });
-        grid.appendChild(b);
-      });
-      updateHud();
-    }
-
-    function showSummary() {
-      cancelSpeech();
-      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
-      const indCount = roundResults.filter(r => r.ind).length;
-      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
-      const grad = roundResults.filter(r => r.graduated).map(r => r.answer);
-      const retNow = roundResults.filter(r => r.inRetrain).map(r => r.answer);
-
-      state.history.unshift({
-        date: new Date().toLocaleString('zh-TW'),
-        mode: modeName,
-        total: roundResults.length,
-        ind: indCount,
-        auto: autoCount
-      });
-      state.history = state.history.slice(0, 30);
-      saveState();
-
-      document.getElementById('sumMetaText').textContent = `${new Date().toLocaleDateString('zh-TW')}｜${modeName}（共 ${roundResults.length} 題）`;
-      document.getElementById('sumInd').textContent = indCount;
-      document.getElementById('sumAuto').textContent = autoCount;
-      document.getElementById('sumRetrainCount').textContent = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain).length;
-      document.getElementById('sumGrad').textContent = grad.length ? grad.join('、') : '無';
-      document.getElementById('sumRetrainNames').textContent = retNow.length ? retNow.join('、') : '無';
-
-      document.getElementById('sumList').innerHTML = roundResults.map((r, i) => `
-        <div class="result-row">
-          <span>${i + 1}. <b>${r.answer}</b> (${r.cat}) ${r.fromAutoMic ? '🎤' : ''}</span>
-          <span class="tag ${r.ind ? 'tag-ok' : (r.fromRescue ? 'tag-res' : 'tag-ast')}">
-            ${r.ind ? '獨立答對' : (r.fromRescue ? '三錯救援' : '輔助答對')} ${r.streak}/3
-          </span>
-        </div>
-      `).join('');
-
-      document.getElementById('copyReportBtn').textContent = '📋 複製紀錄給老師';
-      document.getElementById('summaryModal').classList.remove('hidden');
-      confetti('sumConfettiLayer', 36);
-    }
-
-    function copyReport() {
-      const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
-      const indCount = roundResults.filter(r => r.ind).length;
-      const autoCount = roundResults.filter(r => r.fromAutoMic).length;
-      const pct = roundResults.length ? Math.round((indCount / roundResults.length) * 100) : 0;
-      const text = [
-        '【AVT 聽覺描述開放式遊戲・練習紀錄】',
-        `時間：${new Date().toLocaleString('zh-TW')}`,
-        `類別：${modeName}（共 ${roundResults.length} 題）`,
-        `獨立無輔助答對：${indCount}/${roundResults.length}（${pct}%）｜自動語音判對：${autoCount} 題`,
-        ...roundResults.map((r, i) => `${i + 1}. ${r.answer}（${r.cat}）：${r.ind ? '獨立答對' : '輔助/救援'}${r.fromAutoMic ? '(語音)' : ''}｜錯${r.wrongCount}次｜累積${r.streak}/3｜${r.inRetrain ? '待重練' : '已過關'}`)
-      ].join('\n');
-
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        document.getElementById('copyReportBtn').textContent = '已複製 ✓';
-        showToast('已複製 ✓ 可直接貼給老師！');
-      } catch (e) {
-        showToast('請長按紀錄複製');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function openHistory() {
-      const rets = ITEM_DATA.filter(q => state.progress[q.id]?.inRetrain);
-      document.getElementById('histRetrainCount').textContent = rets.length;
-      document.getElementById('histRetrainList').textContent = rets.length ? rets.map(q => `${q.answer}(${state.progress[q.id].streak}/3)`).join('、') : '目前全部完成，好棒！';
-      document.getElementById('histLogs').innerHTML = state.history.length ? state.history.map(h => `
-        <div class="result-row">
-          <div><b>${h.mode}</b><div style="font-size:11px; color:#64748B;">${h.date}</div></div>
-          <div>獨立 <b>${h.ind}</b>/${h.total} ${h.auto ? `｜🎤${h.auto}` : ''}</div>
-        </div>
-      `).join('') : '<div style="font-size:13px; color:#64748B;">尚無練習紀錄</div>';
-      document.getElementById('historyModal').classList.remove('hidden');
-    }
-
-    function testMic5s() {
-      if (!SpeechRec) {
-        document.getElementById('testMicResult').textContent = '此瀏覽器不支援 SpeechRecognition，請改用 Safari/Chrome。';
-        return;
-      }
-      if (micTestRec) try { micTestRec.abort(); } catch (e) {}
-      clearTimeout(micTestTimer);
-      const resEl = document.getElementById('testMicResult');
-      resEl.textContent = '🎤 正在收音 5 秒… 請對著麥克風說「湯匙」或「早安」';
-      try {
-        micTestRec = new SpeechRec();
-        micTestRec.lang = 'zh-TW';
-        micTestRec.interimResults = true;
-        micTestRec.onresult = (e) => {
-          const t = e.results[e.results.length - 1][0].transcript;
-          resEl.textContent = `✅ 收到聲音：「${t}」`;
-        };
-        micTestRec.onerror = (err) => {
-          resEl.textContent = `⚠️ 收音錯誤：${err.error}（請確認允許麥克風權限）`;
-        };
-        micTestRec.start();
-        micTestTimer = setTimeout(() => {
-          if (micTestRec) try { micTestRec.stop(); } catch (e) {}
-          if (resEl.textContent.startsWith('🎤')) resEl.textContent = '測試結束（未偵測到明顯語音）';
-        }, 5000);
-      } catch (e) {
-        resEl.textContent = '無法啟動麥克風，請確認為 https:// 正式網址。';
-      }
-    }
-
-    // =========================================================================
-    // 八、初始化與事件綁定
-    // =========================================================================
-    window.addEventListener('load', () => {
-      loadState();
-      renderHome();
-      loadVoices();
-      if ('speechSynthesis' in window) window.speechSynthesis.onvoiceschanged = loadVoices;
-
-      document.getElementById('mixedModeBtn').addEventListener('click', () => startMode('mixed'));
-      document.getElementById('retryModeBtn').addEventListener('click', () => startMode('retry'));
-      document.getElementById('homeHistoryBtn').addEventListener('click', openHistory);
-      document.getElementById('closeHistoryBtn').addEventListener('click', () => document.getElementById('historyModal').classList.add('hidden'));
-
-      document.getElementById('backHomeBtn').addEventListener('click', () => {
-        cancelSpeech();
-        document.getElementById('playScreen').classList.add('hidden');
-        document.getElementById('homeScreen').classList.remove('hidden');
-        renderHome();
-      });
-
-      document.getElementById('bigEarStartBtn').addEventListener('click', () => playFourCues('start'));
-      document.getElementById('adultStartBtn').addEventListener('click', () => playFourCues('start'));
-      document.getElementById('childReplayBtn').addEventListener('click', () => playFourCues('replay'));
-      document.getElementById('slowBtn').addEventListener('click', () => playFourCues('slow'));
-      document.getElementById('togglePeekBtn').addEventListener('click', () => document.getElementById('peekDrawer').classList.toggle('hidden'));
-      document.getElementById('correctBtn').addEventListener('click', () => finishCorrect(false, false, ''));
-      document.getElementById('wrongBtn').addEventListener('click', handleWrong);
-
-      document.getElementById('bigMicBtn').addEventListener('click', () => {
-        unlockAudio();
-        beginMicCountdownAndListen(true);
-      });
-      document.getElementById('childRetryMicBtn').addEventListener('click', () => {
-        unlockAudio();
-        beginMicCountdownAndListen(true);
-      });
-      document.getElementById('confirmRightBtn').addEventListener('click', () => finishCorrect(false, false, ''));
-      document.getElementById('confirmWrongBtn').addEventListener('click', handleWrong);
-      document.getElementById('confirmRetryMicBtn').addEventListener('click', () => {
-        unlockAudio();
-        beginMicCountdownAndListen(true);
-      });
-      document.getElementById('undoAutoBtn').addEventListener('click', undoAutoCorrect);
-
-      document.getElementById('micTogglePill').addEventListener('click', () => {
-        state.settings.micEnabled = !state.settings.micEnabled;
-        saveState();
-        if (!state.settings.micEnabled) {
-          stopMic();
-          document.getElementById('adultConfirmCard').classList.add('hidden');
-          document.getElementById('micAnswerZone').classList.add('hidden');
-          if (hasStarted && !isSpeaking && !inRescue && !revealed) {
-            document.getElementById('questionPrompt').classList.remove('hidden');
-          }
-        }
-        updateHud();
-        showToast(state.settings.micEnabled ? '已開啟 10 秒語音判題' : '已切換回純手動模式');
-      });
-
-      document.getElementById('revealCard').addEventListener('click', () => {
-        if (!revealed || !currentQ) return;
-        const c = document.getElementById('revealCard');
-        c.classList.remove('jelly');
-        void c.offsetWidth;
-        c.classList.add('jelly');
-        unlockAudio();
-        cancelSpeech();
-        speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
-      });
-
-      document.getElementById('nextBtn').addEventListener('click', () => {
-        if (roundIndex < roundQueue.length - 1) {
-          roundIndex++;
-          loadQuestion(roundIndex);
-        } else {
-          showSummary();
-        }
-      });
-
-      document.getElementById('copyReportBtn').addEventListener('click', copyReport);
-      document.getElementById('sumRetryBtn').addEventListener('click', () => startMode(activeMode));
-      document.getElementById('sumHomeBtn').addEventListener('click', () => {
-        document.getElementById('summaryModal').classList.add('hidden');
-        document.getElementById('playScreen').classList.add('hidden');
-        document.getElementById('homeScreen').classList.remove('hidden');
-        renderHome();
-      });
-      document.getElementById('sumCloseBtn').addEventListener('click', () => document.getElementById('summaryModal').classList.add('hidden'));
-
-      const openVoice = () => {
-        stopMic();
-        loadVoices();
-        const isSecure = window.isSecureContext || location.hostname === 'localhost';
-        document.getElementById('micEnvStatus').textContent =
-          `語音辨識：${SpeechRec ? '✅ 支援' : '❌ 不支援'}｜安全連線：${isSecure ? '✅ HTTPS/本機' : '⚠️ 非安全連線（可能擋麥克風）'}`;
-        document.getElementById('testMicResult').textContent = '';
-        document.getElementById('normalRateInput').value = state.settings.normalRate;
-        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
-        document.getElementById('slowRateInput').value = state.settings.slowRate;
-        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
-        document.getElementById('polyphoneToggle').checked = state.settings.polyphoneFix;
-        document.getElementById('voiceModal').classList.remove('hidden');
-      };
-      document.getElementById('homeVoiceBtn').addEventListener('click', openVoice);
-      document.getElementById('adultVoiceBtn').addEventListener('click', openVoice);
-      document.getElementById('closeVoiceModalBtn').addEventListener('click', () => {
-        if (micTestRec) try { micTestRec.abort(); } catch (e) {}
-        clearTimeout(micTestTimer);
-        document.getElementById('voiceModal').classList.add('hidden');
-      });
-      document.getElementById('testMic5sBtn').addEventListener('click', testMic5s);
-
-      document.getElementById('voiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; saveState(); });
-      document.getElementById('normalRateInput').addEventListener('input', e => {
-        state.settings.normalRate = parseFloat(e.target.value);
-        document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);
-        saveState();
-      });
-      document.getElementById('slowRateInput').addEventListener('input', e => {
-        state.settings.slowRate = parseFloat(e.target.value);
-        document.getElementById('slowRateVal').textContent = state.settings.slowRate.toFixed(2);
-        saveState();
-      });
-      document.getElementById('polyphoneToggle').addEventListener('change', e => { state.settings.polyphoneFix = e.target.checked; saveState(); });
-
-      document.getElementById('testBtn1').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他細細長長的', state.settings.normalRate, playToken, () => {}); });
-      document.getElementById('testBtn2').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他長在果樹上面', state.settings.normalRate, playToken, () => {}); });
-      document.getElementById('testBtn3').addEventListener('click', () => { unlockAudio(); cancelSpeech(); speakOne('他可以幫忙盛飯', state.settings.normalRate, playToken, () => {}); });
-
-      document.getElementById('resetAllBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.remove('hidden'));
-      document.getElementById('confirmCancelBtn').addEventListener('click', () => document.getElementById('confirmModal').classList.add('hidden'));
-      document.getElementById('confirmOkBtn').addEventListener('click', () => {
-        ITEM_DATA.forEach(q => { state.progress[q.id] = { streak: 0, inRetrain: false }; });
-        state.history = [];
-        state.totalStars = 0;
-        saveState();
-        document.getElementById('confirmModal').classList.add('hidden');
-        document.getElementById('historyModal').classList.add('hidden');
-        renderHome();
-        showToast('已重置全部進度與紀錄');
-      });
-    });
-  </script>
-</body>
-</html>
+      '青蛙': `<svg viewBox="0 0 120 120"><circle cx="40" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="80" cy="36" r="14" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><ellipse cx="60" cy="66" rx="40" ry="28" fill="#4ADE80" stroke="#2D3748" stroke-width="5"/><circle cx="40" cy="36" r="5" fill="#2D3748"/><circle cx="80" cy="36" r="5" fill="#2D3748"/><path d="M40 72 Q60 86 80 72" fill="none" st
