@@ -197,6 +197,7 @@ const index=run.qs.slice(0,run.i).filter(playableQuestion).length;
 const qs=run.qs.filter(playableQuestion);
 if(index>=qs.length)return null;
 for(const q of qs.slice(index)){
+ refreshSeafood(q);
  if(q.m===6&&q.answer&&q.opts?.length!==10){
   q.art=scenes[q.idx].art;q.opts=sceneCards();q.selected=[]
  }
@@ -352,7 +353,7 @@ if(tokenCard){
  const i=Number(tokenCard[1]);
  return `<span class="picture artSheet art-listen" style="background-position:${i%5*25}% ${i<5?0:100}%" aria-hidden="true"></span>`
 }
-const square=/^(actions|counting|everyday):(\d+)$/.exec(a);
+const square=/^(actions|counting|everyday|town[0-4]):(\d+)$/.exec(a);
 if(square){
  const i=Number(square[2]);
  return `<span aria-hidden="true" class="picture artSheet squareArt art-${square[1]}" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></span>`
@@ -397,8 +398,78 @@ const shops=[
 ['服飾店','上衣','褲子','洋裝'],['理髮店','剪刀','梳子','吹風機'],['花店','玫瑰花','花束','向日葵'],
 ['麵包店','吐司','可頌','法國麵包'],['水果店','西瓜','香蕉','葡萄'],['書店','故事書','字典','地圖冊'],
 ['鞋店','球鞋','拖鞋','雨鞋'],['玩具店','積木','玩具車','小熊玩偶'],['眼鏡行','眼鏡','太陽眼鏡','眼鏡盒'],
-['文具店','鉛筆','橡皮擦','尺'],['甜點店','蛋糕','布丁','馬卡龍'],['魚店','魚','蝦子','螃蟹']
+['文具店','鉛筆','橡皮擦','尺'],['甜點店','蛋糕','布丁','馬卡龍'],['海產店','魚','蝦子','螃蟹']
 ].map(([name,...items],i)=>({name,art:'shop:'+i,items:items.map((name,j)=>({name,art:'item:'+(3*i+j)}))}));
+// The first 12 places retain their original lesson indices and item pictures.
+const morePlaces=[
+ ['加油站','加油機','加油槍','機油','汽車沒油了，要去哪裡加油？'],
+ ['警察局','警車','警察帽','警徽','迷路時，可以去哪裡找警察？'],
+ ['醫院','救護車','聽診器','病床','生病了，要去哪裡看醫生？'],
+ ['超市','購物車','購物籃','貨架','哪裡能推著車買菜？'],
+ ['便利商店','飯糰','茶葉蛋','關東煮','哪裡可以買點心，還能繳費？'],
+ ['消防局','消防車','消防帽','消防水帶','哪裡有幫忙滅火的消防員？'],
+ ['郵局','郵筒','信封','郵票','想寄信，要去哪裡？'],
+ ['圖書館','圖書','借書證','還書箱','想借書，可以去哪裡？'],
+ ['火車站','火車','火車票','鐵軌','要去哪裡搭火車？'],
+ ['機場','飛機','行李箱','護照','要去哪裡搭飛機？'],
+ ['公園','溜滑梯','鞦韆','蹺蹺板','想去戶外的遊戲場，可以去哪裡？'],
+ ['游泳池','蛙鏡','泳帽','游泳圈','想學游泳，可以去哪裡？'],
+ ['幼兒園','娃娃車','小書包','小桌椅','小朋友去哪裡跟老師一起上課？'],
+ ['牙醫診所','牙齒','看牙椅','口腔鏡','牙齒痛，去哪裡看牙醫？'],
+ ['動物醫院','防舔頭套','寵物提籠','受傷的小狗','小狗受傷了，要帶牠去哪裡？'],
+ ['藥局','膠囊','藥錠','藥水','拿著處方箋，可以去哪裡找藥師？'],
+ ['早餐店','三明治','蛋餅','豆漿','早上想吃現煎的蛋餅，去哪裡買？'],
+ ['飲料店','珍珠奶茶','吸管','檸檬茶','哪裡可以選甜度，請店員搖飲料？'],
+ ['自助洗衣店','洗衣機','洗衣精','洗衣籃','去哪裡投錢洗衣服？'],
+ ['汽車修理廠','輪胎','扳手','千斤頂','汽車壞了，要去哪裡修？']
+];
+for(const [i,[name,a,b,c,question]] of morePlaces.entries()){
+ const art=j=>'town'+Math.floor(i/4)+':'+(i%4*4+j);
+ shops.push({name,question,art:art(0),items:[a,b,c].map((name,j)=>({name,art:art(j+1)}))})
+}
+const placeGroups={
+ all:['全部混合',shops.map((_,i)=>i)],
+ new:['新加入的場所',morePlaces.map((_,i)=>i+12)],
+ daily:['生活購物',[0,1,2,5,6,7,8,9,15,16,30]],
+ food:['吃吃喝喝',[3,4,10,11,28,29]],
+ help:['社區服務',[13,17,18,19,24]],
+ care:['醫療保健',[14,25,26,27]],
+ trip:['交通與休閒',[12,20,21,22,23,31]]
+};
+const placePool=key=>(placeGroups[key]||placeGroups.all)[1].map(i=>shops[i]);
+// In sorting questions use alternatives outside the group of related locations.
+// A supermarket also sells food, a library also has books, etc.
+const overlaps=[
+ [0,6,30],[1,9,30],[1,26],[3,4,10,11,15,16,28,29],[5,9,19,24],[7,22,24],[8,23],[12,31],[13,17,14],
+ [14,25,26,27],[15,16,18,19,27],[20,21],[22,23,24],[24,28],[9,18],[2,22],[8,25],[5,7]
+];
+function placeChoices(topic,t,key){
+ const idx=shops.indexOf(t),pool=placePool(key);
+ if(topic==='shop')return cardsFor([t],pool);
+ const avoid=new Set(overlaps.filter(list=>list.includes(idx)).flat());
+ if(idx<12||[18,19,24,27,30,31].includes(idx)){avoid.add(15);avoid.add(16)}
+ if(idx===15||idx===16)for(let j=0;j<12;j++)avoid.add(j);
+ const safe=shops.filter((o,i)=>!avoid.has(i)&&o!==t);
+ return cardsFor([t],safe,pool.filter(o=>safe.includes(o)))
+}
+const placeTopic=q=>q.m===4&&['sort','shop'].includes(q.topic);
+function placeLabel(r){
+ if(!placeTopic(r)||r.week!==week||r.idx!==11)return r.name;
+ return r.name.replace(/魚店$/,'海產店')
+}
+function refreshSeafood(q){
+ if(!placeTopic(q))return;
+ for(const list of [q.deck,q.opts])for(const card of list||[]){
+  if(card[1]==='shop:11')card[0]=shops[11].name
+ }
+ if(q.idx===11&&q.answer&&q.answer[0]!==shops[11].name){
+  const order=q.opts;
+  prepareWeekly(q);
+  if(order?.length===3)q.opts=order;
+  if(q.topic==='shop'&&!q.outcome)q.plays=0
+ }
+}
+
 const moods=[
 ['開心','收到喜歡的禮物','他很開心，笑得好甜。'],
 ['難過','心愛的氣球飛走了','他很難過，流下眼淚。'],
@@ -424,7 +495,7 @@ const stems=[
 ['運動後記得喝水','會覺得口渴',11,9],['上學前先檢查書包','會忘記帶課本',5,2],
 ['冰淇淋快點吃','會融化',7,0],['鞋帶要綁好','會踩到鞋帶',6,8]
 ].map(([stem,name,...wrong],i)=>({stem,name,wrong,example:stem+'，要不然'+name+'。',art:'end:'+i}));
-const topics={shop:'聽店名',sort:'物品命名與歸類',feeling:'情緒形容詞',unit:'量詞'};
+const topics={shop:'聽店名和場所',sort:'物品命名與歸類',feeling:'情緒形容詞',unit:'量詞'};
 const wordCompanions={湯匙:['碗','杯子','盤子'],牙刷:['漱口杯','衛生紙','梳子']};
 const countCards=n=>n*2+1;
 const ruleText=n=>`每題 ${n} 個答案 × 2 ＋ 1 ＝ ${countCards(n)} 張圖卡`;
@@ -498,7 +569,7 @@ function distinctCards(t,pool,key){
 }
 function vocabCards(topic,t){
  if(topic==='feeling')return distinctCards(t,moods,w=>nearMoods.find(g=>g.includes(w.name))||w.name);
- if(topic!=='unit')return cardsFor([t],shops);
+ if(topic!=='unit')return placeChoices(topic,t);
  // Use the pictured quantity, with alternatives that don't accept the same spoken classifier.
  const safe={個:'本張輛艘棵架',條:'輛架本杯朵碗',隻:'本張碗杯棵頂',支:'本張碗杯棵頂',把:'本張輛艘棵架',片:'輛架本杯朵碗',張:'輛架碗杯棵頂',碗:'本張輛架艘頂',杯:'本張輛架艘頂',朵:'本張輛架艘頂',棵:'本張碗杯頂輛',件:'串顆雙本張輛'};
  const pool=t.idx<16?units.slice(0,16):units.slice(16).filter(w=>(safe[t.unit]||'本張把支朵棵頂條輛架艘隻杯碗片').includes(w.unit));
@@ -634,7 +705,7 @@ function sceneSetup(c){
 // Keep the existing weekly record format on the wire so older family devices can sync.
 function modeFor(q){return q.topic==='noise'&&q.m===4?6:q.m}
 function weeklyStrip(){
- const cells=[['詞彙','店家、情緒、量詞','counting:0'],['句型','用「要不然」接句','end:0'],['聽能','人聲中聽句子','actions:0']];
+ const cells=[['詞彙','場所、情緒、量詞','counting:0'],['句型','用「要不然」接句','end:0'],['聽能','人聲中聽句子','actions:0']];
  return `<section class="weekStrip trio" aria-label="本週練習">
  <div class="weekDate"><b>本週練習</b><small>12/28 – 1/3</small></div>
  ${cells.map(([label,sub,art],i)=>btn('setup',`<span class="weekPic">${pic(art)}</span><span><b>${label}</b><small>${sub}</small></span>`,'weekCard',4+i)).join('')}</section>`
@@ -649,11 +720,15 @@ const indexes=stems.map((_,i)=>i),first=Number(c.focus);
 const order=first<0?shuffle(indexes):[first,...shuffle(indexes.filter(i=>i!==first))];
 return order.slice(0,c.count).map(idx=>({m,idx,week,oral:c.level==='open',n:1}))
 }
-const pool=topic==='feeling'?moods:shops;
+const pool=topic==='feeling'?moods:placePool(c.placeGroup);
 return batch(pool,n,sets,(selected,g)=>{
 
-return selected.map(t=>({m,topic,n:1,week,idx:t.id??pool.indexOf(t),item:topic==='sort'?(g===0&&pool[c.focus]===t&&c.focusItem>=0?c.focusItem:Math.floor(Math.random()*3)):null,deck:vocabCards(topic,t)}))
-},topic==='feeling'?moodById(c.focus):pool[+c.focus])
+return selected.map(t=>({
+ m,topic,n:1,week,idx:t.id??shops.indexOf(t),
+ item:topic==='sort'?(g===0&&shops[c.focus]===t&&t.items[c.focusItem]?c.focusItem:Math.floor(Math.random()*3)):null,
+ deck:topic==='feeling'?vocabCards(topic,t):placeChoices(topic,t,c.placeGroup)
+}))
+},topic==='feeling'?moodById(c.focus):pool.find(t=>shops[c.focus]===t))
 }
 function prepareWeekly(q){
 if(q.m===6){
@@ -678,18 +753,18 @@ const t=q.topic==='feeling'?moodById(q.idx):shops[q.idx];
 q.n=1;q.opts=q.deck?.length===3?q.deck:vocabCards(q.topic,t);q.answer=[t.name];q.art=t.art;
 if(q.topic==='sort'){
 const object=t.items[q.item];q.object=object;
-q.cues=['這是什麼？','在哪一家店看得到？'];
+q.cues=['這是什麼？',t.question||'在哪一家店看得到？'];
 if(q.idx===1)q.cues[1]='整理頭髮會用到，在哪一家店？';
 if(q.idx===9)q.cues[1]='做功課時會用到，去哪家店買？';
-q.modelLine='這是'+object.name+'。'+t.name+'裡有'+object.name+'。';
+q.modelLine='這是'+object.name+'。在'+t.name+'看得到'+object.name+'。';
 }else{
 q.cues=[t.name];
-q.modelLine=t.sample||t.name+'裡有'+t.items.map(o=>o.name).join('、')+'。';
+q.modelLine=t.sample||t.name+'有'+t.items.map(o=>o.name).join('、')+'。';
 }
 }
 function weekLead(q){
 if(q.m===5)return `<p class="sentenceStart">${esc(stems[q.idx].stem)}，<strong>要不然</strong>……</p>`;
-if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出物品的名字，再選店家。</b></div>`;
+if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出它的名字，再選地點。</b></div>`;
 return ''
 }
 function weekResult(q){
@@ -702,18 +777,18 @@ return `<div class="weeklyResult">${label}<b>${esc(q.modelLine)}</b></div>`
 }
 function libraryOf(topic){
 stop();
-const emotion=topic==='feeling',pool=emotion?moods:shops;
+const emotion=topic==='feeling',pool=emotion?moods:placePool(cfg?.placeGroup);
 const content=pool.map((t,i)=>`<section class="learnOne">
 ${btn('hearModel',pic(t.art)+'<b>'+esc(t.name)+'</b>'+I('sound'),'learnHead',t.name)}
 ${emotion?`<p>${esc(t.scene)}。</p>${btn('hearModel',esc(t.sample)+I('sound'),'modelBtn',t.sample)}`:
 `<div class="objectRow">${t.items.map(o=>btn('hearModel',pic(o.art)+'<span>'+esc(o.name)+'</span>','studyItem',o.name)).join('')}</div>`}
-${btn('focusThis','練習這一張','subtle',t.id??i)}
+${btn('focusThis','練習這一張','subtle',t.id??shops.indexOf(t))}
 </section>`).join('');
-popup(emotion?'情緒圖卡':'店家和物品',`<p class="intro">點圖聽名稱。${emotion?'想想看，他為什麼有這種感覺？':'請孩子說說店裡還有什麼。'}</p>
+popup(emotion?'情緒圖卡':'店家、場所和物品',`<p class="intro">點圖聽名稱。${emotion?'想想看，他為什麼有這種感覺？':'說說看，這裡還有什麼？'}</p>
 <div class="atlas">${content}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 const deviceSuffix='.auditory-open-for-chfn.listen-forest';
-const key='forest.listen.v1'+deviceSuffix,defaults={rate:.82,clearSpeech:true,voice:'',mic:false,labels:true,reader:'system',autoPlay:true,delaySeconds:2};
+const key='forest.listen.v1'+deviceSuffix,defaults={rate:.82,clearSpeech:true,voice:'',mic:false,labels:true,reader:'system',longTone:true,autoPlay:true,delaySeconds:2};
 let db={settings:{...defaults},log:[],user:[],run:null},volatile=false,notifyTimer;
 try{const d=JSON.parse(localStorage.getItem(key));if(d&&Array.isArray(d.log)){db=d;db.settings={...defaults,...d.settings}}}catch{volatile=true}
 db.run=cleanSavedRun(db.run);
@@ -747,8 +822,130 @@ if(w.days.length>=3)w.retry=false;
 return [...map.values()]
 }
 const reviews=()=>progress().filter(w=>w.retry&&playableQuestion(w.r)&&(!w.r.m?findWord(w.r.name):true));
+// Unlock from the synced practice history, never a second editable counter.
+const rewards=(()=>{
+ const medals=[[10,'小芽','🌱'],[25,'花朵','🌼'],[50,'蝴蝶','🦋'],[75,'彩虹','🌈'],[100,'森林之星','⭐']];
+ const total=()=>db.log.length;
+ const buddy='<img src="buddy.svg" alt="" class="buddy">';
+ let follow=null,game=null,pause=0;
+ function applause(){
+  return `<span class="applause" aria-hidden="true">${buddy}<i>★</i><i>★</i><i>★</i><i>★</i></span>`
+ }
+ function nextGoal(n){
+  const next=Math.min((Math.floor(n/10)+1)*10,medals.find(([k])=>k>n)?.[0]??Infinity);
+  const prize=next===100?'玩翻翻樂':next%10===0?'看松鼠短片':'拿'+medals.find(([k])=>k===next)[1]+'徽章';
+  return '再 '+(next-n)+' 顆'+prize
+ }
+ function pill(){
+  const n=total();
+  return `${buddy}<span><b>橡果樂園</b><small>${n>=100?'翻翻樂已解鎖':nextGoal(n)}</small></span><span class="giftGo" aria-hidden="true">›</span>`
+ }
+ function link(){
+  return btn('prizes',pill(),'giftLink',total())
+ }
+ function refresh(){
+  for(const el of document.querySelectorAll('.giftLink')){
+   if(+el.dataset.v!==total()){el.dataset.v=String(total());el.innerHTML=pill()}
+  }
+ }
+ function clearGame(){
+  clearTimeout(pause);game=null;
+  const video=$('#harvest');
+  if(video)video.pause()
+ }
+ function leave(){
+  clearGame();
+  const go=follow;follow=null;
+  return go
+ }
+ function exitLabel(){return follow?follow.label:'回到原畫面'}
+ function ribbon(n){
+  return `<div class="badgeTrack">${medals.map(([k,label,icon])=>`<div class="${n>=k?'earned':''}" aria-label="${label}徽章，${n>=k?'已取得':'集滿 '+k+' 顆解鎖'}"><span>${icon}</span><b>${label}</b><small>${k} 顆</small></div>`).join('')}</div>`
+ }
+ function hub(){
+  clearGame();
+  const n=total(),newBadge=follow&&medals.find(([k])=>k===n);
+  popup('橡果樂園',`<div class="prizeIntro">${buddy}<div><b>收集了 ${n} 顆橡果！</b><p>${newBadge?"拿到「"+newBadge[1]+"」徽章！":nextGoal(n)}</p>
+  <progress max="100" value="${Math.min(n,100)}" aria-label="翻翻樂解鎖進度"></progress></div></div>
+  ${ribbon(n)}
+  <div class="prizeList">
+  ${btn('movie','<span>松鼠收橡果</span><small>'+(n>=10?'看短片':'10 顆解鎖')+'</small>','filmBtn','',n>=10?'':'disabled')}
+  ${btn('flips','<span>森林翻翻樂</span><small>'+(n>=100?'開始玩':'100 顆解鎖')+'</small>','flipBtn','3',n>=100?'':'disabled')}
+  </div><p class="hint">每滿 10 顆就能看松鼠短片。看影片和玩遊戲都不扣橡果。</p>
+  <div class="row">${btn('close',exitLabel(),'primary')}</div>`,'prizeRoom')
+ }
+ function movie(auto=false){
+  const n=total();
+  if(n<10)return hub();
+  clearGame();
+  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const medal=medals.find(([k])=>k===n);
+  popup(auto?'收集了 '+n+' 顆橡果！':'松鼠收橡果',`<video id="harvest" src="harvest.mp4" muted playsinline controls preload="auto" ${!auto||!motion?'autoplay':''} aria-label="小松鼠接住橡果，放進籃子裡，開心地跳起來。"></video>
+  ${auto&&medal?'<p class="gotMedal">'+medal[2]+' 拿到「'+medal[1]+'」徽章！</p>':''}
+  ${n>=100?btn('flips',I('play')+'玩森林翻翻樂','gold','3'):''}
+  <div class="row">${btn('prizes','橡果樂園','subtle')+btn('close',exitLabel(),'primary')}</div>`,'prizeRoom')
+ }
+ function celebrate(next,label){
+  follow={next,label};
+  if(total()%10===0)return movie(true);
+  hub()
+ }
+ function start(size){
+  if(total()<100)return hub();
+  clearGame();
+  const pairs=[3,4,6].includes(size)?size:3;
+  const options=shuffle([...shops.map(t=>[t.name,t.art]),...nounWords.map((w,i)=>[w,'listen:'+i])]).slice(0,pairs);
+  // Load paired art before the first mismatch is turned back over.
+  if(window.Image)for(const i of new Set(options.map(([,art])=>art.split(':')[0]))){
+   const src=i==='shop'?'shops':i==='listen'?'listening':i;
+   const img=new Image();img.src=src+'.webp'
+  }
+  game={deck:shuffle([...options,...options]),found:new Set(),picks:[],pairs};
+  draw()
+ }
+ function draw(){
+  const {deck,found,picks,pairs}=game,n=found.size/2,win=n===pairs;
+  const cards=deck.map(([name,art],i)=>{
+   const done=found.has(i),open=done||picks.includes(i);
+   return btn('flip',open?pic(art)+'<span>'+esc(name)+'</span>':'<img alt="" src="acorn.svg">',
+    'leafCard'+(open?' front':'')+(done?' paired':''),i,`aria-label="第 ${i+1} 張，${open?esc(name):'翻牌'}${done?'，配對完成':''}" ${open?'disabled':''}`)
+  }).join('');
+  const next=pairs===3?4:6;
+  const msg=win?'全部配對成功！':picks.length===2?'再試一次！':picks.length?'哪張跟它一樣？':n?'配對成功！再找一對。':'翻兩張，找出一樣的圖。';
+  const body=`<div class="flipScore" role="status"><b>${msg}</b><span>${n} / ${pairs} 對</span></div>
+  <div class="leafBoard size${pairs}">${cards}</div>
+  ${win?`<div class="row">${applause()}${btn('flips','再玩一次','secondary',pairs)}${pairs<6?btn('flips','挑戰 '+next+' 對','gold',next):''}</div>`:''}
+  <div class="row">${btn('prizes','橡果樂園','subtle')+btn('close',exitLabel(),'primary')}</div>`;
+  const inside=modal.open&&modal.querySelector('.flipRoom .inside');
+  if(inside){
+   const focus=modal.querySelector('.leafCard:focus')?.dataset.v;
+   inside.innerHTML=body;
+   if(focus!==undefined){
+    const free=[...inside.querySelectorAll('.leafCard:not(:disabled)')];
+    const next=free.find(b=>+b.dataset.v>=+focus)||free[0]||inside.querySelector('[data-a="flips"]');
+    next?.focus({preventScroll:true})
+   }
+  }else popup('森林翻翻樂',body,'prizeRoom flipRoom')
+ }
+ function flip(i){
+  if(!game||!modal.open||total()<100||!game.deck[i]||game.picks.length===2||game.found.has(i)||game.picks.includes(i))return;
+  const g=game;
+  g.picks.push(i);
+  if(g.picks.length===2){
+   const [a,b]=g.picks;
+   if(g.deck[a][1]===g.deck[b][1]){g.found.add(a);g.found.add(b);g.picks=[]}
+   else pause=setTimeout(()=>{
+    if(game===g&&modal.open){g.picks=[];draw()}
+   },1300)
+  }
+  draw()
+ }
+ const milestone=()=>total()>0&&(total()%10===0||medals.some(([k])=>k===total()));
+ return {applause,link,hub,movie,celebrate,leave,start,flip,refresh,milestone}
+})();
+
 function nav(home=false){
-return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight"><span class="glass nuts">${acorn}<span class="nutTotal">${db.log.length}</span></span>${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
+return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight">${home||!db.run?btn('prizes',acorn+'<span class="nutTotal">'+db.log.length+'</span>','glass nuts','','title="橡果樂園"'):'<span class="glass nuts">'+acorn+'<span class="nutTotal">'+db.log.length+'</span></span>'}${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
 }
 function showPage(name,html){
 screen=name;document.body.className=name;
@@ -760,8 +957,10 @@ function close(){
 const restart=resumeAfterSettings&&modal.open&&modal.querySelector('#delaySeconds');
 const refresh=modal.open&&(family.inStudio()||modal.querySelector('#rate'));
 if(!family.confirmLeave())return;
+const continuation=modal.open&&modal.className?.includes('prizeRoom')?rewards.leave():null;
 sync.forgetScreen();
 stop();if(modal.open)modal.close();
+if(continuation)return continuation.next();
 if(refresh&&screen==='inner'&&qnow()){
 if(restart)enterQuestion();else play()
 }
@@ -778,7 +977,7 @@ const r=db.run,review=reviews().length;
 showPage('home',`${nav(true)}<main class="lobby">
 <section class="welcome"><h1>${r?'繼續探險吧！':'今天想玩什麼？'}</h1>
 <p>${r?`${r.title}・第 ${r.i+1} 題，共 ${r.qs.length} 題`:'跟著小松鼠，<span>一起收集橡果！</span>'}</p>
-<div class="quick">${r?btn('resume',I('play')+'繼續練習','gold')+btn('discard','結束這回合','textBtn'):btn('quick',I('play')+'今日挑戰 <small>5 題</small>','gold')}</div></section>
+<div class="quick">${r?btn('resume',I('play')+'繼續練習','gold')+btn('discard','結束這回合','textBtn'):btn('quick',I('play')+'今日挑戰 <small>5 題</small>','gold')}</div>${rewards.link()}</section>
 <section class="tiles" aria-label="選擇遊戲">${modes.slice(0,4).map((m,i)=>btn('setup',`${sprite(i)}<strong>${m}</strong><span class="desc">${subtitles[i]}</span>`,'tile '+themes[i],i)).join('')}</section>
 ${weeklyStrip()}
 <nav class="extras">${btn('studio',I('mic')+'爸媽錄音','glass studioBtn')}${btn('review',I('bag')+'複習背包 <b class="reviewTotal">'+review+'</b>','glass')}${btn('custom',I('cards')+'自訂題庫','glass')}${sync.badge()}</nav>
@@ -913,7 +1112,7 @@ function orderText(q){
 }
 function orderPlay(q){
  const pause='<button id="storyPause" type="button" class="subtle" data-a="pauseStory" hidden>先不播放</button>';
- if(q.solved)return `<section class="orderGame success"><h1>${stepQuestion(q)}</h1>
+ if(q.solved)return `<section class="orderGame success">${rewards.applause()}<h1>${stepQuestion(q)}</h1>
  <p>先自己說說看，也可以點一張圖聽一句。</p>${timeline(q)}
  <div class="row">${btn('orderTell',I('sound')+'聽完整故事','secondary') }${btn('orderRedo',I('redo')+'再排一次','subtle')}</div>
  ${q.model?'<ol class="bookLines">'+orderText(q)+'</ol>':''}
@@ -992,9 +1191,10 @@ function storyReward(q){
 function anotherOrder(q){
  if(!q?.solved||db.run?.config.recorded)return;
  const length=q.order.length;
- finish();record();
- cfg={m:3,bookMode:'sort',length};
- pickBook()
+ finish();record(true,()=>{
+  cfg={m:3,bookMode:'sort',length};
+  pickBook()
+ })
 }
 function bookAgain(r){
  if(r.config.m!==3)return '';
@@ -1112,10 +1312,11 @@ h+=answerChoice('level',level,false);
 h+=field('想練哪一類？',chooser('topic',Object.entries(topics),topic));
 if(topic==='unit')h+=unitSetup(cfg);
 else{
-const pool=topic==='feeling'?moods:shops;
-h+=`<p class="hint">${topic==='shop'?'聽一個店名，找出那家店。':topic==='feeling'?'聽一個形容詞，找出表情。答完再一起說說原因。':'先看圖說出物品名稱，再選出最相關的店家。'}</p>`;
-h+=btn('atlas',I('book')+(topic==='feeling'?'先看情緒圖卡':'先認識店家與物品'),'secondary');
-h+=selectField('focus',topic==='feeling'?'指定一種心情（選填）':'指定一家店（選填）',[[-1,'隨機出題'],...pool.map((t,i)=>[t.id??i,t.name])],cfg.focus);
+const pool=topic==='feeling'?moods:placePool(cfg.placeGroup);
+if(topic!=='feeling')h+=selectField('placeGroup','練習範圍',Object.entries(placeGroups).map(([id,[title,ids]])=>[id,title+'（'+ids.length+'）']),cfg.placeGroup||'all');
+h+=`<p class="hint">${topic==='shop'?'聽名稱，找出那個地方。':topic==='feeling'?'聽一個形容詞，找出表情。答完再一起說說原因。':'先看圖說出名稱，再選出最相關的地方。'}</p>`;
+h+=btn('atlas',I('book')+(topic==='feeling'?'先看情緒圖卡':'先認識場所與物品'),'secondary');
+h+=selectField('focus',topic==='feeling'?'指定一種心情（選填）':'指定店家或場所（選填）',[[-1,'隨機出題'],...pool.map((t,i)=>[t.id??shops.indexOf(t),t.name])],cfg.focus);
 if(topic==='sort'&&cfg.focus>=0){
 const items=shops[cfg.focus].items;
 h+=selectField('focusItem','想練習哪一樣物品？',[[-1,'隨機選物品'],...items.map((t,i)=>[i,t.name])],cfg.focusItem)
@@ -1133,6 +1334,7 @@ h+=selectField('pair','相似音組合',[[-1,'全部混合'],...ids.map(i=>[i,pa
 if(pair>=0)h+=soundGroupUI(pair);
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
 rule=pair<0?'兩個音就二選一，三個音就三選一。':`從 ${sidesOf(pair).length} 張圖卡中選 1 張。`;
+if(db.settings.longTone)h+='<p class="hint">單音會拉長播放，雙字詞維持原速。</p>';
 rule+='<small>聽到哪個詞，就點那張圖。每組的詞輪流當答案，注音和聲調完全相同的詞不會一起出現。</small>'
 }
 if(m===2){
@@ -1155,9 +1357,9 @@ popup(`${sprite(m)}${modes[m]}`,h,themes[m])
 function changeField(k,v){
 stop();
 if(k==='cat')cfg.focusWord='';
-if(k==='topic'||k==='range')cfg.focus=-1;
+if(k==='placeGroup'||k==='topic'||k==='range')cfg.focus=-1;
 if(k==='topic'&&v==='unit'){cfg.n=4;cfg.range='focus'}
-if(k==='focus'||k==='topic')cfg.focusItem=-1;
+if(k==='placeGroup'||k==='focus'||k==='topic')cfg.focusItem=-1;
 cfg[k]=['count','sets','n','pair','focus','focusItem'].includes(k)?Number(v):v;
 const y=modal.scrollTop;
 setup(cfg.m,true);
@@ -1458,7 +1660,8 @@ family.halt();token++;clearTimeout(micTimer);if(rec){let r=rec;rec=null;r.onresu
 activeSpeech=null;if(speaking)synth?.cancel();speaking=false;document.body.classList.remove('talking');
 const b=$('#listenLabel');if(b)b.textContent=qnow()?.plays?'再聽一次':'聽題目';
 }
-function say(lines,slow=false,done=()=>{},delay=360){
+function stretchTone(text){return db.settings.longTone&&Array.from(text).length===1}
+function say(lines,slow=false,done=()=>{},delay=360,contrast=false){
 stop();let t=token,i=0;
 const end=ok=>{if(t!==token)return;activeSpeech=null;speaking=false;document.body.classList.remove('talking');done(ok)};
 if(!synth||!window.SpeechSynthesisUtterance)return end(false);
@@ -1472,6 +1675,10 @@ if(t!==token)return;if(i===lines.length)return end(true);
 const text=lines[i++];
 const u=activeSpeech=new SpeechSynthesisUtterance(text);
 setMandarin(u,voice,db.settings.rate,clear,Array.from(text).length<=3,slow);
+if(contrast&&stretchTone(text)){
+ const factor=slow ? .66 : .69;
+ u.rate=Math.max(.32,Math.min(slow ? .43 : .62,Math.round(u.rate*factor*100)/100))
+}
 let settled=false;
 function finish(ok){if(settled||t!==token)return;settled=true;clearTimeout(timer);if(!ok){synth.cancel();end(false)}else if(i===lines.length)end(true);else setTimeout(next,gap)}
 const timer=setTimeout(()=>finish(false),Math.max(5500,u.text.length*800/u.rate+1700));
@@ -1480,8 +1687,9 @@ try{synth.speak(u)}catch{finish(false)}
 };
 next();
 }
-function readTest(...lines){
-say(lines,false,ok=>{if(!ok)toast('暫時無法播放台灣華語。請改選聲音或用爸媽錄音。')},850)
+function readTest(...lines){return previewWords(lines,true)}
+function previewWords(lines,contrast=false){
+say(lines,false,ok=>{if(!ok)toast('暫時無法播放台灣華語。請改選聲音或用爸媽錄音。')},850,contrast)
 }
 const bgPieces=m=>`<div class="wave">${Array.from({length:9},(_,i)=>`<i style="--height:${[12,21,31,18,39,23,31,16,11][i]}px;--d:${i*.1}s"></i>`).join('')}</div>`;
 function modeType(q){
@@ -1599,7 +1807,7 @@ if(q.m===6)return q.miss?'再試一次，每排各選 2 張':q.plays?'找出聽�
 if(q.topic==='unit'&&q.plays&&!q.miss)return '哪張圖用這個量詞？';
 if(waitingForWords(q))return q.manual?'請家長讀出題目':'先聽，再找圖卡';
 const oral=asksOral(q);
-return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪一家店？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?(q.answer.length>1?'找齊圖卡，順序不限':'找出聽到的圖卡'):'你聽到的是哪一個？'
+return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪裡？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?(q.answer.length>1?'找齊圖卡，順序不限':'找出聽到的圖卡'):'你聽到的是哪一個？'
 }
 // Keep the very same DOM nodes and order when the first sound starts.
 function unlockPictures(q){
@@ -1725,7 +1933,7 @@ q.expression??='未觀察';q.clear??='未觀察';save();play();
 function feedback(q){
 let m=q.m,s=m===3;
 let ans=m===6?sceneResult(scenes[q.idx]):s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
-return `<section class="feedback"><h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
+return `<section class="feedback">${q.outcome==='learn'?'':rewards.applause()}<h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
 ${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
 <div class="row"><b class="chip">${statusNames[q.outcome]}</b>${btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
 ${q.order?`<ol class="bookLines">${orderText(q)}</ol>`:s?`<p>${tales[q.scene][3]}</p>`:''}
@@ -1737,7 +1945,7 @@ ${field('說得清楚嗎？',chooser('clear',['未觀察','清楚','部分清楚
 </details>
 <div class="row foot">${!s?btn('revert','重新作答','subtle'):btn('revisit','回到圖片','subtle')}${btn('next',acorn+(db.run.i+1===db.run.qs.length?'收下橡果，查看成果':s?'收下橡果，下一幕':'收下橡果，下一題'),'primary')}</div></section>`
 }
-function record(){
+function record(withPrize=false,after=null){
 stop();
 const r=db.run,q=qnow();if(!q?.outcome)return;
 let name=q.m===5?q.modelLine:q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、');
@@ -1746,14 +1954,20 @@ const x={session:r.id,...(q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.tr
 db.log.push(x);sync.newLog(x);
 practiceMore(r,q);
 r.i++;
-if(r.i<r.qs.length)return prepare();
-db.run=null;save();summary(r);
+const more=r.i<r.qs.length;
+if(!more)db.run=null;
+save();
+const proceed=()=>{if(more)return prepare();if(after)return after();summary(r)};
+if(withPrize&&rewards.milestone())return rewards.celebrate(proceed,more?'繼續下一題':after?'換個故事':'查看成果');
+return proceed()
 }
 function summary(r){
 const list=db.log.filter(z=>z.session===r.id),n=list.filter(z=>z.outcome==='solo').length;
+if(!list.length)return home();
 const reviewN=list.filter(x=>!['story','solo'].includes(x.outcome)).length;
 const next=r.config;
 showPage('inner',`${nav()}<main class="panel summary"><div class="nutsWon">${list.map(()=>acorn).join('')}</div><h1>收集了 ${list.length} 顆橡果！</h1>
+${rewards.link()}
 <p>${esc(r.title)} · ${list.length} 題${list[0].m!==3?'，首次答對 '+n+' 題':'，故事說完囉！'}</p>
 ${reviewN?'<p>需要再練的題目已放進複習背包。</p>':''}
 <div class="row">${btn('home','回首頁','secondary')}${[0,2].includes(next.m)&&next.cat&&next.cat!=='全部'&&!next.recorded&&!r.retry?btn('mixNext','接著混合練習','primary'):''}${bookAgain(r)}${!r.retry?btn('again','再玩一回合','primary'):btn('review','複習背包','primary')}</div>
@@ -1795,11 +2009,12 @@ return `<div class="field"><h3>系統朗讀聲音</h3>
 <p class="hint" id="voiceHint" role="status">${esc(voiceHint())}</p>
 <div role="group" aria-label="朗讀方式">${chooser('clearSpeech',[[1,'清晰朗讀'],[0,'一般朗讀']],+s.clearSpeech)}</div>
 <label class="slider">語速 <input id="rate" type="range" min=".6" max="1.2" step=".02" value="${s.rate}"><b id="rateText">${s.rate.toFixed(2)} 倍</b></label>
+${field('相似音挑戰・單音長度',chooser('longTone',[[1,'拉長單音'],[0,'原來長度']],+s.longTone))}
 <div class="audition"><label for="testPair">試聽相似音</label>
-<select id="testPair">${pairIds.map(i=>`<option value="${i}">${esc(pairTitle(i))}</option>`).join('')}</select>
-<div class="listenPair" id="testWords">${voiceCheck(pairIds[0])}</div>
+<select id="testPair">${[16,...pairIds.filter(i=>i!==16)].map(i=>`<option value="${i}">${esc(pairTitle(i))}</option>`).join('')}</select>
+<div class="listenPair" id="testWords">${voiceCheck(16)}</div>
 <div class="row">${btn('compare',I('ear')+'連續試聽','secondary')}${btn('test','試聽短句','subtle')}</div>
-<p class="hint">只試聽系統語音。爸媽的錄音會保留原本的音高和語速。</p></div></div>`
+<p class="hint">這裡可試聽系統語音。拉長單音也適用於相似音挑戰的爸媽錄音，只調整播放速度，原始錄音會保留。</p></div></div>`
 }
 function refreshVoices(){
 if(!modal.open||!$('#voice'))return;
@@ -1814,7 +2029,7 @@ ${field('圖卡下方顯示文字',chooser('labels',[[1,'顯示'],[0,'隱藏']],
 ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'],[1,'允許按鍵收音']],+s.mic):'<p>目前瀏覽器沒有支援語音辨識，仍可由家長確認答案。</p>')}
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
-<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。</p>
+<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。每 10 顆有松鼠短片，100 顆解鎖森林翻翻樂。點首頁的「橡果樂園」可看進度，獎勵會隨練習紀錄同步。</p>
 <p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
@@ -1822,7 +2037,7 @@ ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 function review(){
 const rs=reviews().sort((a,b)=>a.r.time-b.r.time);
 popup(I('bag')+'複習背包',`<p>重聽、使用提示或需要再練的題目會放進背包。連續在三個不同日子首次答對，就會移出。中途需要協助時，從頭累積。</p>
-${rs.length?`<div class="reviewList">${rs.map(({r,days},i)=>btn('oneReview',`<span><b>${esc(r.name)}</b><small>${modes[modeFor(r)]} · ${r.date.slice(5)}</small></span><strong>${days.length} / 3 天</strong>`,'rev',i)).join('')}</div>
+${rs.length?`<div class="reviewList">${rs.map(({r,days},i)=>btn('oneReview',`<span><b>${esc(placeLabel(r))}</b><small>${modes[modeFor(r)]} · ${r.date.slice(5)}</small></span><strong>${days.length} / 3 天</strong>`,'rev',i)).join('')}</div>
 <div class="cta">${btn('reviewGo',I('play')+'複習 '+Math.min(rs.length,5)+' 題','primary')}</div>`:'<div class="empty">'+I('bag')+'<b>目前沒有待複習的題目</b>先選一個遊戲玩玩看吧！</div>'}`);
 cfg={rs};
 }
@@ -1849,7 +2064,7 @@ if(editIdx===-1)db.user.push(obj);else db.user[editIdx]=obj;
 save();custom();toast('題目已儲存');modal.scrollTop=modal.scrollHeight;
 });
 function logRows(list){
-return `<div class="rows">${list.map(x=>`<div class="logrow"><b>${esc(x.name)}</b><strong>${statusNames[x.outcome]}</strong><span>${esc([x.date,modes[modeFor(x)],x.type,x.reader?'出題聲音 '+x.reader:'',x.plays>1?'重聽 '+(x.plays-1)+' 次':'',x.slow?'慢聽':'',x.tries?'再試 '+x.tries+' 次':'',x.hints?'提示 '+x.hints+' 次':'',x.naming&&x.naming!=='未觀察'?'物品命名 '+x.naming:'',x.expression==='未觀察'?'':x.expression,x.clear==='未觀察'?'':x.clear].filter(Boolean).join(' · '))}</span>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`
+return `<div class="rows">${list.map(x=>`<div class="logrow"><b>${esc(placeLabel(x))}</b><strong>${statusNames[x.outcome]}</strong><span>${esc([x.date,modes[modeFor(x)],x.type,x.reader?'出題聲音 '+x.reader:'',x.plays>1?'重聽 '+(x.plays-1)+' 次':'',x.slow?'慢聽':'',x.tries?'再試 '+x.tries+' 次':'',x.hints?'提示 '+x.hints+' 次':'',x.naming&&x.naming!=='未觀察'?'物品命名 '+x.naming:'',x.expression==='未觀察'?'':x.expression,x.clear==='未觀察'?'':x.clear].filter(Boolean).join(' · '))}</span>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`
 }
 function daysBack(n){let d=new Date();d.setDate(d.getDate()-n);return day(d)}
 function filtered(){return db.log.filter(x=>x.date>=daysBack(period-1)&&(repFilter<0||modeFor(x)===repFilter))}
@@ -1873,7 +2088,7 @@ ${db.log.length?`<div class="row">${btn('allCsv','匯出所有紀錄','subtle')}
 <p class="hint">只計入收下橡果的題目。${localPrivacy}複製後需自行貼給老師。</p>`,'report');
 }
 function sheet(list){
-return [['日期','時間','遊戲','題目','方式','出題聲音','結果','重聽次數','慢聽','再試次數','額外提示','口語表達','發音清晰度','觀察筆記','物品命名'],...list.map(r=>[r.date,new Date(r.time).toLocaleTimeString('zh-TW',{hour12:false}),modes[modeFor(r)],r.name,r.type,r.reader||'',statusNames[r.outcome],Math.max(0,r.plays-1),r.slow?'有':'無',r.tries,r.hints,r.expression,r.clear,r.note,r.naming||''])];
+return [['日期','時間','遊戲','題目','方式','出題聲音','結果','重聽次數','慢聽','再試次數','額外提示','口語表達','發音清晰度','觀察筆記','物品命名'],...list.map(r=>[r.date,new Date(r.time).toLocaleTimeString('zh-TW',{hour12:false}),modes[modeFor(r)],placeLabel(r),r.type,r.reader||'',statusNames[r.outcome],Math.max(0,r.plays-1),r.slow?'有':'無',r.tries,r.hints,r.expression,r.clear,r.note,r.naming||''])];
 }
 function csv(list){
 const quote=c=>'"'+String(c).replace(/^([\s]*[=+@\-])/,'’$1').replace(/"/g,'""')+'"';
@@ -1882,7 +2097,7 @@ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',
 }
 async function copy(list){
 let scores=list.filter(x=>x.m!==3),n=scores.filter(x=>x.outcome==='solo').length;
-const txt=['【聽聽森林・親子練習】',list[0].date+' 至 '+list.at(-1).date+'　共 '+list.length+' 題',scores.length?'首次答對 '+n+'/'+scores.length+' 題（故事不計）':'看圖說故事',...list.map(r=>[r.date,r.name,r.type,r.reader||'',statusNames[r.outcome],r.naming&&r.naming!=='未觀察'?'物品命名 '+r.naming:'',r.expression==='未觀察'?'':r.expression,r.clear==='未觀察'?'':r.clear,r.note].filter(Boolean).join(' · '))].join('\n');
+const txt=['【聽聽森林・親子練習】',list[0].date+' 至 '+list.at(-1).date+'　共 '+list.length+' 題',scores.length?'首次答對 '+n+'/'+scores.length+' 題（故事不計）':'看圖說故事',...list.map(r=>[r.date,placeLabel(r),r.type,r.reader||'',statusNames[r.outcome],r.naming&&r.naming!=='未觀察'?'物品命名 '+r.naming:'',r.expression==='未觀察'?'':r.expression,r.clear==='未觀察'?'':r.clear,r.note].filter(Boolean).join(' · '))].join('\n');
 try{await navigator.clipboard.writeText(txt);toast('已複製，可貼給老師。')}catch{popup('複製練習紀錄',`<p>請選取下方文字複製。</p><textarea readonly rows="10">${esc(txt)}</textarea>`);modal.querySelector('textarea').select()}
 }
 function startReview(rs){
@@ -1896,9 +2111,9 @@ if(k==='period'){period=+x;return report()}
 if(k==='filter'){repFilter=+x;return report()}
 if(k==='expression'||k==='clear'||k==='naming'){
 q[k]=x;save();
-}else if(k==='mic'||k==='labels'||k==='autoPlay'||k==='clearSpeech'){
+}else if(k==='mic'||k==='labels'||k==='autoPlay'||k==='clearSpeech'||k==='longTone'){
 const on=x==='1';
-if(k==='clearSpeech')stop();
+if(k==='clearSpeech'||k==='longTone')stop();
 if(k==='autoPlay'){
 if(on!==db.settings.autoPlay)resumeAfterSettings=on;
 $('#autoDelay').hidden=!on;
@@ -1954,7 +2169,7 @@ case 'clearCrowd':return babble.clear();
 case 'testClean':case 'testMix':return babble.start({idx:cfg.focus<0?0:cfg.focus},a==='testClean',true);
 case 'focusThis':cfg.focus=+v;cfg.focusItem=-1;cfg.n=1;cfg.sets=1;return setup(cfg.m,true);
 case 'backSetup':return setup(cfg.m,true);
-case 'hearModel':return readTest(v);
+case 'hearModel':return previewWords([v]);
 case 'familiar':{
 q.hints++;save();
 return popup('先認識這些圖卡',`<p>選一張圖試聽。這題會記為使用提示。</p><div class="soundDemo">${q.opts.map(([w,a])=>btn('testWord',pic(a)+'<b>'+esc(w)+'</b><small>'+esc(readings[w])+'</small><small>'+esc(meanings[w]||w)+'</small>','soundTile',w)).join('')}</div><div class="cta">${btn('resume','回到題目','primary')}</div>`)
@@ -1984,7 +2199,11 @@ case 'prompt':if(leadIn)return;q.hints++;save();return family.storyVoice(q,+v);
 case 'example':if(leadIn)return;q.model=true;q.hints++;save();play();return family.storyVoice(q,3);
 case 'storyDone':if(q?.order&&!q.solved)return;return finish();
 case 'sample':if(q.m===6)return babble.start(q,true);return q.order?narrate(q):family.answer(q);
-case 'next':return record();
+case 'next':return record(true);
+case 'prizes':return rewards.hub();
+case 'movie':return rewards.movie();
+case 'flips':return rewards.start(+v);
+case 'flip':return rewards.flip(+v);
 case 'revert':q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
 case 'revisit':q.outcome=null;save();return play();
 case 'settings':return settings();
@@ -2005,7 +2224,7 @@ case 'copyRound':return copy(db.log.filter(x=>x.session===+v));
 case 'copy':return copy(filtered());
 case 'csv':return csv(filtered());
 case 'allCsv':return csv(db.log);
-case 'clear':return popup('清除所有練習紀錄？',`<p>橡果、複習進度及本次回合都會清除，無法復原。自訂題目與語音設定會保留。${sync.warning()}</p><div class="row">${btn('report','保留紀錄','secondary')}${btn('erase','確認清除','danger')}</div>`);
+case 'clear':return popup('清除所有練習紀錄？',`<p>橡果、已解鎖的獎勵、複習進度及本次回合都會清除，無法復原。自訂題目與語音設定會保留。${sync.warning()}</p><div class="row">${btn('report','保留紀錄','secondary')}${btn('erase','確認清除','danger')}</div>`);
 case 'erase':db.log=[];db.run=null;sync.clearProgress();save();return home();
 }
 });
@@ -2143,7 +2362,7 @@ stop();
 const p=plan(q,part),mark=part!=='answer';
 function useSystem(){
 if(mark)q.currentReader='系統';
-say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},delay)
+say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},delay,q.m===1)
 }
 if(!p)return useSystem();
 const ticket=sequence,clips=p.keys.map(fetchURL);
@@ -2173,8 +2392,8 @@ done(true)
 };
 media.onerror=fail;
 active.timeout=setTimeout(fail,50000);
-media.defaultPlaybackRate=slow ? 0.8 : 1;
-media.src=url;media.preservesPitch=true;media.playbackRate=media.defaultPlaybackRate;
+media.defaultPlaybackRate=q.m===1&&stretchTone(lines[0])?(slow ? .58 : .72):(slow ? .8 : 1);
+media.src=url;media.preservesPitch=true;if('webkitPreservesPitch' in media)media.webkitPreservesPitch=true;media.playbackRate=media.defaultPlaybackRate;
 try{const promise=media.play();promise?.catch(fail)}catch(error){fail(error)}
 }
 if(clip.url)start(clip.url);else clip.pending.then(start)
@@ -2193,10 +2412,15 @@ function catalog(m){
 if(m>=4){
 const entries=m===6?scenes.map((_,idx)=>({m,week,idx,topic:'noise'})):m===5?stems.map((_,idx)=>({m,week,idx,oral:true})):
 [...shops.map((_,idx)=>({m,week,idx,topic:'shop',item:null})),...moods.map(t=>({m,week,idx:t.id,topic:'feeling',item:null})),...units.map((_,idx)=>({m,week,idx,topic:'unit',item:null})),...shops.flatMap((t,idx)=>t.items.map((_,item)=>({m,week,idx,topic:'sort',item})))];
-return entries.map(spec=>{
+const lessons=entries.map(spec=>{
 const q={...spec};prepareWeekly(q);
 return {id:lessonId(q),name:q.object?.name||q.prompt||q.answer[0],group:m===6?'人聲中聽句子':topics[q.topic]||'要不然',art:q.object?.art||q.art,lines:q.cues,spec}
-})
+});
+if(m===4){
+ const old=lessonId({week,m:4,idx:11,item:null,topic:'shop',cues:['魚店']});
+ if(has('dad',old)||has('mom',old))lessons.push({id:old,name:'原店名錄音',group:'舊版備份',art:'shop:11',lines:['舊版錄音僅供試聽。請選海產店錄製新名稱。'],archived:true})
+}
+return lessons
 }
 if(m===0)return bank().map(w=>({id:clueId(w),name:w.name,group:w.cat,art:w.art,lines:w.clues.slice(0,4),word:w.name})).concat(archivedClues());
 if(m===1)return pairIds.flatMap(i=>{
@@ -2247,7 +2471,7 @@ const speaker=validSpeaker(source())?source():item?plan(item)?.person||'dad':pre
 const p=pane={m,list,index:Math.max(index,0),speaker};
 popup(I('mic')+'爸媽錄音','<p>正在開啟錄音庫…</p>','studio');
 await loaded;if(p!==pane)return;
-if(m===0)p.list=catalog(0);
+if(m===0||m===4)p.list=catalog(m);
 if(failed){modal.querySelector('.inside').innerHTML='<p>無法使用這個瀏覽器的錄音儲存空間。請使用一般瀏覽模式並允許網站儲存資料，再重新開啟遊戲。原有的家長讀題仍可使用。</p>';return}
 render();
 }
@@ -2261,12 +2485,12 @@ endPreview();Object.assign(pane,{m,index,speaker,list:catalog(m),draft:null,note
 }
 function scriptCard(it,m){
 const visual=m===3?storyArt(it.scene):pic(it.art);
-return `<div class="readCard">${visual}<div><small>${m===0?'請念線索，別說出答案':m===3?esc(it.name):m===6?'只念這句，遊戲會自動加上人聲':m>=4?'請照著念，別說出答案':'請只念這個詞'}</small>${it.lines.map(x=>`<b>${esc(x)}</b>`).join('')}${m===1?`<span>${esc(readings[it.name])}</span>`:''}</div></div>`
+return `<div class="readCard">${visual}<div><small>${it.archived?'舊版備份':m===0?'請念線索，別說出答案':m===3?esc(it.name):m===6?'只念這句，遊戲會自動加上人聲':m>=4?'請照著念，別說出答案':'請只念這個詞'}</small>${it.lines.map(x=>`<b>${esc(x)}</b>`).join('')}${m===1?`<span>${esc(readings[it.name])}</span>`:''}</div></div>`
 }
 function render(){
 if(!pane)return;
 endPreview();
-const {speaker,m,index,list,draft}=pane,it=current(),k=itemKey(),saved=ids.has(k),recorded=list.filter(x=>has(speaker,x.id));
+const {speaker,m,index,list,draft}=pane,it=current(),k=itemKey(),saved=ids.has(k),recorded=list.filter(x=>!x.archived&&has(speaker,x.id));
 const choices=list.map((x,i)=>m===3&&bookOf(x.scene)!==bookOf(it.scene)?'':`<option value="${i}" ${i===index?'selected':''}>${has(speaker,x.id)?'✓ ':''}${esc(m===3?x.name:x.group+' · '+x.name)}</option>`).join('');
 const common=recorded.filter(it=>has(speaker==='dad'?'mom':'dad',it.id));
 const bothOK=m===1?common.some(it=>sidesOf(it.pair).every(j=>common.some(x=>x.pair===it.pair&&x.side===j))):common.length>0;
@@ -2279,7 +2503,7 @@ ${m===3?storyChooser(it):''}<div class="clipTitle"><label for="clipSelect">選�
 ${scriptCard(it,m)}
 <div id="recordArea"></div>
 <div id="studioStatus" role="status" aria-live="polite">${esc(pane.note||'')}</div>
-${saved&&!draft?`<div class="clipUse">${btn('familySingle',I('play')+'用這段出題','primary')}${btn('familyDelete','刪除這段','subtle')}</div>`:''}
+${saved&&!draft?`<div class="clipUse">${it.archived?'':btn('familySingle',I('play')+'用這段出題','primary')}${btn('familyDelete','刪除這段','subtle')}</div>`:''}
 ${recorded.length&&!draft?`<div class="familyLibrary"><b>${titles[speaker]}的錄音</b>${btn('familyRound','只練錄好的題目','secondary')}
 ${bothOK?btn('familyBoth',I('sound')+'爸媽輪流出題','secondary joint'):'<small class="joint">兩人都錄好'+(m===1?'同一組的所有詞':'同一題')+'，就能輪流出題。</small>'}
 <div class="clipLinks">${list.map((x,i)=>has(speaker,x.id)?btn('familyPick',esc(x.name),i===index?'active':'',i):'').join('')}</div></div>`:''}
@@ -2297,7 +2521,7 @@ const p=pane,k=itemKey(),d=p.draft,saved=ids.has(k),area=$('#recordArea');
 endPreview();
 const can=window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder;
 area.innerHTML=`${d||saved?`<div class="soundCheck"><b>${d?'試聽新錄音':titles[p.speaker]+'已錄好'}</b><audio controls playsinline preload="metadata" aria-label="試聽錄音"></audio></div>`:''}
-${d?`<div class="row">${btn('familyDiscard','捨棄重錄','secondary')}${btn('familySave',I('check')+(saved?'取代舊錄音':'儲存錄音'),'primary')}</div>`:`<div class="recordMain">
+${current().archived?'':d?`<div class="row">${btn('familyDiscard','捨棄重錄','secondary')}${btn('familySave',I('check')+(saved?'取代舊錄音':'儲存錄音'),'primary')}</div>`:`<div class="recordMain">
 ${can?btn('familyRecord',I('mic')+(saved?'重新錄音':'開始錄音'),'primary capture'):'<span>目前無法直接錄音，請在 Safari 或 Chrome 開啟，或選擇音檔。</span>'}
 <input type="file" id="clipFile" hidden accept="audio/*,.m4a,.mp3,.wav,.webm,.ogg"><button type="button" data-a="familyImport" class="subtle">選擇音檔</button></div>`}`;
 if(d||saved){
@@ -2395,7 +2619,7 @@ finally{p.saving=false;if(p===pane)disableOther(false)}
 }
 function run(single,both=false){
 const {list,speaker,m}=pane;
-let items=single?[current()]:list.filter(it=>has(speaker,it.id));
+let items=(single?[current()]:list).filter(it=>!it.archived&&has(speaker,it.id));
 if(both)items=items.filter(it=>has(speaker==='dad'?'mom':'dad',it.id));
 if(!items.length)return;
 if(m===1&&!single){
@@ -2436,7 +2660,7 @@ const config={m,level:'0',recorded:rounds,reader:both?'both':speaker};
 exit();startRecordingPractice(config)
 }
 function playable(m){
-return catalog(m).filter(x=>has('dad',x.id)||has('mom',x.id))
+return catalog(m).filter(x=>!x.archived&&(has('dad',x.id)||has('mom',x.id)))
 }
 async function familyGames(){
 if(pane&&!confirmLeave())return;
@@ -2626,6 +2850,7 @@ function paint(){
  }
  for(const e of document.querySelectorAll('[data-sync-wait]'))e.disabled=busy||pairing;
  for(const e of document.querySelectorAll('.nutTotal'))e.textContent=db.log.length;
+ rewards.refresh();
  for(const e of document.querySelectorAll('.reviewTotal'))e.textContent=reviews().length;
 }
 const explain='同步包含現有和日後儲存的爸媽錄音、自訂題目、完成的練習紀錄與觀察筆記。當前回合、聲音和語速設定留在各裝置。';
@@ -2744,6 +2969,7 @@ async function apply(data,revision){
  if(!save())throw Error('這台裝置空間不足，請匯出紀錄並檢查儲存空間。');
  if(delta.length)family.refreshClips();
  if(modal.open&&modal.classList.contains('report'))report();
+ if(modal.open&&modal.querySelector('.prizeIntro'))rewards.hub();
  if(screen==='inner'&&qnow()&&!qnow().outcome&&!modal.open&&!speaking)family.prime(qnow());
  return true
 }
