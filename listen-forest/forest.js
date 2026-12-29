@@ -841,18 +841,15 @@ if(w.days.length>=3)w.retry=false;
 return [...map.values()]
 }
 const reviews=()=>progress().filter(w=>w.retry&&playableQuestion(w.r)&&(!w.r.m?findWord(w.r.name):true));
-// Unlock from the synced practice history, never a second editable counter.
+// Only a locally completed question can start a reward. A synced count is display-only.
 const rewards=(()=>{
  const medals=[[10,'小芽','🌱'],[25,'花朵','🌼'],[50,'蝴蝶','🦋'],[75,'彩虹','🌈'],[100,'森林之星','⭐']];
  const total=()=>db.log.length;
  const buddy='<img src="buddy.svg" alt="" class="buddy">';
- let follow=null,game=null,pause=0;
- function applause(){
-  return `<span class="applause" aria-hidden="true">${buddy}<i>★</i><i>★</i><i>★</i><i>★</i></span>`
- }
- const every=10;
- const canPlay=n=>medals.some(([k])=>n>=k);
- const untilFilm=n=>every-n%every;
+ const titles={film:'松鼠短片',game:'森林小遊戲'};
+ const rules={film:{early:[10,25,40,55],step:20},game:{early:[20,50],step:50}};
+ const kinds=Object.keys(rules);
+ const games={flip:'森林翻翻樂',bubble:'橡實泡泡',pond:'青蛙過河',picnic:'動物野餐',hide:'松鼠躲貓貓',puzzle:'森林拼圖'};
  const films=[
   ['balloon','彩虹氣球','氣球飛過彩虹，把橡實送進松鼠的籃子。'],
   ['snow','雪橇大冒險','小松鼠乘著雪橇，沿路收集三顆橡實。'],
@@ -861,169 +858,317 @@ const rewards=(()=>{
   ['night','星空探險','火箭飛過星空，橡實像流星一樣落進籃子。'],
   ['harvest','樹下撿橡實','小松鼠撿起橡實，拋進籃子，開心地跳起來。']
  ];
- // Keep a shuffled viewing order on this device. Entitlement always comes from the synced log.
- const names=films.map(([name])=>name);
- let bag=Array.isArray(db.cinema?.left)?[...new Set(db.cinema.left.filter(id=>names.includes(id)))]:[];
- let last=db.cinema?.last,loading=null,current=null;
- function upcoming(){
-  if(!bag.length){
-   bag=shuffle(names);
-   if(bag[0]===last)bag.push(bag.shift())
-  }
-  return bag[0]
+ const choices={film:films.map(f=>f[0]),game:Object.keys(games)};
+ let follow=null,active=null,loading=null,timer=0,serial=0;
+ const lowMotion=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+ function applause(){
+  return `<span class="applause" aria-hidden="true">${buddy}<i>★</i><i>★</i><i>★</i><i>★</i></span>`
+ }
+ function goal(kind,n){
+  const {early,step}=rules[kind],base=early.at(-1);
+  const i=early.findIndex(k=>k>n);
+  const prev=i>=0?(early[i-1]||0):base+Math.floor((n-base)/step)*step;
+  const target=i>=0?early[i]:prev+step;
+  return {prev,target,left:target-n,percent:100*(n-prev)/(target-prev)}
+ }
+ const due=n=>n>0?kinds.find(k=>goal(k,n-1).target===n):undefined;
+ // Reconstruct the current shuffled set from the earned rewards, including synced entries.
+ function pool(kind){
+  const all=choices[kind],past=db.log.map(x=>x.forestGift).filter(x=>x?.kind===kind&&all.includes(x.id));
+  const used=past.length%all.length;
+  const excluded=used?past.slice(-used).map(x=>x.id):[past.at(-1)?.id||(kind==='film'?db.cinema?.last:null)];
+  return all.filter(id=>!excluded.includes(id))
  }
  async function warm(){
-  if(untilFilm(total())!==1||!window.fetch||window.navigator?.connection?.saveData)return;
-  const id=upcoming();
-  if(loading?.id===id)return;
-  const pending=loading={id};
+  if(goal('film',total()).left!==1||!window.fetch||window.navigator?.connection?.saveData)return;
+  if(loading?.at===total()+1)return;
+  const id=shuffle(pool('film'))[0],pending=loading={id,at:total()+1};
   try{
-   const response=await fetch(id+'.mp4',{cache:'force-cache'});
-   if(!response.ok)throw Error();
-   const blob=await response.blob();
+   const r=await fetch(id+'.mp4',{cache:'force-cache'});
+   if(!r.ok)throw Error();
+   const blob=await r.blob();
    if(loading===pending&&blob.size&&blob.type.startsWith('video/'))pending.blob=blob
   }catch{if(loading===pending)loading=null}
  }
- function nextGoal(n){
-  if(!canPlay(n))return '再 '+untilFilm(n)+' 顆看短片、玩翻翻樂';
-  return '再 '+untilFilm(n)+' 顆看短片'
+ function earn(row){
+  const at=total()+1,kind=due(at);
+  if(!kind)return;
+  const bag=pool(kind);
+  const id=kind==='film'&&loading?.at===at&&bag.includes(loading.id)?loading.id:shuffle(bag)[0];
+  row.forestGift={kind,at,id}
  }
- function pill(){
-  const n=total();
-  return `${buddy}<span><b>橡實樂園</b><small>${canPlay(n)?'翻翻樂已解鎖 · ':''}${nextGoal(n)}</small></span><span class="giftGo" aria-hidden="true">›</span>`
+ const frame=(body,box='0 0 100 100')=>`<svg viewBox="${box}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+ const signs={
+  film:frame('<rect x="7" y="17" width="86" height="68" rx="17" fill="#6853b1" stroke="#473977" stroke-width="5"/><path d="M17 28H83M17 74H83" stroke="#fff7df" stroke-width="8" stroke-dasharray="3 13"/><path d="M41 37V64L65 51Z" fill="#fff3a8" stroke="#fff3a8" stroke-width="4"/>'),
+  game:frame('<path d="M32 25H68Q85 25 89 45L95 72Q96 93 78 84L64 70H36L22 84Q4 93 5 72L11 45Q15 25 32 25Z" fill="#26ad92" stroke="#146250" stroke-width="5"/><path d="M21 48H41M31 38V58" stroke="#fff8e1" stroke-width="8"/><circle cx="65" cy="54" r="6.5" fill="#ffdd60"/><circle cx="77" cy="41" r="6.5" fill="#ff9d84"/>'),
+  lock:frame('<path d="M27 44V32A23 23 0 1 1 73 32V45" stroke="currentColor" stroke-width="12"/><rect x="13" y="40" width="74" height="53" rx="14" fill="currentColor"/><path d="M50 61V72" stroke="white" stroke-width="11"/>')
+ };
+ function rail(kind,n,compact=false){
+  const {target,percent,left}=goal(kind,n);
+  return `<span class="prizeRoute ${kind}" aria-label="${titles[kind]}，再 ${left} 顆，累計 ${target} 顆">${signs[kind]}<span class="routeDetails"><span class="routeText"><b>${compact?(kind==='game'?'遊戲':'短片'):titles[kind]}</b><strong>再 ${left} 顆</strong></span><span class="trailBar"><i style="width:${percent}%"></i></span></span>${compact?'':`<span class="routeGoal">${signs.lock}${target} 顆</span>`}</span>`
+ }
+ function pill(n){
+  return kinds.map(k=>rail(k,n,true)).join('')
  }
  function link(){
-  return btn('prizes',pill(),'giftLink',total())
+  return btn('prizes',pill(total())+'<span class="giftGo" aria-hidden="true">›</span>','giftLink',total(),'title="橡實樂園"')
+ }
+ function forecast(){
+  const next=total()+1,kind=due(next);
+  return `<div class="giftPreview" data-n="${next}">${kind?`<b class="nearGift">${signs[kind]}收下這顆就能${kind==='film'?'看短片':'玩遊戲'}！</b>`:pill(total())}</div>`
  }
  function refresh(){
   for(const el of document.querySelectorAll('.giftLink')){
-   if(+el.dataset.v!==total()){el.dataset.v=String(total());el.innerHTML=pill()}
+   if(+el.dataset.v!==total()){el.dataset.v=String(total());el.innerHTML=pill(total())+'<span class="giftGo" aria-hidden="true">›</span>'}
   }
+  const h=$('.giftPreview');
+  if(h&&+h.dataset.n!==total()+1)h.outerHTML=forecast()
  }
- function clearGame(){
-  clearTimeout(pause);game=null;
-  const video=$('#harvest');
-  if(video)video.pause();
-  if(current?.url)URL.revokeObjectURL(current.url);
-  current=null
- }
- function leave(){
-  clearGame();
-  const go=follow;follow=null;
-  return go
- }
- function exitLabel(){return follow?follow.label:'回到原畫面'}
  function ribbon(n){
   return `<div class="badgeTrack">${medals.map(([k,label,icon])=>`<div class="${n>=k?'earned':''}" aria-label="${label}徽章，${n>=k?'已取得':'集滿 '+k+' 顆解鎖'}"><span>${icon}</span><b>${label}</b><small>${k} 顆</small></div>`).join('')}</div>`
  }
  function hub(){
-  clearGame();
-  const n=total(),newBadge=follow&&medals.find(([k])=>k===n),unlocked=canPlay(n);
-  const nuts=Array.from({length:every},(_,i)=>`<span class="${i<n%every?'full':''}">${acorn}</span>`).join('');
-  popup('橡實樂園',`<div class="prizeIntro">${buddy}<div><b>收集了 ${n} 顆橡實！</b>
-  <p>${nextGoal(n)}</p><div class="nutRow" role="img" aria-label="離下一部短片還差 ${untilFilm(n)} 顆橡實">${nuts}</div></div></div>
-  ${newBadge?'<p class="gotMedal">'+newBadge[2]+' 拿到「'+newBadge[1]+'」徽章！</p>':''}
-  ${ribbon(n)}
-  <div class="prizeList">
-  ${btn('movie','<span class="filmArt"><img src="balloon.webp" alt=""></span><span>松鼠小劇場</span><small>'+(n>=every?I('play')+'隨機看一部':every+' 顆解鎖')+'</small>','filmBtn','',n>=every?'':'disabled')}
-  ${btn('flips','<span class="flipArt" aria-hidden="true">'+acorn+acorn+'</span><span>森林翻翻樂</span><small>'+(unlocked?I('play')+'開始玩':'拿到小芽就能玩')+'</small>','flipBtn','3',unlocked?'':'disabled')}
-  </div><p class="hint">每集滿 10 顆，隨機播放一部短片。<br>看短片、玩遊戲都不扣橡實。</p>
-  <div class="row">${btn('close',exitLabel(),'primary')}</div>`,'prizeRoom')
- }
- function movie(auto=false){
+  if(active||follow)return;
   const n=total();
-  if(n<every)return hub();
-  clearGame();
-  const id=upcoming(),[,title,description]=films.find(([name])=>name===id);
-  const url=loading?.id===id&&loading.blob?URL.createObjectURL(loading.blob):null;
-  loading=null;
-  current={id,url};
-  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-  const medal=auto&&medals.find(([k])=>k===n);
-  const play=!auto||!motion;
-  popup(auto?'收集了 '+n+' 顆橡實！':'松鼠小劇場',`<div class="filmTitle"><b>${title}</b>
-  ${btn('replayFilm',I('redo')+'再看一次','subtle')}</div>
-  <video id="harvest" data-film="${id}" src="${url||id+'.mp4'}" poster="${id}.webp" muted playsinline controls preload="auto" ${play?'autoplay':''} aria-label="${description}"></video>
-  <div id="filmError" role="status" hidden>影片暫時無法播放，請重試或換一部。${btn('movie','換一部','secondary')}</div>
-  ${medal?'<p class="gotMedal">'+medal[2]+' 拿到「'+medal[1]+'」徽章！'+(n===medals[0][0]?'翻翻樂解鎖囉！':'')+'</p>':''}
-  <div class="movieChoices">${canPlay(n)?btn('flips',I('cards')+'玩翻翻樂','gold','3'):''}${btn('close',exitLabel(),'primary')}</div>
-  <div class="row">${btn('prizes','橡實樂園','subtle')}</div>`,'prizeRoom theater')
-  const video=$('#harvest');
-  if(video){
-   video.addEventListener('error',()=>{if(video===$('#harvest'))$('#filmError').hidden=false});
-   if(play){video.muted=true;video.play().catch(()=>{})}
-  }
-  last=bag.shift();
-  db.cinema={left:bag.slice(),last};save()
+  popup('橡實樂園',`<div class="prizeIntro">${buddy}<div><b>已收集 ${n} 顆橡實</b><p>沿著進度條找獎勵！</p></div></div>
+  <div class="giftPaths">${kinds.map(k=>`<button type="button" disabled>${rail(k,n)}</button>`).join('')}</div>
+  <p class="hint">達標時開放一次，離開後繼續收集橡實。</p>
+  ${ribbon(n)}
+  <div class="row">${btn('close','知道了','primary')}</div>`,'prizeRoom')
  }
- function replay(){
-  const video=$('#harvest');
-  if(!video||!current||total()<every)return;
-  if(video.error){
-   $('#filmError').hidden=true;
-   video.src=current.id+'.mp4'
-  }else video.currentTime=0;
-  video.play().catch(()=>{})
+ function dispose(){
+  clearTimeout(timer);
+  const old=active;active=null;
+  const video=old?.video;
+  if(video){video.pause();video.removeAttribute('src');video.load()}
+  if(old?.url)URL.revokeObjectURL(old.url)
  }
- function celebrate(next,label){
+ function leave(){
+  dispose();
+  const go=follow;follow=null;
+  return go
+ }
+ function medalNote(n){
+  const m=medals.find(([k])=>k===n);
+  return m?`<p class="gotMedal">${m[2]} 拿到「${m[1]}」徽章！</p>`:''
+ }
+ function celebrate(next,label,row){
+  if(active||follow||db.log.at(-1)!==row)return;
+  const award=row.forestGift;
+  if(!award||award.at!==total()||due(award.at)!==award.kind||!choices[award.kind].includes(award.id))return next();
   follow={next,label};
-  if(total()%every===0)return movie(true);
-  hub()
+  active={...award,phase:'ready',token:++serial};
+  if(award.kind==='film')return movie(active);
+  popup('收集了 '+award.at+' 顆橡實！',`<div class="gameInvite">${applause()}<h2>抽到「${games[award.id]}」！</h2>
+   ${medalNote(award.at)}<p>這次可以玩一局</p>
+   ${btn('arcadeStart',signs.game+'開始玩','gold',active.token)}
+   <div class="row">${btn('close','跳過，'+label,'subtle')}</div></div>`,'prizeRoom')
+ }
+ function finishGift(g){
+  if(g!==active||g.phase==='done')return;
+  g.phase='done';
+  const title=g.kind==='game'?'挑戰成功！':'短片看完囉！',label=follow.label;
+  dispose();
+  popup(title,`<div class="prizeDone">${applause()}<h2>${g.kind==='game'?'全部完成，真棒！':'下一個驚喜在等你！'}</h2>
+  <div class="giftPaths">${kinds.map(k=>rail(k,total())).join('')}</div>
+  ${btn('close',label,'primary')}</div>`,'prizeRoom')
+ }
+ function movie(g){
+  const [,title,description]=films.find(([id])=>id===g.id);
+  if(loading?.id===g.id&&loading.blob)g.url=URL.createObjectURL(loading.blob);
+  loading=null;
+  popup('收集了 '+g.at+' 顆橡實！',`<div class="filmTitle"><b>${title}</b><small>只能看一次</small></div>
+   <video id="harvest" data-film="${g.id}" poster="${g.id}.webp" muted playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-label="${description}"></video>
+   <div id="filmHelp" role="status" hidden></div>
+   ${medalNote(g.at)}
+   <div class="row">${btn('close','跳過，'+follow.label,'subtle')}</div>`,'prizeRoom theater');
+  const v=$('#harvest');
+  if(!v)return;
+  g.video=v;v.muted=true;
+  v.addEventListener('ended',()=>finishGift(g));
+  v.addEventListener('contextmenu',e=>e.preventDefault());
+  v.addEventListener('playing',()=>{
+   if(active!==g)return;
+   g.phase='playing';$('#filmHelp').hidden=true
+  });
+  v.addEventListener('pause',()=>{if(!v.ended&&!v.error&&active===g)offerFilm(g)});
+  v.addEventListener('error',()=>offerFilm(g,true));
+  v.src=g.url||g.id+'.mp4';
+  if(lowMotion())offerFilm(g);else playFilm(g.token)
+ }
+ function offerFilm(g,error=false){
+  if(active!==g||g.video.ended||g.phase==='done')return;
+  const el=$('#filmHelp');
+  g.phase='waiting';
+  const label=error?'重新載入':g.video.currentTime?'繼續看':'播放短片';
+  el.innerHTML=(error?'影片載入失敗，':'')+btn('arcadePlay',I('play')+label,'secondary',g.token);
+  el.hidden=false
+ }
+ function playFilm(token){
+  const g=active;
+  if(!g||g.kind!=='film'||g.token!==token||!['ready','waiting'].includes(g.phase)||g.video.ended)return;
+  const v=g.video;
+  g.phase='starting';$('#filmHelp').hidden=true;
+  if(v.error){g.offset=Math.max(g.offset||0,v.currentTime||0);v.src=g.id+'.mp4';if(g.offset)v.currentTime=g.offset}
+  v.play().catch(()=>{if(g===active&&g.phase==='starting')offerFilm(g,!!v.error)})
  }
 
- function start(size){
-  if(!canPlay(total()))return hub();
-  clearGame();
-  const pairs=[3,4,6].includes(size)?size:3;
-  const options=shuffle([...shops.map(t=>[t.name,t.art]),...nounWords.map((w,i)=>[w,'listen:'+i])]).slice(0,pairs);
-  // Load paired art before the first mismatch is turned back over.
-  if(window.Image)for(const i of new Set(options.map(([,art])=>art.split(':')[0]))){
-   const src=i==='shop'?'shops':i==='listen'?'listening':i;
-   const img=new Image();img.src=src+'.webp'
-  }
-  game={deck:shuffle([...options,...options]),found:new Set(),picks:[],pairs};
-  draw()
- }
- function draw(){
-  const {deck,found,picks,pairs}=game,n=found.size/2,win=n===pairs;
-  const cards=deck.map(([name,art],i)=>{
-   const done=found.has(i),open=done||picks.includes(i);
-   return btn('flip',open?pic(art)+'<span>'+esc(name)+'</span>':'<img alt="" src="acorn.svg">',
-    'leafCard'+(open?' front':'')+(done?' paired':''),i,`aria-label="第 ${i+1} 張，${open?esc(name):'翻牌'}${done?'，配對完成':''}" ${open?'disabled':''}`)
-  }).join('');
-  const next=pairs===3?4:6;
-  const msg=win?'全部配對成功！':picks.length===2?'再試一次！':picks.length?'哪張跟它一樣？':n?'配對成功！再找一對。':'翻兩張，找出一樣的圖。';
-  const body=`<div class="flipScore" role="status"><b>${msg}</b><span>${n} / ${pairs} 對</span></div>
-  <div class="leafBoard size${pairs}">${cards}</div>
-  ${win?`<div class="row">${applause()}${btn('flips','再玩一次','secondary',pairs)}${pairs<6?btn('flips','挑戰 '+next+' 對','gold',next):''}</div>`:''}
-  <div class="row">${btn('prizes','橡實樂園','subtle')+btn('close',exitLabel(),'primary')}</div>`;
-  const inside=modal.open&&modal.querySelector('.flipRoom .inside');
-  if(inside){
-   const focus=modal.querySelector('.leafCard:focus')?.dataset.v;
-   inside.innerHTML=body;
-   if(focus!==undefined){
-    const free=[...inside.querySelectorAll('.leafCard:not(:disabled)')];
-    const next=free.find(b=>+b.dataset.v>=+focus)||free[0]||inside.querySelector('[data-a="flips"]');
-    next?.focus({preventScroll:true})
+ // All six games are finite tap games. The board exists only during this award.
+ const cells=n=>Array.from({length:n},(_,i)=>i);
+ const rotate=(d,art)=>`<g transform="rotate(${d} 50 50)">${art}</g>`;
+ const flower=frame(cells(6).map(i=>rotate(60*i,oval(50,26,13,23,'#ff8295'))).join('')+round(50,50,17,'#ffd860')+round(46,45,6,'#fff9af'));
+ const frog=frame(oval(50,73,46,15,'#207649')+oval(50,64,35,29,'#7ec83a')+oval(50,68,23,21,'#fff9be')+oval(50,44,43,26,'#85d946')+
+  [26,74].map(x=>round(x,26,19,'#75c939')+round(x,26,14,'white')+round(x,26,9,'#213829')+round(x-3,23,3,'white')+oval(x,50,8,4,'#ff9994')+oval(x,84,12,8,'#7dce42')).join('')+path('M39 49Q50 62 61 49','none','stroke="#21562b" stroke-width="4"'));
+ const pad=frame(oval(50,60,47,33,'#308363')+path('M53 56L74 79A46 34 0 1 1 93 64Z','#96d956')+path('M49 50L20 40M49 50L49 26M49 50L76 31M49 50L20 64','none','stroke="#63b64a" stroke-width="4"'));
+ const bush=frame(oval(50,86,47,10,'#65a849')+round(24,69,22,'#25845d')+round(55,61,30,'#309a5e')+round(79,73,18,'#24774e')+oval(52,78,32,16,'#2d9652')+oval(49,49,15,8,'#67bf52')+oval(23,64,11,6,'#6eb851')+round(32,79,6,'#ff987e')+round(68,64,5,'#ffd361'));
+ const snacks=[
+  ['胡蘿蔔',frame(rotate(35,path('M46 32Q12 7 35 8Q43 8 48 24Q45 0 56 3T55 28Q72 3 80 15T58 37Z','#439543')+path('M29 41Q28 25 49 26T72 42Q63 95 50 96Q40 98 29 41','#ff912e')+path('M33 42H46M68 55H54M40 73H49','none','stroke="#d85325" stroke-width="5"')))],
+  ['香蕉',frame(path('M65 14L78 8Q81 17 80 23C101 72 62 108 13 78L7 65C54 70 77 51 65 14','#ffd23a','stroke="#b47319" stroke-width="3"')+path('M76 36Q79 84 23 75','none','stroke="#fff1a0" stroke-width="6"')+path('M66 11L77 6M9 65L14 77','none','stroke="#634121" stroke-width="7"'))],
+  ['蘋果',frame(path('M49 41Q52 21 44 9','none','stroke="#783e18" stroke-width="6"')+path('M51 27Q52 4 85 8Q77 33 51 27','#4fa342')+path('M50 37C9 10 -3 74 31 92Q39 96 51 89Q64 96 71 91C106 61 82 12 50 37','#ef5150')+oval(30,52,7,11,'#ffb29a'))],
+  ['草莓',frame(path('M12 47Q10 16 51 23Q91 20 89 47Q82 83 50 96Q23 86 12 47','#f45167')+path('M50 22L27 10L33 24L10 31L38 34L45 48L56 34L81 39L69 25L80 11L55 21L55 5L47 5Z','#40954f')+[[28,46],[63,48],[42,60],[73,60],[52,78],[33,70]].map(([x,y])=>oval(x,y,2.5,4,'#ffe790')).join(''))],
+  ['小魚',frame(path('M6 27L32 43Q66 8 97 50Q70 89 32 58L6 75Z','#59c4ee','stroke="#226ca0" stroke-width="4"')+path('M69 31Q49 50 69 70M36 41Q47 48 36 58','none','stroke="#ceffff" stroke-width="5"')+round(77,45,5,'#143c63'))]
+ ];
+ const randomInt=n=>Math.floor(Math.random()*n);
+ function start(token){
+  const g=active;
+  if(!g||g.kind!=='game'||g.phase!=='ready'||g.token!==token||!modal.open)return;
+  Object.assign(g,{phase:'live',step:0,found:new Set(),version:0,busy:false,hint:'',pick:null});
+  switch(g.id){
+   case 'flip':{
+    const items=shuffle(cells(5)).slice(0,3);
+    g.deck=shuffle(items.concat(items));g.max=3;
+    break
    }
-  }else popup('森林翻翻樂',body,'prizeRoom flipRoom')
- }
- function flip(i){
-  if(!game||!modal.open||!canPlay(total())||!game.deck[i]||game.picks.length===2||game.found.has(i)||game.picks.includes(i))return;
-  const g=game;
-  g.picks.push(i);
-  if(g.picks.length===2){
-   const [a,b]=g.picks;
-   if(g.deck[a][1]===g.deck[b][1]){g.found.add(a);g.found.add(b);g.picks=[]}
-   else pause=setTimeout(()=>{
-    if(game===g&&modal.open){g.picks=[];draw()}
-   },1300)
+   case 'bubble':g.deck=shuffle([1,1,1,1,1,1,0,0,0]);g.max=6;break;
+   case 'pond':{
+    let col=1;
+    g.route=[10,...[2,1,0].map(row=>{
+     col=col===1?randomInt(2)*2:1;
+     return 3*row+col
+    })];g.max=3;break
+   }
+   case 'picnic':g.deck=shuffle(cells(snacks.length)).slice(0,3);g.tray=shuffle(g.deck);g.max=3;break;
+   case 'hide':g.deck=shuffle(cells(6)).slice(0,3);g.max=3;break;
+   case 'puzzle':{
+    g.scene=shuffle(films)[0][0];
+    const mix=shuffle(cells(4));
+    // A single four-cycle keeps every piece out of its final position to begin.
+    g.deck=[];mix.forEach((slot,i)=>g.deck[slot]=mix[(i+1)%4]);g.max=4;break
+   }
   }
-  draw()
+  draw(g)
  }
- const milestone=()=>total()>0&&(total()%every===0||medals.some(([k])=>k===total()));
- return {applause,link,hub,movie,replay,warm,celebrate,leave,start,flip,refresh,milestone}
+ function tile(g,i,art,cls,label,locked=false){
+  return btn('arcadeTap',art,'playTile '+cls,[g.token,g.version,i].join('-'),`aria-label="${esc(label)}" ${locked||g.busy?'disabled':''}`)
+ }
+ const tasks={
+  flip:'翻開兩張，找一樣的動物。',bubble:'點破有橡實的泡泡！',pond:'點有花的荷葉，幫青蛙過河。',
+  picnic:'看小動物想吃什麼，點給牠。',hide:'小松鼠躲在哪一棵樹叢？',puzzle:'看小圖，點兩塊交換位置。'
+ };
+ function board(g){
+  if(g.id==='flip')return '<div class="toyGrid flipGrid">'+g.deck.map((id,i)=>{
+   const found=g.found.has(i),open=found||i===g.pick||i===g.miss;
+   return tile(g,i,open?pic('listen:'+id):acorn,'flipTile'+(open?' up':'')+(found?' matched':''),'第 '+(i+1)+' 張，'+(open?nounWords[id]:'翻牌'),open)
+  }).join('')+'</div>';
+  if(g.id==='bubble')return '<div class="toyGrid waterGrid">'+g.deck.map((yes,i)=>{
+   const found=g.found.has(i);
+   return tile(g,i,found?I('check'):yes?acorn:flower,'orb'+(found?' popped':''),found?'已經找到':yes?'橡實':'花朵',found)
+  }).join('')+'</div>';
+  if(g.id==='pond')return '<div class="toyGrid pondGrid">'+cells(12).map(i=>{
+   const here=i===g.route[g.step],target=i===g.route[g.step+1],live=Math.floor(i/3)===2-g.step;
+   const art=pad+(here?frog:target?flower:'');
+   return tile(g,i,art,'pad'+(target?' hopTo':here?' frogHere':''),here?'青蛙':target?'開花的荷葉':'荷葉',!live)
+  }).join('')+'</div>';
+  if(g.id==='picnic'){
+   const food=g.deck[g.step],animal=[2,4,3,1,0][food];
+   return `<div class="picnicScene"><div class="guest">${pic('listen:'+animal)}<span class="orderFood">${snacks[food][1]}</span></div>
+    <div class="toyGrid tray">${g.tray.map((id,i)=>tile(g,i,g.found.has(id)?I('check'):snacks[id][1],g.found.has(id)?'served':'',snacks[id][0],g.found.has(id))).join('')}</div></div>`
+  }
+  if(g.id==='hide')return '<div class="toyGrid grove">'+cells(6).map(i=>{
+   const found=g.deck[g.step]===i;
+   return tile(g,i,(found?buddy:'')+bush,'shrub'+(found?' peeking':''),found?'小松鼠露出耳朵了':'樹叢')
+  }).join('')+'</div>';
+  const url=g.scene+'.webp';
+  return `<div class="puzzleScene"><img src="${url}" alt="拼圖完成的樣子" class="modelPic">
+   <div class="cutGrid">${g.deck.map((id,i)=>tile(g,i,`<span style="background-image:url(${url});background-position:${id%2*100}% ${Math.floor(id/2)*100}%"></span>`,'piece'+(g.pick===i?' picked':'')+(id===i?' matched':''),'第 '+(i+1)+' 塊'+(id===i?'，已放好':g.pick===i?'，已選取':''),i===id)).join('')}</div></div>`
+ }
+ function draw(g){
+  if(active!==g||g.phase!=='live')return;
+  g.version++;
+  const msg=g.hint||tasks[g.id];
+  const dots=cells(g.max).map(i=>`<i class="${i<g.step?'lit':''}">★</i>`).join('');
+  const html=`<section class="playArea" data-game="${g.id}">
+   <div class="toyProgress" aria-label="完成 ${g.step}，共 ${g.max}">${dots}</div>
+   <h3 role="status">${msg}</h3>${board(g)}</section>
+   <div class="row">${btn('close','結束這局，'+follow.label,'subtle')}</div>`;
+  const inside=modal.open&&modal.classList.contains?.('arcade')&&modal.querySelector('.inside');
+  if(!inside)return popup(games[g.id],html,'prizeRoom arcade');
+  const keyboard=inside.querySelector('.playTile:focus-visible');
+  inside.innerHTML=html;
+  if(keyboard)inside.querySelector('.playTile:not(:disabled)')?.focus({preventScroll:true})
+ }
+ function delay(g,ms,then){
+  g.busy=true;draw(g);
+  timer=setTimeout(()=>{
+   if(g!==active||!modal.open)return;
+   g.busy=false;then()
+  },ms)
+ }
+ function tap(value){
+  const g=active;
+  if(!g||g.kind!=='game'||g.phase!=='live'||g.busy||!modal.open)return;
+  const [token,version,i]=value.split('-').map(Number);
+  if(token!==g.token||version!==g.version||!Number.isInteger(i)||i<0)return;
+  g.hint='';
+  let good=false;
+  switch(g.id){
+   case 'flip':{
+    if(i>=g.deck.length||g.found.has(i)||g.pick===i)return;
+    if(g.pick===null){g.pick=i;g.hint='再翻一張！';break}
+    if(g.deck[i]!==g.deck[g.pick]){
+     g.miss=i;g.hint='記住牠們的位置，再試一次。';
+     return delay(g,1150,()=>{g.pick=null;g.miss=null;g.hint='';draw(g)})
+    }
+    g.found.add(g.pick);g.found.add(i);g.pick=null;good=true;break
+   }
+   case 'bubble':
+    if(i>=9||g.found.has(i))return;
+    if(g.deck[i]){g.found.add(i);good=true}else g.hint='這是小花，找找橡實！';
+    break;
+   case 'pond':
+    if(i>=12||Math.floor(i/3)!==2-g.step)return;
+    if(i===g.route[g.step+1])good=true;
+    else g.hint='找有粉紅花的荷葉！';
+    break;
+   case 'picnic':
+    if(i>=3||g.found.has(g.tray[i]))return;
+    if(g.tray[i]===g.deck[g.step]){g.found.add(g.tray[i]);good=true}
+    else g.hint='看看小動物旁邊的圖案。';
+    break;
+   case 'hide':
+    if(i>=6)return;
+    if(i===g.deck[g.step])good=true;
+    else g.hint='找找露出來的小耳朵！';
+    break;
+   case 'puzzle':{
+    if(i>=4||i===g.deck[i])return;
+    if(g.pick===null){g.pick=i;g.hint='再點一塊，換位置。';break}
+    const p=g.pick;g.pick=null;
+    [g.deck[p],g.deck[i]]=[g.deck[i],g.deck[p]];
+    g.step=g.deck.filter((id,j)=>id===j).length;
+    break
+   }
+  }
+  if(good)g.step++;
+  if(g.step===g.max){
+   if(g.id==='picnic'||g.id==='hide')return finishGift(g);
+   g.hint='完成了！';return delay(g,580,()=>finishGift(g))
+  }
+  draw(g)
+ }
+ return {applause,link,forecast,hub,leave,celebrate,earn,warm,start,playFilm,tap,refresh}
 })();
+
 
 function nav(home=false){
 return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight">${home||!db.run?btn('prizes',acorn+'<span class="nutTotal">'+db.log.length+'</span>','glass nuts','','title="橡實樂園"'):'<span class="glass nuts">'+acorn+'<span class="nutTotal">'+db.log.length+'</span></span>'}${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
@@ -1197,6 +1342,7 @@ function orderPlay(q){
  <p>先自己說說看，也可以點一張圖聽一句。</p>${timeline(q)}
  <div class="row">${btn('orderTell',I('sound')+'聽完整故事','secondary') }${btn('orderRedo',I('redo')+'再排一次','subtle')}</div>
  ${q.model?'<ol class="bookLines">'+orderText(q)+'</ol>':''}
+ ${rewards.forecast()}
  <div class="row">${btn('storyDone',I('check')+'我說完了','primary')}${db.run.config.recorded?'':btn('nextOrder',acorn+'收下橡實，換個故事','secondary')}</div></section>`;
  const advice=q.clue?'看看有星星的圖。':q.wrong!=null?'想一想，在這之前還發生了什麼事？':q.selected.length?'排對了！繼續點下一張。':'照故事順序點圖，把圖卡送到下面。';
  return `<section class="orderGame">
@@ -2021,6 +2167,7 @@ ${field('孩子怎麼說？',chooser('expression',['未觀察','指圖','單詞'
 ${field('說得清楚嗎？',chooser('clear',['未觀察','清楚','部分清楚','還要練習'],q.clear))}
 <input id="memo" maxlength="90" value="${esc(q.note)}" aria-label="觀察筆記" placeholder="記下孩子的原話或需要幫忙的地方">
 </details>
+${rewards.forecast()}
 <div class="row foot">${!s?btn('revert','重新作答','subtle'):btn('revisit','回到圖片','subtle')}${btn('next',acorn+(db.run.i+1===db.run.qs.length?'收下橡實，查看成果':s?'收下橡實，下一幕':'收下橡實，下一題'),'primary')}</div></section>`
 }
 function record(withPrize=false,after=null){
@@ -2029,6 +2176,7 @@ const r=db.run,q=qnow();if(!q?.outcome)return;
 let name=q.m===5?q.modelLine:q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、');
 let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,q.item].join(':'):q.m+':'+name;
 const x={session:r.id,...(q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+if(withPrize)rewards.earn(x);
 db.log.push(x);sync.newLog(x);
 practiceMore(r,q);
 r.i++;
@@ -2036,7 +2184,7 @@ const more=r.i<r.qs.length;
 if(!more)db.run=null;
 save();
 const proceed=()=>{if(more)return prepare();if(after)return after();summary(r)};
-if(withPrize&&rewards.milestone())return rewards.celebrate(proceed,more?'繼續下一題':after?'換個故事':'查看成果');
+if(x.forestGift)return rewards.celebrate(proceed,more?'繼續下一題':after?'換個故事':'查看成果',x);
 return proceed()
 }
 function summary(r){
@@ -2107,7 +2255,7 @@ ${field('圖卡下方顯示文字',chooser('labels',[[1,'顯示'],[0,'隱藏']],
 ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'],[1,'允許按鍵收音']],+s.mic):'<p>目前瀏覽器沒有支援語音辨識，仍可由家長確認答案。</p>')}
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
-<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡實。每集滿 10 顆就隨機播放一部松鼠短片。拿到第一枚「小芽」徽章（10 顆），就能玩森林翻翻樂。點首頁的「橡實樂園」可看進度，獎勵會隨練習紀錄同步。</p>
+<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡實。點首頁的橡實查看兩條進度。收下第 10、25、40、55 顆時各看一部隨機短片，之後每增加 20 顆再看一部。第 20、50 顆時各玩一局，之後每增加 50 顆再玩一局。達標時限當次使用，跳過、離開或重新整理就會結束。徽章只用來紀念，橡實總數會隨練習紀錄同步。</p>
 <p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。每題獨立抽答案，可以連續出現同一個音。注音和聲調完全相同的詞不會一起出現。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
@@ -2279,10 +2427,9 @@ case 'storyDone':if(q?.order&&!q.solved)return;return finish();
 case 'sample':if(q.m===6)return babble.start(q,true);return q.order?narrate(q):family.answer(q);
 case 'next':return record(true);
 case 'prizes':return rewards.hub();
-case 'movie':return rewards.movie();
-case 'replayFilm':return rewards.replay();
-case 'flips':return rewards.start(+v);
-case 'flip':return rewards.flip(+v);
+case 'arcadeStart':return rewards.start(+v);
+case 'arcadePlay':return rewards.playFilm(+v);
+case 'arcadeTap':return rewards.tap(v);
 case 'revert':q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
 case 'revisit':q.outcome=null;save();return play();
 case 'settings':return settings();
@@ -3037,7 +3184,7 @@ async function apply(data,revision){
  if(!save())throw Error('這台裝置空間不足，請匯出紀錄並檢查儲存空間。');
  if(delta.length)family.refreshClips();
  if(modal.open&&modal.classList.contains('report'))report();
- if(modal.open&&modal.querySelector('.prizeIntro'))rewards.hub();
+ if(modal.open&&modal.classList.contains('prizeRoom')&&modal.querySelector('.prizeIntro'))rewards.hub();
  if(screen==='inner'&&qnow()&&!qnow().outcome&&!modal.open&&!speaking)family.prime(qnow());
  return true
 }
