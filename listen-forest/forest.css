@@ -58,3 +58,134 @@
  .task .choices:is(.n7,.n9) .picture{font-size:clamp(34px,6.2svh,53px)}
  .task .choices:is(.n7,.n9){row-gap:10px}
 }
+
+/* Story shelf and sequencing */
+.story{display:block;overflow:hidden}
+.story.newArt{background-size:400% 300%;background-repeat:no-repeat;background-origin:border-box}
+.story.paper0{background-image:url(book0.webp)}
+.story.paper1{background-image:url(book1.webp)}
+.story.paper2{background-image:url(book2.webp)}
+.bookShelf{width:min(1020px,95vw);max-height:93svh;background:#fffdf6}
+.bookShelf .modalHead{background:linear-gradient(110deg,#ede2ff,#fff7de);color:#5a3e78;padding-block:10px}
+.bookShelf .modalHead .sprite{width:1.85em}
+.bookShelf .inside{padding:16px clamp(12px,2.3vw,26px) 22px}
+.bookTabs,.orderLevel{display:flex;align-items:stretch;border-radius:18px;gap:5px;background:#efe9f5;padding:5px}
+.bookTabs{width:min(100%,530px);margin:auto}
+.bookTabs button,.orderLevel button{border-radius:14px;flex:1;color:#644781;padding:8px 12px;font-size:1.1rem}
+.bookTabs button.on,.orderLevel button.on{color:white;background:#77429c;box-shadow:inset 0 -3px 0 #44255b40,0 3px 5px #43334c20}
+.bookTools{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:12px 0 0}
+.bookTools>b{font-size:1.09rem;line-height:1.4}
+.orderLevel{padding:3px;border-radius:14px;gap:2px}
+.orderLevel button{font-size:1rem;min-height:40px;border-radius:12px;min-width:75px}
+.luckyBook{background:#fff0bf;color:#814905;border-radius:16px;box-shadow:inset 0 -3px #c8721729;padding:9px 15px}
+.bookGuide{margin:4px 0 14px;font-size:1rem}
+.bookGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px}
+.bookCover{display:flex;flex-direction:column;justify-content:flex-start;gap:8px;border-radius:19px;background:#fff;border:2px solid #e5dcf0;box-shadow:0 4px #d9cbe6,0 7px 12px #4b344610;padding:5px 5px 10px;color:#523566;min-width:0;font-size:clamp(.95rem,1.65vw,1.14rem)}
+.bookCover:hover{border-color:var(--rim)}
+.cover{display:block;width:100%;position:relative}
+.cover .story,.orderCard .story,.orderSlot .story{width:100%;border-radius:14px}
+.bookBadge{position:absolute;background:#175940ed;color:white;bottom:5px;left:5px;display:inline-flex;align-items:center;gap:3px;font-size:.8rem;padding:3px 7px;border-radius:14px}
+.bookBadge .ic{width:1.1em;height:1.1em}
+.bookSelect{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:800}
+.bookSelect label{white-space:nowrap}
+.bookSelect select{flex:1;min-width:0}
+.storyLayout>.story{width:100%}
+.storyPanel .stageHead h2{font-size:clamp(1.18rem,2.1vw,1.5rem)}
+.orderGame{padding-top:14px;text-align:center}
+.orderTop{display:flex;align-items:center;justify-content:center;gap:15px;margin:0 auto 15px;flex-wrap:wrap}
+.orderTop h1,.orderGame h1{font-size:clamp(1.25rem,2.35vw,1.8rem);line-height:1.4}
+.orderTop .secondary{font-size:1rem;min-height:42px;padding:8px 12px;border-color:#e3d4f0;color:#77429c}
+.orderTop:has(#storyPause:not([hidden])) [data-a="orderListen"]{display:none}
+.orderPile,.orderRail{display:grid;grid-template-columns:repeat(var(--slots),minmax(0,1fr));justify-content:center;gap:clamp(7px,1.15vw,15px);margin-inline:auto}
+.size3{--slots:3}
+.size4{--slots:4}
+.orderPile.size3,.orderRail.size3.filled{max-width:720px}
+.orderCard{position:relative;min-width:0;padding:4px;border:3px solid #e5d8f3;border-radius:20px;background:white;box-shadow:0 5px 0 #d1bddf,0 9px 15px #5c395b0c}
+.orderCard .story{display:block;flex:1;min-width:0}
+.orderCard:disabled,.orderCard.taken:disabled{opacity:1}
+.orderCard.taken .story{opacity:.45}
+.orderCard.taken{border-color:#a5d6c2;box-shadow:0 4px #9bc8b1}
+.orderCard b{position:absolute;display:flex;gap:3px;align-items:center;justify-content:center;top:9px;left:9px;min-width:40px;min-height:37px;padding:4px 9px;background:#136147;color:white;border-radius:22px;border:2px solid white;font-size:1.15rem;box-shadow:0 2px 5px #16352430}
+.orderCard b .ic{width:1em;height:1em}
+.orderCard.rethink{border-color:#efa774;box-shadow:0 4px #d8895b}
+.orderCard.rethink b{background:#a7421c}
+.orderCard.marked{border-color:#ffbd26;box-shadow:0 4px 0 #f0a412,0 0 0 3px #ffeb9c}
+.orderCard.marked b{background:#ffce47;color:#743f09;font-size:1.4rem}
+.orderAdvice{font-size:1.08rem;font-weight:750;color:#235c46;margin:19px auto 10px}
+.orderAdvice.again{color:#944217}
+.orderRail{max-width:535px;margin-block:10px 6px}
+.orderRail.size3{max-width:410px}
+.orderSlot{min-width:0;position:relative;display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:flex-start;padding:4px 5px 5px;background:#f6f1fa;border:2px dashed #d4c6de;border-radius:16px}
+.orderSlot.current{background:#fff5d5;border-color:#dea537}
+.orderSlot .stepWord{font-weight:850;line-height:1.45;font-size:1rem;color:#6a4788}
+.orderSlot.current .stepWord{color:#8b5005}
+.orderSlot.hasPic,.orderRail.filled .orderSlot{border-style:solid;border-color:#a6d6c4;background:#edf9f0}
+.orderSlot .story{border-radius:10px}
+.orderSlot .emptyPic{width:100%;aspect-ratio:1;display:grid;place-items:center;font-size:1.65rem;color:#84699b;font-weight:850}
+.orderSlot.current .emptyPic{color:#955b11}
+.orderActions{margin-top:12px}
+.orderActions button{font-size:1rem;min-height:44px}
+.orderGame.success .orderRail{max-width:100%;margin:16px auto}
+.orderSlot .ic{position:absolute;right:8px;bottom:8px;width:32px;height:32px;padding:5px;border-radius:50%;color:#4e3162;background:#fffffff0}
+.orderGame.success .row{margin-top:12px}
+.orderGame.success .primary{min-width:min(270px,92%)}
+.bookLines{margin:14px auto 8px;text-align:left;max-width:550px;list-style:none;padding:10px 14px;border-radius:17px;background:#f4effb}
+.bookLines li{display:flex;align-items:baseline;gap:10px;margin:4px 0;font-size:1.04rem}
+.bookLines li b{flex:0 0 2.3em;color:#75428e;text-align:center}
+.feedback .orderRail{max-width:540px;margin-bottom:15px}
+@media(max-width:850px){
+ .bookGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px 10px}
+ .orderTop{gap:9px}
+ .orderCard{padding:2px;border-radius:18px}
+}
+@media(max-width:640px){
+ .bookGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .bookTools>b,.bookGuide{font-size:.94rem}
+ .bookTabs button{font-size:1rem;padding:7px 4px;gap:5px}
+ .bookTabs .ic,.luckyBook .ic{width:1.15em}
+ .bookGuide{margin:8px auto 12px}
+ .luckyBook{font-size:.94rem;padding:8px 10px}
+ .bookCover{font-size:.95rem;gap:6px;padding:4px 4px 9px}
+ .orderPile.size4,.success .orderRail.size4{grid-template-columns:repeat(2,minmax(0,1fr));max-width:min(100%,46svh);gap:12px}
+ .orderCard{border-radius:16px}
+ .orderCard .story{border-radius:10px}
+ .orderCard b{font-size:.91rem;top:5px;left:5px;padding:3px 5px;min-width:30px;min-height:28px}
+ .orderGame{padding-top:10px}
+ .orderAdvice{margin:14px auto 8px;font-size:.98rem}
+ .orderActions{gap:4px;margin-top:9px}
+ .orderActions button{font-size:.94rem;padding:8px}
+ .orderTop{gap:4px 8px;margin-bottom:10px}
+ .orderTop h1{font-size:clamp(1.02rem,4.65vw,1.3rem)}
+ .orderTop .secondary,.orderTop #storyPause{font-size:.91rem;padding:6px}
+ .orderTop .secondary .ic{width:1.1em}
+ .orderRail{gap:6px}
+ .orderRail.size3{max-width:275px}
+ .orderSlot{gap:3px;padding:3px;border-radius:12px}
+ .orderSlot .stepWord{font-size:.91rem}
+ .orderSlot .emptyPic{font-size:1.3rem}
+ .orderSlot .ic{width:25px;height:25px;padding:4px;right:5px;bottom:5px}
+ .storyPanel .stageHead h2{font-size:1.04rem}
+ .storyPanel .stageHead .sprite{width:1.8em}
+ .storyPanel .stageHead .format{font-size:.86rem}
+}
+@media(max-width:480px){
+ .bookGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bookTabs button{font-size:.95rem}
+ .bookShelf .modalHead{padding:8px 12px}
+ .bookTools{margin-top:9px}
+ .orderLevel button{min-width:60px;padding:6px 9px}
+ .storyPanel .stageHead{flex-wrap:wrap}
+ .storyPanel .stageHead .format{order:3;flex-basis:100%}
+}
+@media(max-width:355px){
+ .bookTabs .ic,.luckyBook .ic{display:none}
+ .orderActions button{font-size:.86rem;padding:6px}
+ .bookTabs button{font-size:.86rem}
+}
+@media(max-height:790px) and (min-width:641px){
+ .orderGame{padding-top:8px}
+ .orderPile,.orderPile.size3{max-width:min(100%,calc(var(--slots) * 25svh + 40px))}
+ .orderRail,.orderRail.size3{max-width:calc(var(--slots) * 14svh + 30px)}
+ .orderAdvice{margin:15px auto 6px}
+ .orderActions{margin-top:8px}
+}
