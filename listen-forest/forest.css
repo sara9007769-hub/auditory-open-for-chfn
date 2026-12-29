@@ -331,6 +331,10 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
 }
 
 /* Independent rows for the nouns and verbs in each listening prompt. */
+.art-ride{background-image:url(ride.webp);background-size:500% 200%}
+.art-food{background-image:url(food.webp);background-size:500% 200%}
+.art-places{background-image:url(places.webp);background-size:300% 200%}
+.objectRow:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 .art-listen{background-image:url(listening.webp);background-size:500% 200%}
 .hearGroups{display:grid;gap:clamp(10px,1.8svh,20px);width:100%;max-width:800px;margin:8px auto 12px}
 .hearGroup{--color:#146b62;--wash:#e0f4eb;--edge:#b3d9ca;min-width:0}

@@ -182,7 +182,8 @@ if(q.m===2&&q.seq&&!q.opts)return Array.isArray(q.seq)&&q.seq.length>0&&q.seq.le
 if(modeFor(q)===6)return q.week===week&&q.topic==='noise'&&Number.isInteger(q.idx)&&!!scenes[q.idx];
 if(q.m===4){
 const t=q.topic==='feeling'?moodById(q.idx):q.topic==='unit'?units[q.idx]:shops[q.idx];
-return q.week===week&&Object.hasOwn(topics,q.topic)&&!!t&&(q.topic!=='sort'||!!t.items[q.item])
+return q.week===week&&Object.hasOwn(topics,q.topic)&&!!t&&(q.topic!=='sort'||!!t.items[q.item]&&
+ (!q.name?.includes(' · ')||q.name.startsWith(t.items[q.item].name+' · ')))
 }
 if(q.m===5)return q.week===week&&!!stems[q.idx];
 if(q.m!==1)return true;
@@ -197,9 +198,9 @@ const index=run.qs.slice(0,run.i).filter(playableQuestion).length;
 const qs=run.qs.filter(playableQuestion);
 if(index>=qs.length)return null;
 for(const q of qs.slice(index)){
- refreshSeafood(q);
+ refreshPlaces(q);
  if(q.m===6&&q.answer&&q.opts?.length!==10){
-  q.art=scenes[q.idx].art;q.opts=sceneCards();q.selected=[]
+  q.art=scenes[q.idx].art;q.opts=sceneCards(scenes[q.idx]);q.selected=[]
  }
  if(q.topic==='feeling'&&[q.opts,q.deck].some(list=>list?.some(x=>x[1]==='feeling:11'))){
   q.deck=vocabCards('feeling',moodById(q.idx));
@@ -348,10 +349,10 @@ const images={
 function pic(a){
 const pair=/^duo:(\d+),(\d+)$/.exec(a);
 if(pair)return '<span class="duo">'+clausePic(+pair[1])+clausePic(+pair[2])+'</span>';
-const tokenCard=/^listen:(\d)$/.exec(a);
+const tokenCard=/^(listen|ride|food|places):(\d)$/.exec(a);
 if(tokenCard){
- const i=Number(tokenCard[1]);
- return `<span class="picture artSheet art-listen" style="background-position:${i%5*25}% ${i<5?0:100}%" aria-hidden="true"></span>`
+ const [,key,num]=tokenCard,i=Number(num),cols=key==='places'?3:5;
+ return `<span class="picture artSheet art-${key}" style="background-position:${i%cols*100/(cols-1)}% ${i<cols?0:100}%" aria-hidden="true"></span>`
 }
 const square=/^(actions|counting|everyday|town[0-4]):(\d+)$/.exec(a);
 if(square){
@@ -396,13 +397,13 @@ const day=(t=Date.now())=>{let d=new Date(t);return [d.getFullYear(),String(d.ge
 const week='2026-12-28';
 const shops=[
 ['服飾店','上衣','褲子','洋裝'],['理髮店','剪刀','梳子','吹風機'],['花店','玫瑰花','花束','向日葵'],
-['麵包店','吐司','可頌','法國麵包'],['水果店','西瓜','香蕉','葡萄'],['書店','故事書','字典','地圖冊'],
+['麵包店','吐司','可頌','法國麵包'],['水果店','西瓜','香蕉','葡萄'],['書店','故事書','旅遊書','參考書'],
 ['鞋店','球鞋','拖鞋','雨鞋'],['玩具店','積木','玩具車','小熊玩偶'],['眼鏡行','眼鏡','太陽眼鏡','眼鏡盒'],
 ['文具店','鉛筆','橡皮擦','尺'],['甜點店','蛋糕','布丁','馬卡龍'],['海產店','魚','蝦子','螃蟹']
 ].map(([name,...items],i)=>({name,art:'shop:'+i,items:items.map((name,j)=>({name,art:'item:'+(3*i+j)}))}));
-// The first 12 places retain their original lesson indices and item pictures.
+// The first 12 places retain their original lesson indices.
 const morePlaces=[
- ['加油站','加油機','加油槍','機油','汽車沒油了，要去哪裡加油？'],
+ ['加油站','加油機','加油槍','洗車場','汽車沒油了，要去哪裡加油？'],
  ['警察局','警車','警察帽','警徽','迷路時，可以去哪裡找警察？'],
  ['醫院','救護車','聽診器','病床','生病了，要去哪裡看醫生？'],
  ['超市','購物車','購物籃','貨架','哪裡能推著車買菜？'],
@@ -416,7 +417,7 @@ const morePlaces=[
  ['游泳池','蛙鏡','泳帽','游泳圈','想學游泳，可以去哪裡？'],
  ['幼兒園','娃娃車','小書包','小桌椅','小朋友去哪裡跟老師一起上課？'],
  ['牙醫診所','牙齒','看牙椅','口腔鏡','牙齒痛，去哪裡看牙醫？'],
- ['動物醫院','防舔頭套','寵物提籠','受傷的小狗','小狗受傷了，要帶牠去哪裡？'],
+ ['動物醫院','頭套','獸醫',null,'小狗受傷了，要帶牠去哪裡？'],
  ['藥局','膠囊','藥錠','藥水','拿著處方箋，可以去哪裡找藥師？'],
  ['早餐店','三明治','蛋餅','豆漿','早上想吃現煎的蛋餅，去哪裡買？'],
  ['飲料店','珍珠奶茶','吸管','檸檬茶','哪裡可以選甜度，請店員搖飲料？'],
@@ -425,8 +426,21 @@ const morePlaces=[
 ];
 for(const [i,[name,a,b,c,question]] of morePlaces.entries()){
  const art=j=>'town'+Math.floor(i/4)+':'+(i%4*4+j);
- shops.push({name,question,art:art(0),items:[a,b,c].map((name,j)=>({name,art:art(j+1)}))})
+ shops.push({name,question,art:art(0),items:[a,b,c].filter(Boolean).map((name,j)=>({name,art:art(j+1)}))})
 }
+// The new pictures and prompts have stable positions within each place.
+for(const [i,item,picture,question,model] of [
+ [5,0,0],
+ [5,1,1,'想買一本介紹旅行景點的書，要去哪裡？'],
+ [5,2,2,'想買一本複習功課的書，要去哪裡？'],
+ [12,2,3,'哪裡可以幫車子加油，還能洗車？','這是洗車場。有些加油站也有洗車場。'],
+ [26,0,4,'小狗看完病，在哪裡戴上它？','這是頭套。小狗在動物醫院戴上頭套。'],
+ [26,1,5,'她在哪裡幫小動物看病？','這是獸醫。獸醫在動物醫院幫小動物看病。']
+]){
+ Object.assign(shops[i].items[item],{art:'places:'+picture,question,model})
+}
+shops[12].sample='加油站有加油機和加油槍，有的還有洗車場。';
+shops[26].sample='動物醫院裡，獸醫幫小狗戴上頭套。';
 const placeGroups={
  all:['全部混合',shops.map((_,i)=>i)],
  new:['新加入的場所',morePlaces.map((_,i)=>i+12)],
@@ -457,12 +471,25 @@ function placeLabel(r){
  if(!placeTopic(r)||r.week!==week||r.idx!==11)return r.name;
  return r.name.replace(/魚店$/,'海產店')
 }
-function refreshSeafood(q){
+function refreshPlaces(q){
  if(!placeTopic(q))return;
  for(const list of [q.deck,q.opts])for(const card of list||[]){
   if(card[1]==='shop:11')card[0]=shops[11].name
  }
- if(q.idx===11&&q.answer&&q.answer[0]!==shops[11].name){
+ if(!q.answer)return;
+ if(q.topic==='sort'&&!q.outcome&&q.object?.art!==shops[q.idx].items[q.item].art){
+  const same=q.object?.name===shops[q.idx].items[q.item].name;
+  prepareWeekly(q);
+  if(!same){
+   q.plays=q.tries=q.hints=0;q.selected=[];q.miss=false;
+   delete q.naming;delete q.heardBy;delete q.currentReader
+  }
+ }
+ if(q.topic==='shop'&&[5,12,26].includes(q.idx)){
+  const t=shops[q.idx];
+  q.modelLine=t.sample||t.name+'有'+t.items.map(o=>o.name).join('、')+'。'
+ }
+ if(q.idx===11&&q.answer[0]!==shops[11].name){
   const order=q.opts;
   prepareWeekly(q);
   if(order?.length===3)q.opts=order;
@@ -630,46 +657,80 @@ function unitGuide(){
  const cards=unitNames.map((u,i)=>`<section class="unitBlock"><h3>一${u}</h3><div>${units.filter(t=>t.unit===u).map(t=>`<div>${btn('hearModel',pic(t.art)+'<b>'+t.name+'</b>'+I('sound'),'unitWord',t.name)}${btn('unitFocus','練這張','subtle',t.idx)}</div>`).join('')}</div></section>`);
  popup('量詞圖卡',`<p>點圖片聽一聽，再跟著說。</p><h3>本週重點</h3>${cards.slice(0,4).join('')}<h3>生活量詞</h3><div class="moreUnits">${cards.slice(4).join('')}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
-// Each two-second clip in listening.mp3 contains one noun followed by one verb.
-const nounWords=['貓咪','狗狗','兔子','小熊','猴子'],verbWords=['刷牙','洗澡','睡覺','吃飯','喝水'];
-const nounOf=i=>i%5,verbOf=i=>Math.floor(i/5);
-const actions=Array.from({length:25},(_,i)=>nounWords[nounOf(i)]+verbWords[verbOf(i)]);
-const scenes=[],addedScenes=[];
-const legacyClip=i=>nounOf(i)<4&&verbOf(i)<3;
-for(let a=0;a<actions.length;a++)for(let b=0;b<actions.length;b++){
- if(nounOf(a)===nounOf(b)||verbOf(a)===verbOf(b))continue;
- // Preserve the original 72 indices for family recordings, reviews and saved games.
- const group=legacyClip(a)&&legacyClip(b)?scenes:addedScenes;
- group.push({a,b,name:actions[a]+'，'+actions[b],art:'duo:'+a+','+b})
+// Keep the complete original animal deck in its original order. The index is
+// shared by family recordings, practice history and unfinished rounds.
+const listenTopics=[
+ {key:'listen',title:'動物',nouns:['貓咪','狗狗','兔子','小熊','猴子'],verbs:['刷牙','洗澡','睡覺','吃飯','喝水'],hints:['誰？','做什麼？'],prompt:'聽聽誰在做什麼',example:'貓咪刷牙，狗狗洗澡'},
+ {key:'ride',title:'交通工具',nouns:['汽車','公車','卡車','警車','救護車'],verbs:['加速','停車','轉彎','倒車','加油'],hints:['哪種車？','做什麼？'],prompt:'聽聽哪種車在做什麼',example:'汽車轉彎，公車停車',slot:0},
+ {key:'food',title:'食物',nouns:['蘋果','紅蘿蔔','小黃瓜','馬鈴薯','水梨'],verbs:['清洗','削皮','切片','切塊','裝盤'],hints:['哪種食物？','怎麼處理？'],prompt:'聽聽食物要怎麼處理',example:'蘋果切片，小黃瓜裝盤',slot:10}
+];
+const nounWords=listenTopics[0].nouns;
+const nounOf=i=>i%5,verbOf=i=>Math.floor(i%25/5);
+const topicOf=i=>listenTopics[Math.floor(i/25)];
+const actions=listenTopics.flatMap(t=>t.verbs.flatMap(v=>t.nouns.map(n=>n+v)));
+const scenes=[];
+for(const [g,t] of listenTopics.entries()){
+ const first=[],rest=[],start=g*25;
+ const legacy=i=>nounOf(i)<4&&verbOf(i)<3;
+ for(let a=start;a<start+25;a++)for(let b=start;b<start+25;b++){
+  if(nounOf(a)===nounOf(b)||verbOf(a)===verbOf(b))continue;
+  const list=g===0&&legacy(a)&&legacy(b)?first:rest;
+  list.push({a,b,name:actions[a]+'，'+actions[b],art:'duo:'+a+','+b})
+ }
+ const offset=scenes.length;
+ scenes.push(...first,...rest);
+ t.ids=Array.from({length:first.length+rest.length},(_,i)=>offset+i);
+ t.preview=t.ids.find(i=>scenes[i].name===t.example)??offset
 }
-scenes.push(...addedScenes);
 function sceneTargets({a,b}){
- return [nounWords[nounOf(a)],nounWords[nounOf(b)],verbWords[verbOf(a)],verbWords[verbOf(b)]]
+ const {nouns,verbs}=topicOf(a);
+ return [nouns[nounOf(a)],nouns[nounOf(b)],verbs[verbOf(a)],verbs[verbOf(b)]]
 }
-function sceneCards(){
- return [nounWords,verbWords].flatMap((words,g)=>shuffle(words.map((word,i)=>[word,'listen:'+(i+g*5)])))
+function sceneCards(t=scenes[0]){
+ const {nouns,verbs,key}=topicOf(t.a);
+ return [nouns,verbs].flatMap((words,g)=>shuffle(words.map((word,i)=>[word,key+':'+(i+g*5)])))
+}
+function selectedTopics(c){
+ if(c.listenTopic==='mix')return listenTopics;
+ const group=listenTopics.find(t=>t.key===c.listenTopic);
+ return [group||(scenes[c.focus]?topicOf(scenes[c.focus].a):listenTopics[0])]
+}
+function previewIndex(c){
+ const groups=selectedTopics(c);
+ return groups.some(t=>t.ids.includes(c.focus))?c.focus:groups[0].preview
 }
 function sceneRound(c){
- const first=scenes[c.focus]?c.focus:0;
- const ids=shuffle(scenes.map((_,i)=>i).filter(i=>i!==first));
- if(scenes[c.focus])ids.unshift(first);
- else ids.splice(1+Math.floor(Math.random()*ids.length),0,first);
- // Swapping the clauses or who does what does not change the four correct cards.
- const used=new Set(),round=[];
- for(const idx of ids){
-  const key=sceneTargets(scenes[idx]).sort().join('|');
-  if(used.has(key))continue;
-  used.add(key);
-  round.push({m:6,week,topic:'noise',idx,n:1});
-  if(round.length>=c.count)break
+ const groups=selectedTopics(c),used=new Set(),round=[];
+ // Keep the two clauses within one topic. A mixed round rotates through
+ // shuffled topics so a three-question round always covers all three.
+ const decks=groups.map(t=>{
+  const ids=shuffle(t.ids.filter(i=>i!==c.focus));
+  if(t.ids.includes(c.focus))ids.push(c.focus);
+  return ids
+ });
+ while(round.length<c.count&&decks.some(d=>d.length)){
+  const order=shuffle(decks);
+  if(!round.length&&c.focus>=0)order.sort((a,b)=>Number(b.at(-1)===c.focus)-Number(a.at(-1)===c.focus));
+  for(const ids of order){
+   while(ids.length){
+    const idx=ids.pop(),key=sceneTargets(scenes[idx]).sort().join('|');
+    if(used.has(key))continue;
+    used.add(key);
+    round.push({m:6,week,topic:'noise',idx,n:1});
+    break
+   }
+   if(round.length>=c.count)break
+  }
  }
  return round
 }
-const listenRows=[['名詞','誰？'],['動詞','做什麼？']];
+const listenRows=['名詞','動詞'];
+
 const rowSelected=(q,g)=>q.selected.filter(i=>Math.floor(i/5)===g).length;
 const meterText=n=>'已選 '+n+' / 2 張';
 function listeningChoices(q){
- return '<div class="hearGroups">'+listenRows.map(([title,hint],g)=>{
+ return '<div class="hearGroups">'+listenRows.map((title,g)=>{
+  const hint=topicOf(scenes[q.idx].a).hints[g];
   const n=rowSelected(q,g);
   const cards=q.opts.slice(g*5,g*5+5).map(([word,art],offset)=>{
    const i=g*5+offset;
@@ -685,7 +746,7 @@ function chooseListening(q,i){
  if(q.outcome||!Number.isInteger(i)||!q.opts[i])return;
  const g=Math.floor(i/5),pos=q.selected.indexOf(i);
  if(pos!==-1)q.selected.splice(pos,1);
- else if(rowSelected(q,g)===2)return toast(listenRows[g][0]+'已選 2 張，再點一次可以取消。');
+ else if(rowSelected(q,g)===2)return toast(listenRows[g]+'已選 2 張，再點一次可以取消。');
  else q.selected.push(i);
  q.miss=false;
  if(q.selected.length===4){
@@ -702,14 +763,19 @@ function chooseListening(q,i){
  $('#questionTitle').textContent=questionTitle(q)
 }
 function clausePic(i){
- return '<span class="clausePic">'+pic('listen:'+nounOf(i))+pic('listen:'+(5+verbOf(i)))+'</span>'
+ const prefix=topicOf(i).key+':';
+ return '<span class="clausePic">'+pic(prefix+nounOf(i))+pic(prefix+(5+verbOf(i)))+'</span>'
 }
 function sceneResult(t){
  return '<div class="listenResult">'+[t.a,t.b].map(i=>'<div>'+clausePic(i)+'<b>'+actions[i]+'</b></div>').join('')+'</div>'
 }
 function sceneSetup(c){
- const t=scenes[c.focus]||scenes[0];
- return `<div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
+ const t=scenes[previewIndex(c)],groups=selectedTopics(c);
+ const choices=groups.flatMap(g=>g.ids.map(idx=>[idx,scenes[idx].name]));
+ const categories=listenTopics.map(g=>[g.key,g.title]).concat([['mix','混合']]);
+ return `${field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
+ ${c.listenTopic==='mix'?'<p class="hint">動物、交通工具和食物輪流出題，每題只聽一類。</p>':''}
+ <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
  <div class="testMix">${btn('testMix',I('sound')+'試聽等音量','secondary')+btn('testClean',I('sound')+'只聽原句','subtle')}</div>
  <div class="mixInfo"><b>題音和背景人聲一樣大</b><span>0 dB SNR</span></div>
  <p class="hint">先用較小音量試聽。聽完後，每排各選 2 張，順序不限。再點一次可取消，選滿 4 張就會對答案。</p>
@@ -718,13 +784,13 @@ function sceneSetup(c){
  <input type="file" hidden id="crowdFile" accept="audio/*,.m4a,.mp3,.wav"></div>
  <small>可選有使用權的 Podcast 人聲片段（5～60 秒，最多 8 MB）。只在此分頁使用，不上傳。重新整理後恢復內建人聲。</small>
  <p class="hint audioStatus" id="audioStatus" role="status"></p>
- ${selectField('focus','指定第一句（選填）',[[-1,'隨機出題'],...scenes.map((s,i)=>[i,s.name])],c.focus)}
+ ${selectField('focus','指定第一句（選填）',[[-1,'隨機出題'],...choices],c.focus)}
  ${field('練習題數',chooser('count',[1,3,5,10].map(n=>[n,n+' 題']),c.count))}`
 }
 // Keep the existing weekly record format on the wire so older family devices can sync.
 function modeFor(q){return q.topic==='noise'&&q.m===4?6:q.m}
 function weeklyStrip(){
- const cells=[['詞彙','場所、情緒、量詞','counting:0'],['句型','用「要不然」接句','end:0'],['聽能','人聲中聽句子','actions:0']];
+ const cells=[['詞彙','場所、情緒、量詞','counting:0'],['句型','用「要不然」接句','end:0'],['聽能','動物、交通工具、食物','actions:0']];
  return `<section class="weekStrip trio" aria-label="本週練習">
  <div class="weekDate"><b>本週練習</b><small>12/28 – 1/3</small></div>
  ${cells.map(([label,sub,art],i)=>btn('setup',`<span class="weekPic">${pic(art)}</span><span><b>${label}</b><small>${sub}</small></span>`,'weekCard',4+i)).join('')}</section>`
@@ -744,7 +810,7 @@ return batch(pool,n,sets,(selected,g)=>{
 
 return selected.map(t=>({
  m,topic,n:1,week,idx:t.id??shops.indexOf(t),
- item:topic==='sort'?(g===0&&shops[c.focus]===t&&t.items[c.focusItem]?c.focusItem:Math.floor(Math.random()*3)):null,
+ item:topic==='sort'?(g===0&&shops[c.focus]===t&&t.items[c.focusItem]?c.focusItem:Math.floor(Math.random()*t.items.length)):null,
  deck:topic==='feeling'?vocabCards(topic,t):placeChoices(topic,t,c.placeGroup)
 }))
 },topic==='feeling'?moodById(c.focus):pool.find(t=>shops[c.focus]===t))
@@ -753,7 +819,7 @@ function prepareWeekly(q){
 if(q.m===6){
  const t=scenes[q.idx];
  q.answer=[t.name];q.art=t.art;q.modelLine=t.name+'。';q.cues=[q.modelLine];q.n=1;
- q.opts=sceneCards();q.mixSeed=Math.random();
+ q.opts=sceneCards(t);q.mixSeed=Math.random();
  return
 }
 if(q.topic==='unit'){
@@ -772,10 +838,10 @@ const t=q.topic==='feeling'?moodById(q.idx):shops[q.idx];
 q.n=1;q.opts=q.deck?.length===3?q.deck:vocabCards(q.topic,t);q.answer=[t.name];q.art=t.art;
 if(q.topic==='sort'){
 const object=t.items[q.item];q.object=object;
-q.cues=['這是什麼？',t.question||'在哪一家店看得到？'];
+q.cues=[object.name==='獸醫'?'這是誰？':'這是什麼？',object.question||t.question||'在哪一家店看得到？'];
 if(q.idx===1)q.cues[1]='整理頭髮會用到，在哪一家店？';
 if(q.idx===9)q.cues[1]='做功課時會用到，去哪家店買？';
-q.modelLine='這是'+object.name+'。在'+t.name+'看得到'+object.name+'。';
+q.modelLine=object.model||'這是'+object.name+'。在'+t.name+'看得到'+object.name+'。';
 }else{
 q.cues=[t.name];
 q.modelLine=t.sample||t.name+'有'+t.items.map(o=>o.name).join('、')+'。';
@@ -783,7 +849,7 @@ q.modelLine=t.sample||t.name+'有'+t.items.map(o=>o.name).join('、')+'。';
 }
 function weekLead(q){
 if(q.m===5)return `<p class="sentenceStart">${esc(stems[q.idx].stem)}，<strong>要不然</strong>……</p>`;
-if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出它的名字，再選地點。</b></div>`;
+if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出名稱，再選地點。</b></div>`;
 return ''
 }
 function weekResult(q){
@@ -1525,7 +1591,7 @@ if(m===3){
  if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
-if(!keep)cfg={m,range:'focus',...(m===2?{trainMode:'closed'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:'shop',focus:m===5?0:-1,focusWord:'',focusItem:-1};
+if(!keep)cfg={m,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:'mix'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:'shop',focus:m===5?0:-1,focusWord:'',focusItem:-1};
 const {count,cat,level,pair,sets,topic}=cfg;
 let h='',rule='';
 if(m===0||m===4){
@@ -1546,7 +1612,7 @@ h+=btn('atlas',I('book')+(topic==='feeling'?'先看情緒圖卡':'先認識場�
 h+=selectField('focus',topic==='feeling'?'指定一種心情（選填）':'指定店家或場所（選填）',[[-1,'隨機出題'],...pool.map((t,i)=>[t.id??shops.indexOf(t),t.name])],cfg.focus);
 if(topic==='sort'&&cfg.focus>=0){
 const items=shops[cfg.focus].items;
-h+=selectField('focusItem','想練習哪一樣物品？',[[-1,'隨機選物品'],...items.map((t,i)=>[i,t.name])],cfg.focusItem)
+h+=selectField('focusItem','想練習哪個詞？',[[-1,'隨機選詞'],...items.map((t,i)=>[i,t.name])],cfg.focusItem)
 }
 }
 }
@@ -1585,7 +1651,7 @@ popup(`${sprite(m)}${modes[m]}`,h,themes[m])
 function changeField(k,v){
 stop();
 if(k==='cat')cfg.focusWord='';
-if(k==='placeGroup'||k==='topic'||k==='range')cfg.focus=-1;
+if(k==='placeGroup'||k==='topic'||k==='range'||k==='listenTopic')cfg.focus=-1;
 if(k==='topic'&&v==='unit'){cfg.n=4;cfg.range='focus'}
 if(k==='placeGroup'||k==='focus'||k==='topic')cfg.focusItem=-1;
 cfg[k]=['count','sets','n','pair','focus','focusItem'].includes(k)?Number(v):v;
@@ -1755,12 +1821,18 @@ const babble=(()=>{
   if(b-a<rate*.2)throw Error('題音太短，請重新錄音。');
   return x.subarray(Math.max(0,a-margin),Math.min(x.length,b+margin))
  }
- function builtIn(bank,t,rate){
-  const extract=i=>trim(bank.subarray(i*2*rate,(i+1)*2*rate),rate);
-  const a=extract(t.a),b=extract(t.b),gap=Math.round(.32*rate);
+ function joinSpeech(a,b,gap=0){
   const y=new Float32Array(a.length+gap+b.length);
   y.set(a);y.set(b,a.length+gap);
   return y
+ }
+ function builtIn(bank,t,rate){
+  // Animal audio has whole clauses. New topics use two-second word slots,
+  // five nouns followed by five verbs. Join the words before mixing.
+  const extract=i=>trim(bank.subarray(i*2*rate,(i+1)*2*rate),rate);
+  const {slot}=topicOf(t.a);
+  const clause=i=>slot==null?extract(i):joinSpeech(extract(slot+nounOf(i)),extract(slot+5+verbOf(i)));
+  return joinSpeech(clause(t.a),clause(t.b),Math.round(.32*rate))
  }
  function mix(target,bg,rate,seed){
   const pad=bg?Math.round(rate*.35):0;
@@ -1820,7 +1892,7 @@ const babble=(()=>{
    const plan=test?null:family.plan(q);
    const [signal,room]=await Promise.all([
     plan?family.readClip(plan.keys[0]).then(data=>decode(data.bytes)).then(v=>trim(v,rate)):
-      load('listening').then(data=>builtIn(data,scenes[q.idx],rate)),
+      load(topicOf(scenes[q.idx].a).slot==null?'listening':'topics').then(data=>builtIn(data,scenes[q.idx],rate)),
     clean?null:background||load('crowd')
    ]);
    if(!active())return;
@@ -1916,7 +1988,7 @@ say(lines,false,ok=>{if(!ok)toast('暫時無法播放台灣華語。請改選聲
 }
 const bgPieces=m=>`<div class="wave">${Array.from({length:9},(_,i)=>`<i style="--height:${[12,21,31,18,39,23,31,16,11][i]}px;--d:${i*.1}s"></i>`).join('')}</div>`;
 function modeType(q){
-if(q.m===6)return (q.background||babble.description().split(' · ')[0])+' · 0 dB SNR';
+if(q.m===6)return topicOf(scenes[q.idx].a).title+' · '+(q.background||babble.description().split(' · ')[0])+' · 0 dB SNR';
 if(q.m===3)return q.order?'排排看 · '+q.order.length+' 張':'看圖說故事';
 if(q.m===0&&q.lv===2)return q.picture?'開放式 · 看圖提示':'開放式';
 if(asksOral(q))return '口說接句';
@@ -2027,7 +2099,7 @@ afterPictures(w,()=>{
 })
 }
 function questionTitle(q){
-if(q.m===6)return q.miss?'再試一次，每排各選 2 張':q.plays?'找出聽到的詞，每排各選 2 張':'聽聽誰在做什麼';
+if(q.m===6)return q.miss?'再試一次，每排各選 2 張':q.plays?'找出聽到的詞，每排各選 2 張':topicOf(scenes[q.idx].a).prompt;
 if(q.topic==='unit'&&q.plays&&!q.miss)return '哪張圖用這個量詞？';
 if(waitingForWords(q))return q.manual?'請家長讀出題目':'先聽，再找圖卡';
 const oral=asksOral(q);
@@ -2175,6 +2247,7 @@ stop();
 const r=db.run,q=qnow();if(!q?.outcome)return;
 let name=q.m===5?q.modelLine:q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、');
 let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,q.item].join(':'):q.m+':'+name;
+if(q.topic==='sort'&&q.object?.question)k+=':'+q.object.name;
 const x={session:r.id,...(q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
 if(withPrize)rewards.earn(x);
 db.log.push(x);sync.newLog(x);
@@ -2392,7 +2465,7 @@ case 'unitGuide':return unitGuide();
 case 'unitFocus':cfg.range=+v<16?'focus':'more';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
 case 'importCrowd':return $('#crowdFile').click();
 case 'clearCrowd':return babble.clear();
-case 'testClean':case 'testMix':return babble.start({idx:cfg.focus<0?0:cfg.focus},a==='testClean',true);
+case 'testClean':case 'testMix':return babble.start({idx:previewIndex(cfg)},a==='testClean',true);
 case 'focusThis':cfg.focus=+v;cfg.focusItem=-1;cfg.n=1;cfg.sets=1;return setup(cfg.m,true);
 case 'backSetup':return setup(cfg.m,true);
 case 'hearModel':return previewWords([v]);
@@ -2640,9 +2713,17 @@ const entries=m===6?scenes.map((_,idx)=>({m,week,idx,topic:'noise'})):m===5?stem
 [...shops.map((_,idx)=>({m,week,idx,topic:'shop',item:null})),...moods.map(t=>({m,week,idx:t.id,topic:'feeling',item:null})),...units.map((_,idx)=>({m,week,idx,topic:'unit',item:null})),...shops.flatMap((t,idx)=>t.items.map((_,item)=>({m,week,idx,topic:'sort',item})))];
 const lessons=entries.map(spec=>{
 const q={...spec};prepareWeekly(q);
-return {id:lessonId(q),name:q.object?.name||q.prompt||q.answer[0],group:m===6?'人聲中聽句子':topics[q.topic]||'要不然',art:q.object?.art||q.art,lines:q.cues,spec}
+return {id:lessonId(q),name:q.object?.name||q.prompt||q.answer[0],group:m===6?topicOf(scenes[q.idx].a).title:topics[q.topic]||'要不然',art:q.object?.art||q.art,lines:q.cues,spec}
 });
 if(m===4){
+ // Changed prompts must not play older family recordings for a different picture.
+ for(const [idx,items] of [[5,[1,2]],[12,[2]],[26,[0,1,2]]]){
+  for(const item of items){
+   const place=shops[idx],lines=['這是什麼？',place.question||'在哪一家店看得到？'];
+   const id=lessonId({week,m:4,topic:'sort',idx,item,cues:lines});
+   if(has('dad',id)||has('mom',id))lessons.push({id,name:place.name+'原錄音 '+(item+1),group:'舊版備份',art:place.art,lines,archived:true})
+  }
+ }
  const old=lessonId({week,m:4,idx:11,item:null,topic:'shop',cues:['魚店']});
  if(has('dad',old)||has('mom',old))lessons.push({id:old,name:'原店名錄音',group:'舊版備份',art:'shop:11',lines:['舊版錄音僅供試聽。請選海產店錄製新名稱。'],archived:true})
 }
@@ -2717,15 +2798,17 @@ function render(){
 if(!pane)return;
 endPreview();
 const {speaker,m,index,list,draft}=pane,it=current(),k=itemKey(),saved=ids.has(k),recorded=list.filter(x=>!x.archived&&has(speaker,x.id));
-const choices=list.map((x,i)=>m===3&&bookOf(x.scene)!==bookOf(it.scene)?'':`<option value="${i}" ${i===index?'selected':''}>${has(speaker,x.id)?'✓ ':''}${esc(m===3?x.name:x.group+' · '+x.name)}</option>`).join('');
+const group=m===6?topicOf(scenes[it.spec.idx].a):null;
+const neighbor=delta=>group?group.ids[(group.ids.indexOf(index)+delta+group.ids.length)%group.ids.length]:(index+delta+list.length)%list.length;
+const choices=list.map((x,i)=>(group&&x.group!==it.group)||(m===3&&bookOf(x.scene)!==bookOf(it.scene))?'':`<option value="${i}" ${i===index?'selected':''}>${has(speaker,x.id)?'✓ ':''}${esc(m===3?x.name:x.group+' · '+x.name)}</option>`).join('');
 const common=recorded.filter(it=>has(speaker==='dad'?'mom':'dad',it.id));
 const bothOK=m===1?common.some(it=>sidesOf(it.pair).every(j=>common.some(x=>x.pair===it.pair&&x.side===j))):common.length>0;
 const controls=modal.querySelector('.inside');
 controls.innerHTML=`<div class="clipAlert"><span class="saveWhere">${sync.note()}</span> ${sync.paired()?sync.mark():'請從首頁的「家庭同步」配對。'}</div><div class="who">${['dad','mom'].map(p=>btn('familyWho',`<b>${titles[p]}</b><span>${count(p)} 段</span>`,speaker===p?'active':'',p,`aria-pressed="${p===speaker}"`)).join('')}</div>
 <div class="gameTabs">${names.map((n,i)=>btn('familyMode',sprite(i)+n,i===m?'active':'',i,`aria-pressed="${i===m}"`)).join('')}</div>
-${m===3?storyChooser(it):''}<div class="clipTitle"><label for="clipSelect">選擇要錄的題目</label><small>已錄 ${recorded.length} / ${list.length}</small></div>
+${m===3?storyChooser(it):group?`<div class="bookSelect"><label for="clipTopic">聽能類別</label><select id="clipTopic">${listenTopics.map(t=>`<option value="${t.ids[0]}" ${t===group?'selected':''}>${t.title}</option>`).join('')}</select></div>`:''}<div class="clipTitle"><label for="clipSelect">選擇要錄的題目</label><small>已錄 ${recorded.length} / ${list.length}</small></div>
 <select id="clipSelect">${choices}</select>
-<div class="clipSwitch">${m===1?list.map((o,idx)=>o.pair===it.pair?btn('familyPick',esc(o.name)+(has(speaker,o.id)?' ✓':''),idx===index?'active':'',idx):'').join(''):btn('familyPick','上一題','',(index-1+list.length)%list.length)+btn('familyPick','下一題','',(index+1)%list.length)}</div>
+<div class="clipSwitch">${m===1?list.map((o,idx)=>o.pair===it.pair?btn('familyPick',esc(o.name)+(has(speaker,o.id)?' ✓':''),idx===index?'active':'',idx):'').join(''):btn('familyPick','上一題','',neighbor(-1))+btn('familyPick','下一題','',neighbor(1))}</div>
 ${scriptCard(it,m)}
 <div id="recordArea"></div>
 <div id="studioStatus" role="status" aria-live="polite">${esc(pane.note||'')}</div>
@@ -2952,6 +3035,7 @@ return true
 }
 document.addEventListener('change',e=>{
 if(!pane)return;
+if(e.target.id==='clipTopic')switchTo(6,+e.target.value,pane.speaker);
 if(e.target.id==='clipBook')switchTo(3,pane.list.findIndex(it=>bookOf(it.scene)===+e.target.value),pane.speaker);
 if(e.target.id==='clipSelect')switchTo(pane.m,+e.target.value,pane.speaker);
 if(e.target.id==='clipFile'){importFile(e.target.files[0]);e.target.value=''}
