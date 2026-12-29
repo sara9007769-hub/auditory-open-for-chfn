@@ -261,3 +261,86 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
  .responseMode .opts button{flex:1 0 auto;padding-inline:8px}
  .responseMode .opts button:first-child:nth-last-child(3){flex-basis:100%}
 }
+
+/* Weekly vocabulary, sentence and listening activities */
+.artSheet.squareArt{background-size:400% 400%}
+.art-actions{background-image:url(actions.webp)}
+.art-counting{background-image:url(counting.webp)}
+.art-everyday{background-image:url(everyday.webp)}
+.indigo{--accent:#4454a0;--light:#e9efff;--rim:#959dda}
+.weekStrip.trio{grid-template-columns:auto repeat(3,minmax(0,1fr));width:min(96%,140svh)}
+.trio .weekDate{padding-inline:clamp(5px,1.1vw,15px)}
+.trio .weekCard{justify-content:center;gap:clamp(8px,1vw,18px);padding:10px 7px;line-height:1.28;min-width:0}
+.trio .weekCard:nth-of-type(2){background:linear-gradient(120deg,#ffe5da,#fff9ec);color:#933c3d}
+.trio .weekCard:last-child{background:linear-gradient(120deg,#dce9ff,#fafaff);color:#374889}
+.trio .weekPic .artSheet{width:clamp(48px,5.6vw,80px)}
+.trio .weekCard small{font-size:clamp(.84rem,1.14vw,1.08rem)}
+.unitBlock{background:white;border:2px solid #dfebe3;border-radius:22px;margin-bottom:10px;display:flex;align-items:center;padding:10px}
+.unitBlock h3{margin:0;padding:6px 10px;font-weight:900;border-radius:13px;background:#e2f4eb;color:#146454;white-space:nowrap}
+.unitBlock:nth-child(even) h3{background:#ffeed7;color:#8b4a16}
+.unitBlock>div,.moreUnits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:1;text-align:center}
+.moreUnits .unitBlock{flex-direction:column;gap:6px}
+.moreUnits .unitBlock>div{display:block}
+.unitWord{width:100%;display:flex;gap:5px;flex-direction:column;font-size:1rem}
+.unitWord .ic{height:18px;color:#267963}
+.unitWord .artSheet{width:min(100%,96px)}
+.unitBlock .subtle{font-size:.9rem;padding:6px}
+.exampleDuo,.testMix,.mixInfo,.noiseInput{display:flex;align-items:center;gap:12px}
+.exampleDuo{font-weight:750;margin:0 auto 6px;justify-content:center;font-size:1.1rem}
+.exampleDuo small{display:block;font-size:.9rem;font-weight:500;margin-top:5px}
+.testMix{justify-content:center;margin:7px 0 16px}
+.mixInfo{border-radius:16px;justify-content:space-between;padding:10px 12px;background:var(--light);color:var(--accent);flex-wrap:wrap;gap:5px}
+.mixInfo span{font-weight:800;font-size:.9rem}
+.mixInfo+.hint{margin:8px 0}
+.noiseInput{margin:8px 0;gap:8px;flex-wrap:wrap}
+.noiseInput button{padding:8px;font-size:.92rem}
+.noiseInput [hidden]{display:none}
+.noiseInput+small{display:block;line-height:1.6}
+.audioStatus{color:var(--accent);font-weight:800}
+.audioStatus:empty{display:none}
+.duo,.clauseLabels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:6px}
+.exampleDuo .duo{width:36%;max-width:180px}
+.readCard .duo{width:min(33%,154px);flex-shrink:0}
+.results .duo{width:min(62vw,250px)}
+.duo .artSheet{width:100%}
+.indigo .task{padding-top:8px}
+.indigo .task .listenRow{margin:12px auto}
+.choices.soundRows{width:100%;max-width:980px;gap:10px}
+.choices.soundRows .choice{padding:12px 5px 10px;gap:10px;min-width:0;min-height:0}
+.soundRows .choice .duo,.soundRows .choice .clauseLabels{width:100%;max-width:min(30svh,290px)}
+.soundRows .choice .clauseLabels{font-size:clamp(.95rem,1.45vw,1.18rem);line-height:1.4}
+.choices.soundRows .choice .artSheet{width:100%}
+.studio .gameTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1000px),(max-aspect-ratio:6/5){
+ .weekStrip.trio{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .trio .weekDate{grid-column:1/-1;display:flex;gap:1em;justify-content:center;align-items:center}
+ .trio .weekDate small{margin:0}
+ .trio .weekCard{padding:8px 3px;gap:6px}
+}
+@media(max-width:760px){
+ .trio .weekPic .artSheet{width:clamp(43px,12vw,64px)}
+ .trio .weekCard{gap:3px;text-align:center}
+ .trio .weekCard small{font-size:clamp(.76rem,2.9vw,.94rem);text-wrap:balance;line-height:1.42}
+ .unitBlock{flex-direction:column;padding:7px;gap:5px}
+ .unitBlock>div,.moreUnits{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+ .exampleDuo{gap:8px;font-size:1rem}
+ .exampleDuo .duo{width:36%}
+ .testMix button{font-size:.93rem;padding:9px}
+ .indigo .task .listenRow{margin:8px auto}
+ .indigo .task h1{font-size:1.25rem}
+ .choices.soundRows{grid-template-columns:1fr;margin:10px auto;gap:9px;max-width:430px}
+ .choices.soundRows .choice{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:4px 7px;gap:9px;box-shadow:0 2px #cbd1e9}
+ .soundRows .choice .duo{width:clamp(122px,min(47vw,22svh),202px);gap:5px;max-width:none}
+ .soundRows .choice .clauseLabels{grid-template-columns:1fr;font-size:1rem;gap:2px}
+ .soundRows .choice:not(:has(.clauseLabels)){display:flex}
+ .studio .gameTabs button{flex-direction:column;line-height:1.26;font-size:.8rem}
+}
+@media(max-height:520px) and (min-width:560px){
+ .choices.soundRows{grid-template-columns:repeat(3,minmax(0,1fr));max-width:94%}
+ .choices.soundRows .choice{display:flex;gap:4px;padding:6px 2px}
+ .soundRows .choice .duo{width:min(90%,33svh)}
+ .soundRows .choice .clauseLabels{grid-template-columns:1fr 1fr;font-size:.84rem}
+ .indigo .task h1,.indigo .voiceTag{display:none}
+ .indigo .task .listen{min-height:42px;padding:6px 18px}
+}
+
