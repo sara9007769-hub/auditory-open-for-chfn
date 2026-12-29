@@ -197,6 +197,9 @@ const index=run.qs.slice(0,run.i).filter(playableQuestion).length;
 const qs=run.qs.filter(playableQuestion);
 if(index>=qs.length)return null;
 for(const q of qs.slice(index)){
+ if(q.m===6&&q.answer&&q.opts?.length!==10){
+  q.art=scenes[q.idx].art;q.opts=sceneCards();q.selected=[]
+ }
  if(q.topic==='feeling'&&[q.opts,q.deck].some(list=>list?.some(x=>x[1]==='feeling:11'))){
   q.deck=vocabCards('feeling',moodById(q.idx));
   if(q.opts)q.opts=q.deck
@@ -343,7 +346,12 @@ const images={
 };
 function pic(a){
 const pair=/^duo:(\d+),(\d+)$/.exec(a);
-if(pair)return '<span class="duo">'+pic('actions:'+pair[1])+pic('actions:'+pair[2])+'</span>';
+if(pair)return '<span class="duo">'+clausePic(+pair[1])+clausePic(+pair[2])+'</span>';
+const tokenCard=/^listen:(\d)$/.exec(a);
+if(tokenCard){
+ const i=Number(tokenCard[1]);
+ return `<span class="picture artSheet art-listen" style="background-position:${i%5*25}% ${i<5?0:100}%" aria-hidden="true"></span>`
+}
 const square=/^(actions|counting|everyday):(\d+)$/.exec(a);
 if(square){
  const i=Number(square[2]);
@@ -532,43 +540,89 @@ function unitGuide(){
  const cards=unitNames.map((u,i)=>`<section class="unitBlock"><h3>一${u}</h3><div>${units.filter(t=>t.unit===u).map(t=>`<div>${btn('hearModel',pic(t.art)+'<b>'+t.name+'</b>'+I('sound'),'unitWord',t.name)}${btn('unitFocus','練這張','subtle',t.idx)}</div>`).join('')}</div></section>`);
  popup('量詞圖卡',`<p>點圖片聽一聽，再跟著說。</p><h3>本週重點</h3>${cards.slice(0,4).join('')}<h3>生活量詞</h3><div class="moreUnits">${cards.slice(4).join('')}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
-// All four actors have a card and a recorded clause for each of the three actions.
-const actions=Array.from({length:12},(_,i)=>['貓咪','狗狗','兔子','小熊'][i%4]+['刷牙','洗澡','睡覺'][Math.floor(i/4)]);
-const duo=(a,b)=>({a,b,name:actions[a]+'，'+actions[b],art:'duo:'+a+','+b});
-const scenes=[];
-for(let a=0;a<12;a++)for(let b=0;b<12;b++)
- if(a%4!==b%4&&Math.floor(a/4)!==Math.floor(b/4))scenes.push(duo(a,b));
-function sceneCards(t){
- const {a,b}=t;
- const va=Math.floor(a/4),vb=Math.floor(b/4),other=3-va-vb;
- const pet=a%4,friend=b%4;
- const [x,y]=shuffle([0,1,2,3].filter(n=>n!==pet&&n!==friend));
- // Vary one detail in all three alternatives, or rotate both actions.
- // A student cannot pick the correct pair by counting repeated pictures.
- let wrong;
- switch(Math.floor(Math.random()*5)){
-  case 0:wrong=[duo(a,vb*4+x),duo(a,vb*4+y)];break;
-  case 1:wrong=[duo(va*4+x,b),duo(va*4+y,b)];break;
-  case 2:wrong=[duo(a,other*4+friend),duo(a,va*4+friend)];break;
-  case 3:wrong=[duo(other*4+pet,b),duo(vb*4+pet,b)];break;
-  default:wrong=[duo(vb*4+pet,other*4+friend),duo(other*4+pet,va*4+friend)]
- }
- return cardsFor([t],wrong)
+// Each two-second clip in listening.mp3 contains one noun followed by one verb.
+const nounWords=['貓咪','狗狗','兔子','小熊','猴子'],verbWords=['刷牙','洗澡','睡覺','吃飯','喝水'];
+const nounOf=i=>i%5,verbOf=i=>Math.floor(i/5);
+const actions=Array.from({length:25},(_,i)=>nounWords[nounOf(i)]+verbWords[verbOf(i)]);
+const scenes=[],addedScenes=[];
+const legacyClip=i=>nounOf(i)<4&&verbOf(i)<3;
+for(let a=0;a<actions.length;a++)for(let b=0;b<actions.length;b++){
+ if(nounOf(a)===nounOf(b)||verbOf(a)===verbOf(b))continue;
+ // Preserve the original 72 indices for family recordings, reviews and saved games.
+ const group=legacyClip(a)&&legacyClip(b)?scenes:addedScenes;
+ group.push({a,b,name:actions[a]+'，'+actions[b],art:'duo:'+a+','+b})
+}
+scenes.push(...addedScenes);
+function sceneTargets({a,b}){
+ return [nounWords[nounOf(a)],nounWords[nounOf(b)],verbWords[verbOf(a)],verbWords[verbOf(b)]]
+}
+function sceneCards(){
+ return [nounWords,verbWords].flatMap((words,g)=>shuffle(words.map((word,i)=>[word,'listen:'+(i+g*5)])))
 }
 function sceneRound(c){
  const first=scenes[c.focus]?c.focus:0;
  const ids=shuffle(scenes.map((_,i)=>i).filter(i=>i!==first));
- // Don't use the setup example as the first test item unless explicitly chosen.
  if(scenes[c.focus])ids.unshift(first);
  else ids.splice(1+Math.floor(Math.random()*ids.length),0,first);
- return ids.slice(0,c.count).map(idx=>({m:6,week,topic:'noise',idx,n:1}))
+ // Swapping the clauses or who does what does not change the four correct cards.
+ const used=new Set(),round=[];
+ for(const idx of ids){
+  const key=sceneTargets(scenes[idx]).sort().join('|');
+  if(used.has(key))continue;
+  used.add(key);
+  round.push({m:6,week,topic:'noise',idx,n:1});
+  if(round.length>=c.count)break
+ }
+ return round
+}
+const listenRows=[['名詞','誰？'],['動詞','做什麼？']];
+const rowSelected=(q,g)=>q.selected.filter(i=>Math.floor(i/5)===g).length;
+const meterText=n=>'已選 '+n+' / 2 張';
+function listeningChoices(q){
+ return '<div class="hearGroups">'+listenRows.map(([title,hint],g)=>{
+  const n=rowSelected(q,g);
+  const cards=q.opts.slice(g*5,g*5+5).map(([word,art],offset)=>{
+   const i=g*5+offset;
+   return btn('choose',pic(art)+(db.settings.labels?'<span>'+esc(word)+'</span>':''),'choice',i,
+    `aria-label="${esc(word)}" aria-pressed="${q.selected.includes(i)}" ${!q.plays?'disabled':''}`)
+  }).join('');
+  return `<section class="hearGroup" role="group" aria-labelledby="hearTitle${g}">
+  <div class="hearTitle"><h3 id="hearTitle${g}"><span>${title}</span>${hint}</h3><span class="rowMeter" role="status" aria-atomic="true" aria-label="${title}">${meterText(n)}</span></div>
+  <div class="choices listenGrid">${cards}</div></section>`
+ }).join('')+'</div>'
+}
+function chooseListening(q,i){
+ if(q.outcome||!Number.isInteger(i)||!q.opts[i])return;
+ const g=Math.floor(i/5),pos=q.selected.indexOf(i);
+ if(pos!==-1)q.selected.splice(pos,1);
+ else if(rowSelected(q,g)===2)return toast(listenRows[g][0]+'已選 2 張，再點一次可以取消。');
+ else q.selected.push(i);
+ q.miss=false;
+ if(q.selected.length===4){
+  const chosen=new Set(q.selected.map(j=>q.opts[j][0]));
+  if(sceneTargets(scenes[q.idx]).every(w=>chosen.has(w)))return finish();
+  return miss()
+ }
+ save();
+ // Retain keyboard focus, scroll position and the cards themselves between taps.
+ const board=$('.hearGroups');
+ if(!board)return play();
+ board.querySelector('[data-v="'+i+'"]').setAttribute('aria-pressed',String(pos===-1));
+ board.querySelectorAll('.rowMeter')[g].textContent=meterText(rowSelected(q,g));
+ $('#questionTitle').textContent=questionTitle(q)
+}
+function clausePic(i){
+ return '<span class="clausePic">'+pic('listen:'+nounOf(i))+pic('listen:'+(5+verbOf(i)))+'</span>'
+}
+function sceneResult(t){
+ return '<div class="listenResult">'+[t.a,t.b].map(i=>'<div>'+clausePic(i)+'<b>'+actions[i]+'</b></div>').join('')+'</div>'
 }
 function sceneSetup(c){
  const t=scenes[c.focus]||scenes[0];
- return `<div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>聽聽看，牠們各在做什麼？</small></div></div>
+ return `<div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
  <div class="testMix">${btn('testMix',I('sound')+'試聽等音量','secondary')+btn('testClean',I('sound')+'只聽原句','subtle')}</div>
  <div class="mixInfo"><b>題音和背景人聲一樣大</b><span>0 dB SNR</span></div>
- <p class="hint">先用較小音量試聽。聽完兩個動作，再選兩張圖都對的那一組。</p>
+ <p class="hint">先用較小音量試聽。聽完後，每排各選 2 張，順序不限。再點一次可取消，選滿 4 張就會對答案。</p>
  <div class="noiseInput"><b id="noiseSource">${babble.description()}</b>
  ${btn('importCrowd','選擇音檔','secondary')+btn('clearCrowd','改用內建','subtle','',babble.custom()?'':'hidden')}
  <input type="file" hidden id="crowdFile" accept="audio/*,.m4a,.mp3,.wav"></div>
@@ -605,7 +659,7 @@ function prepareWeekly(q){
 if(q.m===6){
  const t=scenes[q.idx];
  q.answer=[t.name];q.art=t.art;q.modelLine=t.name+'。';q.cues=[q.modelLine];q.n=1;
- q.opts=sceneCards(t);q.mixSeed=Math.random();
+ q.opts=sceneCards();q.mixSeed=Math.random();
  return
 }
 if(q.topic==='unit'){
@@ -1341,7 +1395,7 @@ const babble=(()=>{
    const plan=test?null:family.plan(q);
    const [signal,room]=await Promise.all([
     plan?family.readClip(plan.keys[0]).then(data=>decode(data.bytes)).then(v=>trim(v,rate)):
-      load('speech').then(data=>builtIn(data,scenes[q.idx],rate)),
+      load('listening').then(data=>builtIn(data,scenes[q.idx],rate)),
     clean?null:background||load('crowd')
    ]);
    if(!active())return;
@@ -1541,7 +1595,7 @@ afterPictures(w,()=>{
 })
 }
 function questionTitle(q){
-if(q.m===6)return q.miss?'再聽一次，兩個動作都要對喔！':q.plays?'你聽到哪一組？':'聽聽誰在做什麼';
+if(q.m===6)return q.miss?'再試一次，每排各選 2 張':q.plays?'找出聽到的詞，每排各選 2 張':'聽聽誰在做什麼';
 if(q.topic==='unit'&&q.plays&&!q.miss)return '哪張圖用這個量詞？';
 if(waitingForWords(q))return q.manual?'請家長讀出題目':'先聽，再找圖卡';
 const oral=asksOral(q);
@@ -1582,7 +1636,7 @@ showPage('inner',top+h+'</main>');
 if(leadIn)paintLeadIn();
 }
 function choices(q){
-if(q.m===6)return `<div class="choices soundRows">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+(db.settings.labels?'<span class="clauseLabels">'+n.split('，').map(v=>'<b>'+esc(v)+'</b>').join('')+'</span>':''),'choice',i,`aria-label="${esc(n)}" ${!q.plays?'disabled':''}`)).join('')}</div>`;
+if(q.m===6)return listeningChoices(q);
 const memory=q.m===2;
 const rail=memory?`<div class="rail"><span class="chip" role="status">已選 ${q.selected.length} / ${q.answer.length} 張</span>${q.answer.map((_,i)=>`<div class="slot" aria-hidden="true">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):''}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
 const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）','subtle'):'';
@@ -1635,7 +1689,9 @@ function choose(i){
 if(!qnow()?.plays||waitingForWords(qnow()))return;
 if(speaking&&qnow()?.m===6)return toast('先聽完這句話。');
 if(speaking&&qnow()?.m===2)return toast('先聽完所有詞，再開始點圖。');
-stop();const q=qnow();if(!q||q.outcome||q.selected.includes(i))return;
+stop();const q=qnow();
+if(q?.m===6)return chooseListening(q,i);
+if(!q||q.outcome||q.selected.includes(i))return;
 q.selected.push(i);q.miss=false;
 if(q.selected.length<q.answer.length){save();play();return}
 if(q.m===2){
@@ -1668,7 +1724,7 @@ q.expression??='未觀察';q.clear??='未觀察';save();play();
 }
 function feedback(q){
 let m=q.m,s=m===3;
-let ans=s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
+let ans=m===6?sceneResult(scenes[q.idx]):s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
 return `<section class="feedback"><h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
 ${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
 <div class="row"><b class="chip">${statusNames[q.outcome]}</b>${btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
@@ -1759,7 +1815,7 @@ ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。</p>
-<p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜和本週練習的選擇題每題有 3 張圖卡。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }

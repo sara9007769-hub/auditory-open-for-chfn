@@ -298,18 +298,13 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
 .noiseInput+small{display:block;line-height:1.6}
 .audioStatus{color:var(--accent);font-weight:800}
 .audioStatus:empty{display:none}
-.duo,.clauseLabels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:6px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;text-align:center;gap:6px}
 .exampleDuo .duo{width:36%;max-width:180px}
 .readCard .duo{width:min(33%,154px);flex-shrink:0}
-.results .duo{width:min(62vw,250px)}
+
 .duo .artSheet{width:100%}
 .indigo .task{padding-top:8px}
 .indigo .task .listenRow{margin:12px auto}
-.choices.soundRows{width:100%;max-width:980px;gap:10px}
-.choices.soundRows .choice{padding:12px 5px 10px;gap:10px;min-width:0;min-height:0}
-.soundRows .choice .duo,.soundRows .choice .clauseLabels{width:100%;max-width:min(30svh,290px)}
-.soundRows .choice .clauseLabels{font-size:clamp(.95rem,1.45vw,1.18rem);line-height:1.4}
-.choices.soundRows .choice .artSheet{width:100%}
 .studio .gameTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:1000px),(max-aspect-ratio:6/5){
  .weekStrip.trio{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -328,19 +323,56 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
  .testMix button{font-size:.93rem;padding:9px}
  .indigo .task .listenRow{margin:8px auto}
  .indigo .task h1{font-size:1.25rem}
- .choices.soundRows{grid-template-columns:1fr;margin:10px auto;gap:9px;max-width:430px}
- .choices.soundRows .choice{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:4px 7px;gap:9px;box-shadow:0 2px #cbd1e9}
- .soundRows .choice .duo{width:clamp(122px,min(47vw,22svh),202px);gap:5px;max-width:none}
- .soundRows .choice .clauseLabels{grid-template-columns:1fr;font-size:1rem;gap:2px}
- .soundRows .choice:not(:has(.clauseLabels)){display:flex}
  .studio .gameTabs button{flex-direction:column;line-height:1.26;font-size:.8rem}
 }
 @media(max-height:520px) and (min-width:560px){
- .choices.soundRows{grid-template-columns:repeat(3,minmax(0,1fr));max-width:94%}
- .choices.soundRows .choice{display:flex;gap:4px;padding:6px 2px}
- .soundRows .choice .duo{width:min(90%,33svh)}
- .soundRows .choice .clauseLabels{grid-template-columns:1fr 1fr;font-size:.84rem}
  .indigo .task h1,.indigo .voiceTag{display:none}
  .indigo .task .listen{min-height:42px;padding:6px 18px}
 }
 
+/* Independent rows for the nouns and verbs in each listening prompt. */
+.art-listen{background-image:url(listening.webp);background-size:500% 200%}
+.hearGroups{display:grid;gap:clamp(10px,1.8svh,20px);width:100%;max-width:800px;margin:8px auto 12px}
+.hearGroup{--color:#146b62;--wash:#e0f4eb;--edge:#b3d9ca;min-width:0}
+.hearGroup+.hearGroup{--color:#99480c;--wash:#fff0d8;--edge:#efd0a3}
+.hearTitle,.hearTitle h3{display:flex;align-items:center;gap:8px}
+.hearTitle{justify-content:space-between;color:var(--color);margin:0 0 6px;line-height:1.35;font-size:1rem}
+.hearTitle h3{font-size:1.1em;margin:0;color:inherit}
+.hearTitle h3 span{font-size:.94em;padding:3px 14px;background:var(--wash);border-radius:16px}
+.rowMeter{font-weight:800;font-variant-numeric:tabular-nums}
+.choices.listenGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));max-width:none;margin:0;gap:clamp(5px,1.2vw,12px)}
+.choices.listenGrid .choice{position:relative;min-width:0;min-height:0;gap:4px;padding:6px 2px;border-color:var(--edge);border-radius:18px;box-shadow:0 3px var(--edge);font-size:clamp(.96rem,2vw,1.16rem);line-height:1.35}
+.choices.listenGrid .choice .artSheet{width:min(95%,12.3svh,116px)}
+.choices.listenGrid .choice[aria-pressed=true]{border-color:var(--color);box-shadow:0 3px var(--color);background:var(--wash);color:var(--color)}
+.choices.listenGrid .choice[aria-pressed=true]::after{content:"✓";position:absolute;top:-5px;right:-4px;background:var(--color);color:white;display:grid;place-items:center;border-radius:50%;width:1.5em;height:1.5em;font-size:.98em;border:2px solid white;font-weight:900;line-height:1}
+.clausePic,.listenResult{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}
+.duo .clausePic{grid-template-columns:1fr;border-radius:12px;background:white;padding:4px}
+.duo .clausePic .artSheet{width:min(100%,52px);justify-self:center}
+.listenResult{gap:clamp(8px,2vw,18px);max-width:540px;margin:15px auto}
+.listenResult>div{padding:8px;border-radius:18px;background:white;border:2px solid #d7e2ee;font-size:clamp(1.1rem,3vw,1.4rem)}
+.listenResult .artSheet{width:100%}
+.listenResult b{display:block;margin-top:8px}
+@media(max-width:600px){
+ .panel.indigo{padding-inline:8px}
+ .hearTitle{font-size:.93rem}
+ .choices.listenGrid .choice{border-radius:13px;border-width:2px;padding:5px 0 6px;font-size:clamp(.84rem,4vw,1.05rem)}
+ .choices.listenGrid .choice[aria-pressed=true]::after{font-size:.88em}
+ .indigo .task h1{font-size:clamp(1rem,5vw,1.25rem)}
+}
+@media(max-height:850px){
+ .inner .panel.indigo{margin-top:10px;padding-block:12px}
+ .indigo .stageHead{margin-bottom:6px}
+ .indigo .voiceTag{margin-bottom:4px;padding-block:3px}
+ .indigo .task .listenRow{margin:6px auto}
+ .indigo .task .listen{min-height:48px;padding-block:7px;font-size:1.15rem}
+ .indigo .task h1{font-size:clamp(1.05rem,2.8svh,1.42rem);margin:0}
+ .hearGroups{gap:12px}
+}
+@media(max-height:600px) and (min-width:560px){
+ .indigo .task h1,.indigo .voiceTag{display:none}
+ .indigo .task .listen{min-height:40px;padding:5px 15px}
+ .choices.listenGrid .choice{flex-direction:row;gap:0;font-size:.92rem}
+ .choices.listenGrid .choice .artSheet{width:min(56%,13svh,70px)}
+ .hearTitle{font-size:.9rem;margin-bottom:3px}
+ .hearGroups{gap:9px}
+}
