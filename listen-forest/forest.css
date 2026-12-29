@@ -240,3 +240,13 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
  .orderPile.size6,.orderGame.success .orderRail.size6{--slots:6;max-width:100%}
  .orderRail.size6 .stepNo{display:none}
 }
+
+/* Unnumbered train seats show how many pictures are still missing. */
+.rail .slot:not(:empty){border-style:solid;background:white}
+.rail .slot:empty::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--rim)}
+@media(max-width:560px){
+ .rail{gap:5px}
+ .rail .chip{padding:4px 7px;font-size:.86rem;white-space:nowrap}
+ .rail .slot{width:clamp(30px,calc((85vw - 150px)/4),55px);height:auto;aspect-ratio:1;border-radius:11px}
+ .rail .slot .picture{font-size:clamp(20px,6.5vw,30px)}
+}

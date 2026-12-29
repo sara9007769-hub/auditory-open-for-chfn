@@ -365,7 +365,7 @@ const I=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const btn=(a,t,c='',v='',attr='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${c}" ${attr}>${t}</button>`;
 const modes=['聽聽猜猜','相似音挑戰','記憶小火車','看圖說故事','店家與情緒','本週句型大考驗'];
-const subtitles=['聽線索，猜東西','分辨相近的聲音','照順序點圖卡','10 個故事，排排看'];
+const subtitles=['聽線索，猜東西','分辨相近的聲音','找齊聽到的圖卡','10 個故事，排排看'];
 const themes=['green','blue','orange','purple','aqua','rose'];
 const acorn='<img src="acorn.svg" alt="橡果" class="nut">';
 const shuffle=arr=>{let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -847,7 +847,8 @@ rule+='<small>聽到哪個詞，就點那張圖。每組的詞輪流當答案，
 if(m===2){
 h+=field('一次記幾個詞？',chooser('level',[['auto','自動調整'],[1,'1 個'],[2,'2 個'],[3,'3 個'],[4,'4 個']],level));
 h+=field('每回合題數',chooser('count',[3,5,10].map(n=>[n,n+' 題']),count));
-rule=level==='auto'?'從 1 個詞、3 張圖開始。每多記 1 個詞，就多 2 張圖。':ruleText(+level)
+rule=level==='auto'?'從 1 個詞、3 張圖開始。每多記 1 個詞，就多 2 張圖。':ruleText(+level);
+rule+='<small>聽完所有詞，再找出對應的圖卡。先點哪張都可以，找齊就答對！</small>'
 }
 
 if(m===5){
@@ -1122,7 +1123,7 @@ afterPictures(w,()=>{
 }
 function questionTitle(q){
 const oral=asksOral(q);
-return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪一家店？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?'照聽到的順序點圖卡':'你聽到的是哪一個？'
+return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪一家店？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?(q.answer.length>1?'找齊圖卡，順序不限':'找出聽到的圖卡'):'你聽到的是哪一個？'
 }
 // Keep the very same DOM nodes and order when the first sound starts.
 function unlockPictures(q){
@@ -1150,7 +1151,7 @@ const preview=!q.plays&&!oral;
 h=`<div class="task${preview?' preview':''}">${family.label(q)}<h1 id="questionTitle">${msg}</h1>
 <div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${q.plays||preview?btn('slow',I('slow')+'慢慢說','secondary'):''}</div>
 ${q.manual?'<p class="hint">無法播放台灣華語，請點「聽題目」再試，或由家長讀題。</p>':''}
-${q.plays||preview?weekLead(q):''}${q.plays||preview?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，再照順序點圖。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
+${q.plays||preview?weekLead(q):''}${q.plays||preview?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，找出聽到的圖卡。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
 <div class="assist">${btn('parent',I('book')+'家長讀題','subtle')}${(q.plays||preview)&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture','看圖選答案','subtle'):''}${q.plays||preview?btn('reveal','一起看答案','subtle'):''}</div>
 ${q.plays&&q.m!==3?`<div class="effort">${[q.plays>1?'重聽 '+(q.plays-1)+' 次':'',q.slow?'已慢聽':'',q.hints?'有提示':'',q.tries?'再試 '+q.tries+' 次':''].filter(Boolean).join(' · ')}</div>`:''}</div>`;
 }
@@ -1159,7 +1160,7 @@ if(leadIn)paintLeadIn();
 }
 function choices(q){
 const memory=q.m===2;
-const rail=memory?`<div class="rail">${q.answer.map((n,i)=>`<div class="slot">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):i+1}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
+const rail=memory?`<div class="rail"><span class="chip" role="status">已選 ${q.selected.length} / ${q.answer.length} 張</span>${q.answer.map((_,i)=>`<div class="slot" aria-hidden="true">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):''}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
 const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）','subtle'):'';
 return rail+`<div class="choices n${q.opts.length}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(n)}</span>`:''),'choice',i,`aria-label="${esc(n)}" ${!q.plays||q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
 }
@@ -1210,7 +1211,11 @@ if(speaking&&qnow()?.m===2)return toast('先聽完所有詞，再開始點圖。
 stop();const q=qnow();if(!q||q.outcome||q.selected.includes(i))return;
 q.selected.push(i);q.miss=false;
 if(q.selected.length<q.answer.length){save();play();return}
-if(q.selected.every((v,j)=>q.opts[v][0]===q.answer[j]))return finish();
+if(q.m===2){
+ // Match the selected pictures without changing the spoken sequence or saved cues.
+ const chosen=new Set(q.selected.map(v=>q.opts[v][0]));
+ if(chosen.size===q.answer.length&&q.answer.every(word=>chosen.has(word)))return finish();
+}else if(q.selected.every((v,j)=>q.opts[v][0]===q.answer[j]))return finish();
 miss();
 }
 function miss(){
@@ -1327,7 +1332,7 @@ ${field('聽聽猜猜口說時使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。</p>
-<p>相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜和本週練習的選擇題每題有 3 張圖卡。記憶小火車的圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜和本週練習的選擇題每題有 3 張圖卡。記憶小火車只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }
