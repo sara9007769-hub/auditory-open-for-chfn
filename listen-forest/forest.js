@@ -263,6 +263,39 @@ tales.push(
  ['氣球飛走了','氣球飛到哪裡去了？','小灰兔為什麼哭了？','紅氣球飛走了，小灰兔好難過。']
 );
 books.forEach((b,i)=>{tales[i*4][4]=b.intro});
+// Keep IDs 0–39 and their recording keys stable. Each book gets two new
+// scenes, inserted at the indicated positions in the six-card version only.
+const extraScenes=[
+ [[0,'提著空籃子','小松鼠提著什麼？','籃子裡有東西嗎？','小松鼠提著空籃子，走進果園。'],
+  [5,'睡著了','誰睡著了？','睡前看的書在哪裡？','書闔起來了，兩個好朋友睡著了。']],
+ [[0,'裝泥土','小兔拿著什麼工具？','小兔把土放進哪裡？','小兔把土鏟進花盆裡。'],
+  [4,'長出花苞','莖上長出了什麼？','花苞打開了嗎？','小芽越長越高，長出了花苞。']],
+ [[0,'接雪花','天上飄下什麼？','小熊伸出手做什麼？','下雪了，小熊伸手接雪花。'],
+  [4,'樹枝做手','小熊拿著什麼？','樹枝變成雪人的什麼？','小熊用樹枝做雪人的手。']],
+ [[0,'放上草莓','小貓拿著什麼？','草莓要放在哪裡？','小貓把草莓放在蛋糕上。'],
+  [5,'吃飽了','盤子裡還有蛋糕嗎？','小貓臉上沾了什麼？','蛋糕吃完了，小貓摸摸肚子。']],
+ [[2,'泥腳印','地上有什麼？','是誰留下的腳印？','小狗走進浴室，留下一串泥腳印。'],
+  [4,'沖掉泡泡','水從哪裡灑下來？','小狗身上的泡泡怎麼了？','小狗用水把泡泡沖掉。']],
+ [[1,'疊成兩層','小象疊了幾塊積木？','紅積木下面是什麼顏色？','小象把紅積木疊在藍積木上。'],
+  [3,'放上紫積木','小象又加了哪一塊？','地上還有哪一塊？','小象又疊上綠色和紫色的積木。']],
+ [[0,'出發釣魚','小白熊提著什麼？','牠要去哪裡？','小白熊帶著釣竿和水桶去湖邊。'],
+  [5,'小魚回家','小白熊把水桶怎麼了？','小魚游回哪裡？','小白熊把小魚放回湖裡。']],
+ [[1,'從卵裡探頭','誰從卵裡探出頭？','旁邊的卵破了嗎？','小毛毛蟲從卵裡探出頭。'],
+  [4,'蝴蝶鑽出蛹','誰從蛹裡鑽出來？','牠的翅膀張開了嗎？','蝴蝶鑽出蛹，翅膀還合著。']],
+ [[0,'摘草莓','小狐狸在摘什麼？','摘下來的草莓放在哪裡？','小狐狸摘了一籃紅草莓。'],
+  [4,'倒草莓汁','小狐狸在倒什麼？','果汁倒進哪裡？','小狐狸把草莓汁倒進杯子裡。']],
+ [[2,'綁上白線','小灰兔在綁什麼？','為什麼要綁線？','小灰兔在氣球上綁了一條白線。'],
+  [5,'朋友的擁抱','誰來抱抱小灰兔？','你會怎麼安慰小灰兔？','小白兔抱抱牠，小灰兔笑了。']]
+];
+const baseSceneCount=tales.length;
+books.forEach((b,i)=>{
+ b.full=Array.from({length:4},(_,j)=>i*4+j);
+ for(const [at,...scene] of extraScenes[i]){
+  b.full.splice(at,0,tales.length);
+  tales.push(scene)
+ }
+});
+
 
 const path=(d,f='none',more='')=>'<path d="'+d+'" fill="'+f+'" '+more+'/>';
 const rect=(x,y,w,h,c,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'"/>';
@@ -557,51 +590,70 @@ ${btn('setup',`<span class="weekPic double">${pic('shop:2')}${pic('feeling:0')}<
 ${btn('setup',`<span class="weekPic">${pic('end:0')}</span><span><b>本週句型大考驗</b><small>用「要不然」接下去說</small></span>`,'weekCard',5)}
 </section>`
 }
-// The first four scene IDs and their original recording keys stay unchanged.
-const bookOf=scene=>Math.floor(scene/4);
+// The original four-scene versions keep their IDs, pictures and audio.
+const bookOf=scene=>scene<baseSceneCount?Math.floor(scene/4):Math.floor((scene-baseSceneCount)/2);
 function bookScenes(book,n=4){
+ if(n===6)return books[book].full.slice();
  const short=[3,4,7].includes(book)?[1,2,3]:[0,books[book].middle,3];
  return (n===3?short:[0,1,2,3]).map(x=>book*4+x)
 }
-const orderWords=n=>n===3?['先','再','最後']:['先','再','接著','最後'];
+const orderWords=n=>n===6?['先','再','接著','然後','後來','最後']:n===3?['先','再','最後']:['先','再','接著','最後'];
 function storyArt(scene,extra=''){
- const row=bookOf(scene)-1;
- const group=row<0?'f'+scene:'newArt paper'+Math.floor(row/3);
- const position=row<0?'':'style="background-position:'+((scene%4)*100/3)+'% '+((row%3)*50)+'%"';
+ let group='f'+scene,position='';
+ if(scene>=4){
+  // book0–2 have the original scenes. Sheets 3 and 4 have the extra scenes.
+  const added=scene>=baseSceneCount;
+  const index=added?scene-baseSceneCount:scene-4;
+  const page=(added?3:0)+Math.floor(index/12);
+  group='newArt paper'+page;
+  const x=index%4*100/3, y=Math.floor(index%12/4)*(page===4?100:50);
+  position='style="background-position:'+x+'% '+y+'%"'
+ }
  return `<span class="story ${group} ${extra}" ${position} role="img" aria-label="${esc(tales[scene][0])}"></span>`
 }
 const bookOrder=[1,4,3,2,6,7,5,8,9,0];
+function bookLength(c){
+ return c.length===6?6:c.bookMode==='sort'&&c.length!==4?3:4
+}
+function bookPlayed(i,c){
+ const seen=db.log.filter(l=>l.m===3&&l.book===i);
+ const n=bookLength(c);
+ if(c.bookMode==='sort')return seen.some(l=>l.orderSize===n);
+ return bookScenes(i,n).every(scene=>seen.some(l=>l.scene===scene&&!l.orderSize))
+}
 function bookShelf(){
- const sort=cfg.bookMode==='sort',n=cfg.length===4?4:3;
+ const sort=cfg.bookMode==='sort',n=bookLength(cfg);
  const makeTab=(v,label,icon)=>btn('bookMode',I(icon)+label,sort===(v==='sort')?'on':'',v,'aria-pressed="'+(sort===(v==='sort'))+'"');
  const cards=bookOrder.map(i=>{
-  const b=books[i],seen=db.log.filter(l=>l.m===3&&l.book===i);
-  const earned=sort?seen.some(l=>l.orderSize===n):bookScenes(i).every(scene=>seen.some(l=>l.scene===scene&&!l.orderSize));
+  const b=books[i],earned=bookPlayed(i,cfg);
   return btn('openBook',`<span class="cover">${storyArt(4*i+b.cover)}${earned?'<span class="bookBadge">'+I('check')+'玩過了</span>':''}</span><b>${b.title}</b>`,'bookCover',i)
  }).join('');
- const levels=[3,4].map(count=>btn('bookLength',count+' 張',count===n?'on':'',count,'aria-pressed="'+(n===count)+'"')).join('');
+ const levels=(sort?[3,4,6]:[4,6]).map(count=>btn('bookLength',count+' 張',count===n?'on':'',count,'aria-pressed="'+(n===count)+'"')).join('');
+ const guide=sort?(n===6?'進階挑戰！從最先發生的事開始，依序點完 6 張圖。':'選一個故事，從最先發生的事開始點圖。'):'10 個故事，共 60 張圖卡。選個故事，一張一張說。';
  popup(sprite(3)+'看圖說故事',`<div class="bookTabs">${makeTab('read','看圖說故事','book')}${makeTab('sort','圖卡排排看','cards')}</div>
- <div class="bookTools">${sort?'<div class="orderLevel" role="group" aria-label="圖卡數量">'+levels+'</div>':'<b>10 個故事 · 40 張圖卡</b>'}
+ <div class="bookTools"><div class="orderLevel" role="group" aria-label="圖卡數量">${levels}</div>
  ${btn('randomBook',I('redo')+'幫我挑','luckyBook')}</div>
- <p class="bookGuide">${sort?'選一個故事，從最先發生的事開始點圖。':'選一個故事，看著四張圖，一張一張說。'}</p>
+ <p class="bookGuide">${guide}</p>
  <div class="bookGrid">${cards}</div>`,'purple bookShelf')
 }
 function openBook(i){
  if(!books[i])return;
- const config={m:3,book:i,bookMode:cfg.bookMode==='sort'?'sort':'read',length:cfg.length===4?4:3,level:'0'};
+ const config={m:3,book:i,bookMode:cfg.bookMode==='sort'?'sort':'read',length:bookLength(cfg),level:'0'};
  newRun(config)
 }
 function pickBook(){
  const last=db.log.slice().reverse().find(x=>x.m===3&&Number.isInteger(x.book))?.book;
  const pool=bookOrder.filter(i=>i!==last);
- const fresh=pool.filter(i=>!db.log.some(l=>l.book===i&&(cfg.bookMode==='sort'?l.orderSize===cfg.length:!l.orderSize)));
+ const fresh=pool.filter(i=>!bookPlayed(i,cfg));
  openBook(shuffle(fresh.length?fresh:pool)[0])
 }
 function bookQuestions(c){
- const book=books[c.book]?c.book:0;
- if(c.bookMode==='sort')return [{m:3,scene:book*4,order:bookScenes(book,c.length)}];
- return bookScenes(book).map(scene=>({m:3,scene}))
+ const book=books[c.book]?c.book:0,scenes=bookScenes(book,bookLength(c));
+ // The sequencing question uses the original recording, independent of the first card.
+ if(c.bookMode==='sort')return [{m:3,scene:book*4,order:scenes}];
+ return scenes.map(scene=>({m:3,scene}))
 }
+
 function scrambled(list,previous){
  const options=shuffle(list);
  const same=other=>other&&options.every((id,n)=>id===other[n]);
@@ -623,11 +675,14 @@ function recordedStories(items){
  const out=[];
  for(const i of [...new Set(items.map(it=>bookOf(it.scene)))]){
   const inBook=items.filter(x=>bookOf(x.scene)===i);
-  for(const scene of bookScenes(i)){
+  for(const scene of bookScenes(i,6)){
    const parts=inBook.filter(it=>it.scene===scene&&it.part!==4).map(x=>x.part);
    if(parts.length)out.push({m:3,scene,parts})
   }
-  if(inBook.some(it=>it.part===4))out.push({m:3,scene:i*4,order:bookScenes(i)})
+  if(inBook.some(it=>it.part===4)){
+   const extended=inBook.some(it=>it.scene>=baseSceneCount);
+   out.push({m:3,scene:i*4,order:bookScenes(i,extended?6:4)})
+  }
  }
  return out
 }
@@ -643,7 +698,7 @@ function timeline(q,readOnly=false){
  return `<div class="orderRail size${q.order.length} ${q.solved?'filled':''}" aria-label="我的故事順序">${q.order.map((scene,j)=>{
    const chosen=q.selected[j],next=j===q.selected.length;
    const label=labels[j];
-   const contents=`<span class="stepWord">${label}</span>${chosen===undefined?'<span class="emptyPic">'+(j+1)+'</span>':storyArt(chosen)}`;
+   const contents=`<span class="stepWord">${q.order.length===6&&chosen!==undefined?'<span class="stepNo">'+(j+1)+'</span>':''}${label}</span>${chosen===undefined?'<span class="emptyPic">'+(j+1)+'</span>':storyArt(chosen)}`;
    if(readOnly||chosen===undefined)return `<div class="orderSlot ${next?'current':''}">${contents}</div>`;
    return btn(q.solved?'orderLine':'orderBack',contents+(q.solved?I('sound'):''),'orderSlot hasPic',j,'aria-label="'+(q.solved?'聽這一句':'從這張重排')+'，'+label+'，'+esc(tales[chosen][0])+'"')
  }).join('')}</div>`
@@ -711,6 +766,11 @@ function narrate(q,one=null){
   if(!tales[scene])return;
   q.heardBy??=[];
   const part={...q,scene};
+  const position=q.order.indexOf(scene)+1;
+  for(const selector of ['.orderRail.filled > *','.bookLines > li']){
+   $(selector+'.readingNow')?.classList.remove('readingNow');
+   $(selector+':nth-child('+position+')')?.classList.add('readingNow')
+  }
   family.speak(part,[tales[scene][3]],false,ok=>{
    if(!ok)return toast('可以照著圖卡下方的句子，念給孩子聽。');
    if(index<lines.length){
@@ -740,7 +800,7 @@ function bookAgain(r){
 
 function setup(m,keep=false){
 if(m===3){
- if(!keep)cfg={m:3,bookMode:'read',length:3,level:'0'};
+ if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
 if(!keep)cfg={m,count:3,sets:1,n:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:'shop',focus:m===5?0:-1,focusWord:'',focusItem:-1};
@@ -1072,7 +1132,7 @@ const r=db.run,q=qnow();
 if(!leadIn||leadIn.q!==q||q.plays||q.outcome||modal.open)close();
 if(!r)return home();const m=q.m;
 const gameTitle=m===3?books[bookOf(q.scene)].title:modes[m];family.prime(q);
-const top=`${nav()}<main class="panel ${themes[m]}${m===3?' storyPanel':''}"><section class="stageHead"><h2>${m>=4?I(m===4?'cards':'book'):sprite(m)}${gameTitle}</h2><span class="format">${modeType(q)}</span><b>${r.i+1} / ${r.qs.length}</b></section>
+const top=`${nav()}<main class="panel ${themes[m]}${m===3?' storyPanel'+(q.order?.length===6?' sixPanel':''):''}"><section class="stageHead"><h2>${m>=4?I(m===4?'cards':'book'):sprite(m)}${gameTitle}</h2><span class="format">${modeType(q)}</span><b>${r.i+1} / ${r.qs.length}</b></section>
 <div class="track">${r.qs.map((s,i)=>`<span class="${r.i===i?'current':r.i>i?'filled':''}"></span>`).join('')}</div>`;
 let h;
 if(q.outcome)h=feedback(q);
@@ -1382,7 +1442,9 @@ case 'discard':return popup('結束這回合？',`<p>已收下的橡果和紀錄
 case 'end':db.run=null;save();return home();
 case 'replace':db.run=null;return newRun(...pending);
 case 'setup':return setup(+v);
-case 'bookMode':cfg.bookMode=v;return bookShelf();
+case 'bookMode':
+ if(cfg.bookMode!==v&&cfg.length!==6)cfg.length=v==='sort'?3:4;
+ cfg.bookMode=v;return bookShelf();
 
 case 'bookLength':cfg.length=+v;return bookShelf();
 case 'openBook':return openBook(+v);
@@ -1639,7 +1701,16 @@ const p=pairs[i];
 return sidesOf(i).map(j=>({id:wordId(p[j]),name:p[j],group:pairTitle(i),lines:[p[j]],art:p[j+1],pair:i,side:j}))
 });
 if(m===2)return words.map(w=>({id:wordId(w.name),name:w.name,group:w.cat,lines:[w.name],art:w.art,word:w.name}));
-return tales.flatMap((s,i)=>(i%4===0?[1,2,3,4]:[1,2,3]).map(j=>({id:storyId(i,j),name:j===4?'圖卡排排看 · 提問':(i%4+1)+'．'+s[0]+' · '+['','提問一','提問二','示範句'][j],group:books[bookOf(i)].title,lines:[s[j]],scene:i,part:j})))
+return books.flatMap((book,b)=>{
+ const list=book.full.flatMap((scene,i)=>[1,2,3].map(part=>({
+  id:storyId(scene,part),name:(i+1)+'．'+tales[scene][0]+' · '+['','提問一','提問二','示範句'][part],
+  group:book.title,lines:[tales[scene][part]],scene,part
+ })));
+ const scene=b*4;
+ list.push({id:storyId(scene,4),name:'圖卡排排看 · 提問',group:book.title,lines:[book.intro],scene,part:4});
+ return list
+})
+
 }
 function killInput(){
 const job=session;session=null;if(!job)return;
