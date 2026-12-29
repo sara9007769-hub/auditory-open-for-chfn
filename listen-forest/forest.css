@@ -250,3 +250,14 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
  .rail .slot{width:clamp(30px,calc((85vw - 150px)/4),55px);height:auto;aspect-ratio:1;border-radius:11px}
  .rail .slot .picture{font-size:clamp(20px,6.5vw,30px)}
 }
+
+/* Answer modes in the guessing game and memory train */
+.responseMode .opts button{padding-inline:12px;min-height:46px}
+.modeTip{margin:8px 0 0}
+.recordTrain{display:grid;gap:14px}
+.recordTrain .secondary{display:block;text-align:left;padding:14px 18px}
+.recordTrain small{display:block;font-size:.96rem;line-height:1.6;font-weight:500;margin-top:4px}
+@media(max-width:520px){
+ .responseMode .opts button{flex:1 0 auto;padding-inline:8px}
+ .responseMode .opts button:first-child:nth-last-child(3){flex-basis:100%}
+}
