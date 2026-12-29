@@ -164,7 +164,6 @@ const readings={
 '梨子':'ㄌㄧˊ ˙ㄗ','椅子':'ㄧˇ ˙ㄗ','貓':'ㄇㄠ','帽':'ㄇㄠˋ','雞':'ㄐㄧ','七':'ㄑㄧ',
 '湯':'ㄊㄤ','糖':'ㄊㄤˊ','船':'ㄔㄨㄢˊ','床':'ㄔㄨㄤˊ','桃子':'ㄊㄠˊ ˙ㄗ','猴子':'ㄏㄡˊ ˙ㄗ'
 };
-const extraSounds={"熊":"sound:31","紅":"sound:32","桃":"sound:34","門":"sound:35","狗":"🐶","鞋":"👟","車":"🚗","花":"🌺"};
 const meanings={"藍":"藍色","狼":"狼","裡":"盒子裡面","米":"米粒","你":"指向你","梨":"梨子","泥":"泥巴","迷":"迷路","饅":"饅頭","男":"男孩","床":"床","船":"船","盤":"盤子","螃":"螃蟹","妹":"妹妹","內":"門內","累":"很累","糕":"蛋糕","包":"包包","刀":"刀子","肚":"肚子","兔":"兔子","褲":"褲子","老":"老人","好":"好棒","飽":"吃飽","飛":"飛起來","杯":"杯子","豬":"豬","書":"書","牛奶":"牛奶","牛腩":"牛腩","牛肉":"牛肉","牛排":"牛排","牛油":"牛油","牛筋":"牛筋","魚":"魚","雨":"雨","熊":"熊","紅":"紅色","帽":"帽子","桃":"桃子","門":"門","狗":"狗","貓":"貓","鞋":"鞋子","車":"車","花":"花"};
 function distinctPair(p){
 if(!p||p.length<4||p.length%2)return false;
@@ -194,6 +193,11 @@ if(!run)return null;
 const index=run.qs.slice(0,run.i).filter(playableQuestion).length;
 const qs=run.qs.filter(playableQuestion);
 if(index>=qs.length)return null;
+for(const q of qs.slice(index)){
+ if(q.m!==1)continue;
+ if(q.deck)q.deck=soundCards(q.pair,q.deck);
+ if(q.opts)q.opts=soundCards(q.pair,q.opts);
+}
 if(run.config?.recorded)run.config.recorded=run.config.recorded.filter(playableQuestion);
 return {...run,qs,i:index};
 }
@@ -399,10 +403,10 @@ const topics={shop:'聽店名',sort:'物品命名與歸類',feeling:'情緒形�
 const wordCompanions={湯匙:['碗','杯子','盤子'],牙刷:['漱口杯','衛生紙','梳子']};
 const countCards=n=>n*2+1;
 const ruleText=n=>`每題 ${n} 個答案 × 2 ＋ 1 ＝ ${countCards(n)} 張圖卡`;
-function cardsFor(targets,candidates,fixed=[],phonetic=false){
+function cardsFor(targets,candidates,fixed=[]){
 const chosen=[],seen=new Set(),arts=new Set(),total=countCards(targets.length);
 function add(t,must=false){
-const key=t&&(phonetic?phoneticKey(readings[t.name]):t.name);
+const key=t?.name;
 if(!key||seen.has(key)||(!must&&arts.has(t.art))){
 if(must)throw Error('請選擇不同的目標圖卡。');
 return;
@@ -422,15 +426,17 @@ const fixed=targets.flatMap(t=>(wordCompanions[t.name]||[]).map(findWord));
 const same=words.filter(w=>w.cat===targets[0].cat);
 return cardsFor(targets,same.length>=countCards(targets.length)?same:words,fixed)
 }
-const soundPool=Array.from(new Map([...pairIds.flatMap(i=>sidesOf(i).map(j=>[pairs[i][j],pairs[i][j+1]])),...Object.entries(extraSounds)]).entries(),([name,art])=>({name,art}));
-function soundCards(i){
-const target=sidesOf(i).map(j=>({name:pairs[i][j],art:pairs[i][j+1]}));
-const avoid=target.some(t=>t.name==='內')?'裡':target.some(t=>t.name==='裡')?'內':Math.random()<.5?'裡':'內';
-const pool=soundPool.filter(t=>t.name.length===target[0].name.length&&t.name!==avoid&&readings[t.name]);
-const bare=n=>readings[n].replace(/[ˊˇˋ˙]/g,'');
-const close=pool.filter(c=>target.some(t=>bare(t.name)[0]===bare(c.name)[0]||bare(t.name).slice(1)===bare(c.name).slice(1)));
-// Every prompt asks for one answer, even when the group has two or three sounds.
-return cardsFor([target[0]], [...shuffle(close),...pool],target.slice(1),true)
+// A sound group supplies every choice. Preserve the order in saved rounds
+// while dropping any extra distractor from earlier versions.
+function soundCards(i,previous){
+ const cards=sidesOf(i).map(j=>[pairs[i][j],pairs[i][j+1]]);
+ if(Array.isArray(previous)){
+  const order=previous.map(card=>card?.[0]);
+  if(cards.every(([name])=>order.includes(name))){
+   return cards.sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))
+  }
+ }
+ return shuffle(cards)
 }
 function batch(pool,n,times,make,preferred){
 let remaining=[],out=[];
@@ -835,8 +841,8 @@ const ids=[16,17,18,19,14,...pairIds.filter(i=>i>=20),...pairIds.filter(i=>i<16&
 h+=selectField('pair','相似音組合',[[-1,'全部混合'],...ids.map(i=>[i,pairTitle(i)])],pair);
 if(pair>=0)h+=soundGroupUI(pair);
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
-rule=ruleText(1);
-rule+='<small>每組的詞輪流當答案。兩個詞加一張陪選，三個詞直接三選一。完整注音和聲調相同的詞不會同時出現。</small>'
+rule=pair<0?'兩個音就二選一，三個音就三選一。':`從 ${sidesOf(pair).length} 張圖卡中選 1 張。`;
+rule+='<small>聽到哪個詞，就點那張圖。每組的詞輪流當答案，注音和聲調完全相同的詞不會一起出現。</small>'
 }
 if(m===2){
 h+=field('一次記幾個詞？',chooser('level',[['auto','自動調整'],[1,'1 個'],[2,'2 個'],[3,'3 個'],[4,'4 個']],level));
@@ -925,7 +931,7 @@ q.cues=w.clues.slice(0,4);
 q.opts=q.deck?.length===3?q.deck:guessCards([w]);
 }else if(m===1){
 const p=pairs[q.pair];q.answer=[p[q.side]];q.art=p[q.side+1];q.cues=q.answer;
-q.n=1;q.opts=q.deck?.length===3?q.deck:soundCards(q.pair);
+q.n=1;q.opts=soundCards(q.pair,q.deck);
 }else if(m===2){
 const pool=shuffle(memPool());q.answer=q.seq||pool.slice(0,q.lv).map(x=>x.name);
 q.n=q.answer.length;q.cues=q.answer;q.opts=cardsFor(q.answer.map(findWord),pool)
@@ -941,7 +947,7 @@ if(run.config?.cat==='日用品')run.config.cat='日常用品';
 for(const q of run.qs.slice(run.i)){
 if(q.m!==2&&q.m!==3){
  if(q.m===0)q.span=q.span||q.n||1;
- q.n=1;if(q.deck?.length!==3)delete q.deck;
+ q.n=1;if(q.m!==1&&q.deck?.length!==3)delete q.deck;
 }
 if(q.outcome||!q.answer||q.m===2&&q.opts?.length===countCards(q.answer.length))continue;
 if(q.m===4||q.m===5)prepareWeekly(q);
@@ -950,7 +956,7 @@ const w=questionWord(q);
 if(!q.plays)q.cues=w.clues.slice(0,4);
 q.n=1;q.opts=guessCards([w])
 }else if(q.m===1){
-q.n=1;q.opts=soundCards(q.pair)
+q.n=1;q.opts=soundCards(q.pair,q.opts||q.deck)
 }else if(q.m===2){
 q.n=q.answer.length;q.opts=cardsFor(q.answer.map(findWord),memPool())
 }
@@ -1013,7 +1019,7 @@ function modeType(q){
 if(q.m===3)return q.order?'排排看 · '+q.order.length+' 張':'看圖說故事';
 if(asksOral(q))return q.m===5?'口說接句':'口說';
 const n=q.answer.length;
-const info=n+' 個答案 · '+countCards(n)+' 張';
+const info=n+' 個答案 · '+(q.opts?.length??countCards(n))+' 張';
 return q.m===4?topics[q.topic]+' · '+info:info
 }
 let leadIn=null,resumePreview=null;
@@ -1321,7 +1327,7 @@ ${field('聽聽猜猜口說時使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。</p>
-<p>每題答案數乘以 2 再加 1，就是圖卡總數。答 1 個有 3 張，記憶小火車答 2、3、4 個時分別有 5、7、9 張。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜和本週練習的選擇題每題有 3 張圖卡。記憶小火車的圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }
