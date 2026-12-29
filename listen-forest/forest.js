@@ -534,6 +534,25 @@ function soundCards(i,previous){
  }
  return shuffle(cards)
 }
+// Draw with replacement. Only the card order is shared, never the answer or attempt state.
+function soundRound({pair,n,sets=1,recorded,soundMode}){
+ const decks=new Map();
+ function draw(pool){
+  const choice=pool[Math.floor(Math.random()*pool.length)];
+  const {pair,side}=choice;
+  if(!decks.has(pair))decks.set(pair,soundCards(pair));
+  return {m:1,pair,side,deck:decks.get(pair),n:1}
+ }
+ const pool=recorded?.filter(playableQuestion);
+ if(pool&&!pool.length)return [];
+ if(soundMode==='library')return Array.from({length:n},()=>draw(pool));
+ const ids=pool?[...new Set(pool.map(x=>x.pair))]:pairIds;
+ const groups=pair<0?shuffle(ids).slice(0,sets):Array(sets).fill(+pair);
+ return groups.filter(id=>ids.includes(id)).flatMap(id=>{
+  const options=pool?pool.filter(x=>x.pair===id):sidesOf(id).map(side=>({pair:id,side}));
+  return Array.from({length:n??options.length},()=>draw(options))
+ })
+}
 function batch(pool,n,times,make,preferred){
 let remaining=[],out=[];
 for(let g=0;g<times;g++){
@@ -1298,7 +1317,7 @@ if(m===3){
  if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
-if(!keep)cfg={m,range:'focus',...(m===2?{trainMode:'closed'}:{}),count:3,sets:1,n:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:'shop',focus:m===5?0:-1,focusWord:'',focusItem:-1};
+if(!keep)cfg={m,range:'focus',...(m===2?{trainMode:'closed'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:'shop',focus:m===5?0:-1,focusWord:'',focusItem:-1};
 const {count,cat,level,pair,sets,topic}=cfg;
 let h='',rule='';
 if(m===0||m===4){
@@ -1332,10 +1351,11 @@ if(m===1){
 const ids=[16,17,18,19,14,...pairIds.filter(i=>i>=20),...pairIds.filter(i=>i<16&&i!==14)].filter(i=>pairIds.includes(i));
 h+=selectField('pair','相似音組合',[[-1,'全部混合'],...ids.map(i=>[i,pairTitle(i)])],pair);
 if(pair>=0)h+=soundGroupUI(pair);
+h+=field('每組練幾題？',chooser('n',[3,5,10].map(n=>[n,n+' 題']),cfg.n));
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
 rule=pair<0?'兩個音就二選一，三個音就三選一。':`從 ${sidesOf(pair).length} 張圖卡中選 1 張。`;
 if(db.settings.longTone)h+='<p class="hint">單音會拉長播放，雙字詞維持原速。</p>';
-rule+='<small>聽到哪個詞，就點那張圖。每組的詞輪流當答案，注音和聲調完全相同的詞不會一起出現。</small>'
+rule+=` 這回合共 ${cfg.n*sets} 題。<small>每題重新抽，可能連續聽到同一個音。想再確認，可以多按幾次「再聽一次」。</small>`
 }
 if(m===2){
 if(cat==='我的題目'&&level!=='auto')cfg.level=String(Math.min(+level,Math.max(1,db.user.length)));
@@ -1387,11 +1407,11 @@ return selected.map(t=>({m:0,word:t.name,n:1,span:n,deck:guessCards([t]),group:g
 }
 function newRun(config,rs){
 if(db.run){pending=[config,rs];popup('開始新回合？',`<p>目前的回合還沒完成。已完成的題目會保留在練習紀錄中。</p><div class="row">${btn('resume','繼續原來的','secondary')}${btn('replace','開始新回合','primary')}</div>`);return}
-let {m,cat,count,level,pair,n=2,sets=1}=config;
+let {m,cat,count,level,n=2,sets=1}=config;
 let qs=[];
 if(config.recorded){
 db.settings.reader=config.reader;
-qs=config.recorded.map(x=>({...x}));
+qs=m===1&&config.soundMode?soundRound(config):config.recorded.map(x=>({...x}));
 }else if(rs){
 qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,oral:r.oral}));
 }else if(m===0){
@@ -1401,12 +1421,7 @@ const t=guessPool(config).find(w=>!qs.some(q=>q.word===w.name));
 qs.push(...guessRound(config,1,1,t?.name));
 }else qs=guessRound(config,level==='auto'?1:n,level==='auto'?1:sets,config.focusWord);
 }else if(m===1){
-const ids=pair<0?shuffle(pairIds).slice(0,sets):Array(sets).fill(+pair);
-for(const id of ids){
-if(!pairIds.includes(id))continue;
-const deck=soundCards(id),sides=shuffle(sidesOf(id));
-qs.push(...sides.map(side=>({m,pair:id,side,deck,n:1})))
-}
+qs=soundRound(config);
 }else if(m===2)qs=Array.from({length:count},()=>({m}));
 else if(m===3)qs=bookQuestions(config);
 else qs=weeklyRound(config);
@@ -1966,7 +1981,7 @@ const list=db.log.filter(z=>z.session===r.id),n=list.filter(z=>z.outcome==='solo
 if(!list.length)return home();
 const reviewN=list.filter(x=>!['story','solo'].includes(x.outcome)).length;
 const next=r.config;
-showPage('inner',`${nav()}<main class="panel summary"><div class="nutsWon">${list.map(()=>acorn).join('')}</div><h1>收集了 ${list.length} 顆橡果！</h1>
+showPage('inner',`${nav()}<main class="panel summary"><div class="nutsWon" style="flex-wrap:wrap">${list.map(()=>acorn).join('')}</div><h1>收集了 ${list.length} 顆橡果！</h1>
 ${rewards.link()}
 <p>${esc(r.title)} · ${list.length} 題${list[0].m!==3?'，首次答對 '+n+' 題':'，故事說完囉！'}</p>
 ${reviewN?'<p>需要再練的題目已放進複習背包。</p>':''}
@@ -2030,7 +2045,7 @@ ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡果。每 10 顆有松鼠短片，100 顆解鎖森林翻翻樂。點首頁的「橡果樂園」可看進度，獎勵會隨練習紀錄同步。</p>
-<p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。每題獨立抽答案，可以連續出現同一個音。注音和聲調完全相同的詞不會一起出現。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }
@@ -2623,19 +2638,17 @@ let items=(single?[current()]:list).filter(it=>!it.archived&&has(speaker,it.id))
 if(both)items=items.filter(it=>has(speaker==='dad'?'mom':'dad',it.id));
 if(!items.length)return;
 if(m===1&&!single){
-const two=items.filter(it=>sidesOf(it.pair).every(j=>items.some(t=>t.pair===it.pair&&t.side===j)));
-if(!two.length)return status('請先錄好同一組的所有詞。也可以按「用這段出題」試玩單題。');
-items=two;
+ const complete=items.filter(it=>sidesOf(it.pair).every(j=>items.some(t=>t.pair===it.pair&&t.side===j)));
+ if(!complete.length)return status('請先錄好同一組的所有詞。也可以按「用這段出題」試玩單題。');
+ const recorded=complete.map(({pair,side})=>({m,pair,side}));
+ const preferred=current().pair;
+ const pair=both?(complete.some(x=>x.pair===preferred)?preferred:shuffle(complete)[0].pair):-1;
+ exit();
+ return startRecordingPractice({m,level:'0',reader:both?'both':speaker,recorded,soundMode:'groups',pair,sets:both?1:2,n:both?6:5})
 }
 let rounds;
 if(m===0)rounds=shuffle(items).slice(0,5).map(it=>({m,word:it.word,variant:0,frozen:it.frozen}));
-if(m===1){
-const groups=shuffle([...new Set(items.map(t=>t.pair))]).slice(0,2);
-rounds=groups.flatMap(pair=>{
-const deck=soundCards(pair);
-return shuffle(items.filter(t=>t.pair===pair)).map(({side})=>({m,pair,side,deck}))
-})
-}
+if(m===1)rounds=items.map(({pair,side})=>({m,pair,side}));
 if(m===2){
 const n=items.length;
 rounds=Array.from({length:single||n===1?1:5},(_,i)=>{
@@ -2646,15 +2659,8 @@ return {m,seq,level:seq.length}
 if(m>=4)rounds=shuffle(items).slice(0,5).map(it=>({...it.spec}));
 if(m===3)rounds=recordedStories(items);
 if(both){
-if(m===1){
-const id=items.some(x=>x.pair===current().pair)?current().pair:rounds[0].pair;
-const a=shuffle(sidesOf(id)),b=shuffle(sidesOf(id));
-const deck=soundCards(id);
-rounds=a.flatMap((x,j)=>[x,b[j]]).map(side=>({m,pair:id,side,deck}));
-}else{
 const few=rounds.slice(0,3);
 rounds=few.flatMap(item=>[item,{...item}])
-}
 }
 const config={m,level:'0',recorded:rounds,reader:both?'both':speaker};
 exit();startRecordingPractice(config)
@@ -2676,18 +2682,16 @@ popup(I('sound')+'用爸媽的錄音練習',`<p>只挑已錄好的題目。兩�
 }
 function practice(m){
 const items=shuffle(playable(m));if(!items.length)return familyGames();
+if(m===1){
+ const recorded=items.map(({pair,side})=>({m,pair,side}));
+ return startRecordingPractice({m,level:'0',reader:'both',recorded,soundMode:'library',n:5})
+}
 const shared=items.filter(it=>has('dad',it.id)&&has('mom',it.id));
 const n=Math.min(5,items.length+shared.length);
 let rounds=[];
-if(m===0||m===1){
+if(m===0){
 const pool=shuffle([...items,...shared]);
-const decks=new Map();
-rounds=pool.slice(0,n).map(it=>{
-if(m===0)return {m,word:it.word,variant:0,frozen:it.frozen};
-const {pair,side}=it;
-if(!decks.has(pair))decks.set(pair,soundCards(pair));
-return {m,pair,side,deck:decks.get(pair)}
-})
+rounds=pool.slice(0,n).map(it=>({m,word:it.word,variant:0,frozen:it.frozen}))
 }else if(m===2){
 const buckets=['dad','mom'].map(s=>items.filter(it=>has(s,it.id)));
 rounds=Array.from({length:items.length===1?n:5},(_,i)=>{
