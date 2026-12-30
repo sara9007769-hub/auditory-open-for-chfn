@@ -400,12 +400,45 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
 .feedback .applause+h1{font-size:clamp(1.45rem,3.8svh,2.1rem);margin-top:1px}
 .feedback .results{margin-block:10px}
 .orderGame.success .applause{width:96px}
-.badgeTrack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:16px 0}
-.badgeTrack>div{display:grid;justify-items:center;color:#586457;font-size:clamp(.76rem,2.95vw,1rem)}
-.badgeTrack span{width:min(13.6vw,63px);aspect-ratio:1;display:grid;place-items:center;font-size:clamp(1.3rem,7vw,2.35rem);border-radius:50%;background:#e9efe8;border:2px dashed #909e98;filter:grayscale(1);opacity:.67;margin-bottom:6px}
-.badgeTrack small{font-size:.91em}
-.badgeTrack .earned{color:#844514}
-.badgeTrack .earned span{background:#fff1a5;box-shadow:inset 0 0 0 3px #fffbc7,0 3px #d38b31;filter:none;opacity:1;border:2px solid #f7b12b}
+/* The album shows one set at a time, even after many complete volumes. */
+.medalAlbum{margin:14px auto 12px;border-radius:22px;background:#fff5d9;border:2px solid #f5dfaa;overflow:hidden;color:#70411a}
+.albumNav,.medalGoal,.prizeRoom .gotMedal{display:flex;align-items:center;justify-content:center;gap:10px}
+.albumNav{justify-content:space-between;padding:7px 12px 4px}
+.albumNav b{font-size:1.15rem;letter-spacing:.06em}
+.albumNav small,.gotMedal small{display:block;font-size:.83rem;font-weight:750;color:#83552a}
+.turnPage{padding:0;width:44px;height:44px;color:#814811;border-radius:50%;font:900 2rem/1 system-ui;background:#fffdf6;border:2px solid #efd091;box-shadow:0 2px #e5ba6e}
+.turnPage:disabled{opacity:.35;box-shadow:none}
+.badgeTrack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:8px 6px 11px}
+.badgeTrack>div{min-width:0;display:flex;flex-direction:column;align-items:center;color:#56625d;font-size:clamp(.74rem,3.15vw,1rem);line-height:1.45}
+.badgeTrack b{margin-top:8px;letter-spacing:0}
+.badgeTrack small{font-size:.92em;font-weight:700}
+.medalPin{position:relative;width:min(100%,76px)}
+.medalArt{--edge:#d78a16;--shine:#ffe177;width:100%;aspect-ratio:1;display:grid;place-items:center;flex:none;box-sizing:border-box;border-radius:50%;background:linear-gradient(135deg,#fffeed 5%,var(--shine) 42%,var(--edge) 75%,var(--shine));border:2px solid var(--edge);box-shadow:inset 0 0 0 2px #ffffff82,0 3px 0 var(--edge),0 5px 7px #79420b21}
+.medalArt.rim1{--edge:#2679b7;--shine:#76eaff}
+.medalArt.rim2{--edge:#9854cb;--shine:#e2b0ff}
+.medalArt.rim3{--edge:#d85479;--shine:#ffb8c8}
+.medalArt.rim4{--edge:#15866e;--shine:#88f3ba}
+.medalArt i{display:block;width:86%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:3px solid white;background:white url(medals.webp) 0 0/500% 500% no-repeat;background-origin:content-box;background-clip:content-box}
+.medalPin em{position:absolute;right:0;bottom:-4px;border-radius:50%;width:32%;aspect-ratio:1;background:#617471;color:white;display:grid;place-items:center;border:2px solid #fffdf4}
+.medalPin em svg{width:67%;height:auto}
+.badgeTrack .earned{color:#794212}
+.earned .medalPin em{background:#15805a}
+.earned .medalPin svg{width:83%;stroke-width:3.5}
+.badgeTrack>div:not(.earned) .medalArt{filter:grayscale(1);opacity:.52;box-shadow:none;border-style:dashed}
+.badgeTrack>div.upNext .medalArt{filter:none;opacity:1;border-style:dashed;background:#fffcf4}
+.badgeTrack .upNext{color:#95470d}
+.upNext .medalPin em{background:#b96112}
+.medalGoal{padding:7px 8px;min-height:53px;background:#ffebbb;flex-wrap:wrap;gap:5px 8px;font-size:clamp(.87rem,3.65vw,1.08rem)}
+.medalGoal .medalArt{width:37px}
+.medalGoal button{min-height:44px;padding:0 8px;font-size:.9em;color:#115c44;border-radius:12px;background:#fffefa}
+.prizeRoom .gotMedal .medalArt{width:clamp(54px,10svh,86px);animation:nutHop .75s ease-out both}
+@media(max-width:380px){
+ .badgeTrack{padding-inline:3px;gap:2px}
+ .badgeTrack>div{font-size:.7rem}
+ .badgeTrack small{font-size:.68rem}
+ .medalGoal{gap:4px}
+ .medalGoal button{padding:0 5px}
+}
 
 /* The two tracks always point to the next unearned milestone. */
 .giftLink,.giftPreview{display:flex;align-items:center;justify-content:center;gap:12px;line-height:1.3}

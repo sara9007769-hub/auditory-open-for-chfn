@@ -933,7 +933,14 @@ return [...map.values()]
 const reviews=()=>progress().filter(w=>w.retry&&playableQuestion(w.r)&&(!w.r.m?findWord(w.r.name):true));
 // Only a locally completed question can start a reward. A synced count is display-only.
 const rewards=(()=>{
- const medals=[[10,'小芽','🌱'],[25,'花朵','🌼'],[50,'蝴蝶','🦋'],[75,'彩虹','🌈'],[100,'森林之星','⭐']];
+ const firstMedals=[10,25,50,75,100];
+ const medalPages=[
+  ['森林初探',['小芽','花朵','蝴蝶','彩虹','森林之星']],
+  ['樹林夥伴',['松鼠','白兔','刺蝟','狐狸','小熊']],
+  ['農場朋友',['小雞','青蛙','小貓','小狗','綿羊']],
+  ['海洋探險',['鯨魚','螃蟹','海龜','章魚','海豹']],
+  ['動物王國',['長頸鹿','大象','熊貓','老虎','獅子王']]
+ ];
  const total=()=>db.log.length;
  const buddy='<img src="buddy.svg" alt="" class="buddy">';
  const titles={film:'松鼠短片',game:'森林小遊戲'};
@@ -1014,16 +1021,51 @@ const rewards=(()=>{
   const h=$('.giftPreview');
   if(h&&+h.dataset.n!==total()+1)h.outerHTML=forecast()
  }
- function ribbon(n){
-  return `<div class="badgeTrack">${medals.map(([k,label,icon])=>`<div class="${n>=k?'earned':''}" aria-label="${label}徽章，${n>=k?'已取得':'集滿 '+k+' 顆解鎖'}"><span>${icon}</span><b>${label}</b><small>${k} 顆</small></div>`).join('')}</div>`
+ // Derive the entire collection from the synced count, without issuing past rewards.
+ const pageSize=medalPages[0][1].length;
+ const medalCount=n=>n<firstMedals.at(-1)?firstMedals.filter(k=>k<=n).length:
+  firstMedals.length+Math.floor((n-firstMedals.at(-1))/rules.game.step);
+ function medal(i){
+  const page=Math.floor(i/pageSize),row=page%medalPages.length,col=i%pageSize;
+  const book=1+Math.floor(page/medalPages.length);
+  const at=firstMedals[i]??firstMedals.at(-1)+(i-firstMedals.length+1)*rules.game.step;
+  const label=medalPages[row][1][col];
+  const art=`<span class="medalArt rim${(book-1)%5}" aria-hidden="true"><i style="background-position:${100*col/(pageSize-1)}% ${100*row/(medalPages.length-1)}%"></i></span>`;
+  return {page,row,book,at,label,art}
+ }
+ function album(n,page){
+  const count=medalCount(n),next=medal(count);
+  const lastPage=next.book*medalPages.length-1;
+  if(!Number.isInteger(page)||page<0||page>lastPage)page=next.page;
+  const first=page*pageSize,{book,row}=medal(first);
+  const turn=(to,label,icon)=>btn('medalPage',icon,'turnPage',to,`aria-label="${label}" ${to<0||to>lastPage?'disabled':''}`);
+  const cards=medalPages[row][1].map((_,j)=>{
+   const i=first+j,{at,label,art}=medal(i),earned=i<count;
+   const state=earned?'已取得':i===count?'下一枚':'尚未取得';
+   return `<div role="img" class="${earned?'earned':i===count?'upNext':''}" aria-label="${label}徽章，${at} 顆，${state}">
+    <div class="medalPin">${art}<em>${earned?I('check'):signs.lock}</em></div><b>${label}</b><small>${at} 顆</small></div>`
+  }).join('');
+  return `<div class="albumNav">${turn(page-1,'上一頁','‹')}
+   <div><b>${medalPages[row][0]}</b><small>第 ${book} 冊　${row+1} / ${medalPages.length}</small></div>
+   ${turn(page+1,'下一頁','›')}</div>
+   <div class="badgeTrack">${cards}</div>
+   <div class="medalGoal">${next.art}<b>再 ${next.at-n} 顆，拿到「${next.label}」！</b>${page===next.page?'':btn('medalPage','回到目標','',next.page)}</div>`
+ }
+ function turnPage(page){
+  const el=modal.querySelector('.medalAlbum');
+  if(!el||!modal.open||active||follow)return;
+  const focus=el.contains(document.activeElement)&&document.activeElement.getAttribute('aria-label');
+  el.innerHTML=album(total(),page);
+  const turns=[...el.querySelectorAll('.turnPage:enabled')];
+  (turns.find(b=>b.getAttribute('aria-label')===focus)||turns[0])?.focus({preventScroll:true})
  }
  function hub(){
   if(active||follow)return;
   const n=total();
-  popup('橡實樂園',`<div class="prizeIntro">${buddy}<div><b>已收集 ${n} 顆橡實</b><p>沿著進度條找獎勵！</p></div></div>
+  popup('橡實樂園',`<div class="prizeIntro" data-count="${n}">${buddy}<div><b>已收集 ${n} 顆橡實</b><p>拿到 ${medalCount(n)} 枚徽章</p></div></div>
   <div class="giftPaths">${kinds.map(k=>`<button type="button" disabled>${rail(k,n)}</button>`).join('')}</div>
   <p class="hint">達標時開放一次，離開後繼續收集橡實。</p>
-  ${ribbon(n)}
+  <section class="medalAlbum" aria-label="我的徽章冊" aria-live="polite">${album(n)}</section>
   <div class="row">${btn('close','知道了','primary')}</div>`,'prizeRoom')
  }
  function dispose(){
@@ -1039,8 +1081,10 @@ const rewards=(()=>{
   return go
  }
  function medalNote(n){
-  const m=medals.find(([k])=>k===n);
-  return m?`<p class="gotMedal">${m[2]} 拿到「${m[1]}」徽章！</p>`:''
+  const count=medalCount(n);
+  if(!count||count===medalCount(n-1))return '';
+  const {book,art,label}=medal(count-1);
+  return `<p class="gotMedal">${art}<b>拿到「${label}」徽章！${book>1?`<small>第 ${book} 冊</small>`:''}</b></p>`
  }
  function celebrate(next,label,row){
   if(active||follow||db.log.at(-1)!==row)return;
@@ -1256,7 +1300,7 @@ const rewards=(()=>{
   }
   draw(g)
  }
- return {applause,link,forecast,hub,leave,celebrate,earn,warm,start,playFilm,tap,refresh}
+ return {applause,link,forecast,hub,turnPage,leave,celebrate,earn,warm,start,playFilm,tap,refresh}
 })();
 
 
@@ -2354,7 +2398,8 @@ ${field('圖卡下方顯示文字',chooser('labels',[[1,'顯示'],[0,'隱藏']],
 ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'],[1,'允許按鍵收音']],+s.mic):'<p>目前瀏覽器沒有支援語音辨識，仍可由家長確認答案。</p>')}
 <p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。孩子的語音作答不會存成錄音或文字，答案由家長確認。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
-<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡實。點首頁的橡實查看兩條進度。收下第 10、25、40、55 顆時各看一部隨機短片，之後每增加 20 顆再看一部。第 20、50 顆時各玩一局，之後每增加 50 顆再玩一局。達標時限當次使用，跳過、離開或重新整理就會結束。徽章只用來紀念，橡實總數會隨練習紀錄同步。</p>
+<p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置沒有中文聲音時，請家長代讀。答題不限時間，每完成一題可收一顆橡實。點首頁的橡實查看兩條進度。收下第 10、25、40、55 顆時各看一部隨機短片，之後每增加 20 顆再看一部。第 20、50 顆時各玩一局，之後每增加 50 顆再玩一局。達標時限當次使用，跳過、離開或重新整理就會結束。橡實總數會隨練習紀錄同步。</p>
+<p>點首頁的橡實就能翻閱徽章冊。集到 10、25、50、75、100 顆時各拿一枚徽章，之後每 50 顆再拿一枚。每冊有 25 枚，集滿後就能收集新配色的下一冊。翻閱徽章冊不會消耗橡實，也不會重開短片或遊戲。</p>
 <p>本週聽能會將兩路音訊調成相同平均能量，使用爸媽錄音時也一樣。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。每題獨立抽答案，可以連續出現同一個音。注音和聲調完全相同的詞不會一起出現。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
@@ -2526,6 +2571,7 @@ case 'storyDone':if(q?.order&&!q.solved)return;return finish();
 case 'sample':if(q.m===6)return babble.start(q,true);return q.order?narrate(q):family.answer(q);
 case 'next':return record(true);
 case 'prizes':return rewards.hub();
+case 'medalPage':return rewards.turnPage(+v);
 case 'arcadeStart':return rewards.start(+v);
 case 'arcadePlay':return rewards.playFilm(+v);
 case 'arcadeTap':return rewards.tap(v);
@@ -3315,7 +3361,8 @@ async function apply(data,revision){
  if(!save())throw Error('這台裝置空間不足，請匯出紀錄並檢查儲存空間。');
  if(delta.length)family.refreshClips();
  if(modal.open&&modal.classList.contains('report'))report();
- if(modal.open&&modal.classList.contains('prizeRoom')&&modal.querySelector('.prizeIntro'))rewards.hub();
+ const hub=modal.open&&modal.querySelector('.prizeIntro');
+ if(hub&&Number(hub.dataset.count)!==db.log.length)rewards.hub();
  if(screen==='inner'&&qnow()&&!qnow().outcome&&!modal.open&&!speaking)family.prime(qnow());
  return true
 }
