@@ -332,7 +332,7 @@ body.talking .bookLines .readingNow{border-radius:10px;background:#fff1b6;box-sh
 
 /* Independent rows for the nouns and verbs in each listening prompt. */
 .art-ride{background-image:url(ride.webp);background-size:500% 200%}
-.art-food{background-image:url(food.webp);background-size:500% 200%}
+.art-food{background-image:url(food.webp?v=20261230f);background-size:500% 200%}
 .art-places{background-image:url(places.webp);background-size:300% 200%}
 .objectRow:has(> :nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
 .art-listen{background-image:url(listening.webp);background-size:500% 200%}
