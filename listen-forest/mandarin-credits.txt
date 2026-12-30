@@ -1,0 +1,11 @@
+聽聽森林的內建真人備援語音
+Audio-CMN (CC BY-SA 4.0, 2015), Chen Wang, Hugo Pierre Lopez.
+Recording assistance: Nicolas Vion.
+https://github.com/hugolpz/audio-cmn/
+https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81c8/64k/syllabs
+
+本網站使用 Chen Wang 的華語音節錄音。錄音經裁切、濾波、音量調整、取樣率轉換及合併，按題目重新排列並調整語速。
+這些備用音節與改編錄音（mandarin-*.mp3）均以創用 CC 姓名標示–相同方式分享 4.0 國際授權條款分享。
+The Mandarin syllable recordings and audio adaptations in mandarin-*.mp3 are shared under Creative Commons Attribution-ShareAlike 4.0 International.
+Modifications include trimming, filtering, level adjustment, resampling, bundling, sequencing and playback tempo adjustment.
+https://creativecommons.org/licenses/by-sa/4.0/
