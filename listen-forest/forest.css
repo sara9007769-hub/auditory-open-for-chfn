@@ -43,10 +43,11 @@
 .task.preview :is([data-a="slow"],[data-a="reveal"],[data-a="familiar"],[data-a="hint"]),#storyPause[hidden]{display:none}
 #questionTitle{font-variant-numeric:tabular-nums}
 #storyPause{min-height:40px;padding:5px 13px}
+.slowTurtle{display:inline-block;flex:none;font:1.55em/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;pointer-events:none}
 @media(max-width:470px){
- .task .listenRow{flex-wrap:nowrap}
+ .task .listenRow{flex-wrap:wrap}
  .task .listenRow button{white-space:nowrap;padding-inline:10px;gap:5px}
- .task .listenRow .secondary .ic{display:none}
+ .task .listenRow .slowTurtle{font-size:1.4em}
  #questionTitle{font-size:clamp(1.13rem,5.3vw,1.5rem)}
 }
 @media(max-height:820px){

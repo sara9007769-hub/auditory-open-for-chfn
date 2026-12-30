@@ -395,7 +395,6 @@ mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11q0 7 7 7t7-7m
 check:'<path d="m4 12 5 5L20 6"/>',
 book:'<path d="M12 6Q8 2 2 4v15q6-2 10 1 4-3 10-1V4q-6-2-10 2v14"/>',
 ear:'<path d="M5 10a7 7 0 1 1 12 4q-3 3-4 6c-2 4-8 2-8-2m4-7q0-6 4-4t-1 7"/>',
-slow:'<path d="M2 15h15a7 7 0 0 0-14 0m14 0v-4q0-5 4-3t-1 6h-3M5 16l-1 3m10-3 1 3"/>',
 redo:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>'
 };
 const I=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
@@ -2065,7 +2064,7 @@ const babble=(()=>{
  }
  function load(name){
   if(!cache.has(name)){
-   const p=fetch(name+'.mp3'+(name==='topics'?'?v=20261230f':''),{credentials:'omit'}).then(res=>{
+   const p=fetch(name+'.mp3'+(name==='topics'?'?v=20261230f':name==='bravo'?'?v=20261230j':''),{credentials:'omit'}).then(res=>{
     if(!res.ok)throw Error('音檔還沒載入，請檢查連線再試一次。');
     return res.arrayBuffer()
    }).then(decode).catch(e=>{cache.delete(name);throw e});
@@ -2463,7 +2462,7 @@ const msg=questionTitle(q);
 const waiting=waitingForWords(q),preview=!q.plays&&!oral&&!waiting;
 const showTask=!waiting&&(q.plays||preview);
 h=`<div class="task${preview?' preview':''}">${family.label(q)}<h1 id="questionTitle">${msg}</h1>
-<div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${showTask&&m!==6?btn('slow',I('slow')+'慢慢說','secondary'):''}</div>
+<div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${showTask&&m!==6?btn('slow','<span class="slowTurtle" aria-hidden="true">🐢</span>慢慢說','secondary'):''}</div>
 ${q.manual?'<p class="hint">無法播放台灣華語，請點「聽題目」再試，或由家長讀題。</p>':''}
 ${showTask?weekLead(q):''}${showTask?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，圖卡才會出現。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
 <div class="assist">${m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
