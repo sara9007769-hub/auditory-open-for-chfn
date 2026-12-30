@@ -980,14 +980,15 @@ function sceneSetup(c){
  return `${field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
  ${c.listenTopic==='mix'?'<p class="hint">動物、交通工具和食物輪流出題，每題只聽一類。</p>':''}
  <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
+ <p class="hint">${babble.custom()?'背景會播放你選的音檔。':'背景只有一位受訪者在聊種花。'}請聽清楚題目裡的兩組名詞和動詞。</p>
  <div class="testMix">${btn('testMix',I('sound')+'試聽等音量','secondary')+btn('testClean',I('sound')+'只聽原句','subtle')}</div>
- <div class="mixInfo"><b>指令人聲與背景噪音等音量</b><span>0 dB SNR</span></div>
- <p class="hint mixDistance">請將喇叭放在距離聆聽者 <strong>1 公尺</strong> 的地方。指令人聲和背景噪音由同一個喇叭播放。指令播放期間，兩者的平均音量相同，分貝差為 0 dB。這是音檔的混音設定，耳邊的實際分貝會受裝置和環境影響，需在現場量測。</p>
+ <div class="mixInfo"><b>指令與背景人聲等音量</b><span>0 dB SNR</span></div>
+ <p class="hint mixDistance">請將喇叭放在距離聆聽者 <strong>1 公尺</strong> 的地方。指令和背景人聲由同一個喇叭播放。指令播放期間，兩者的平均音量相同，分貝差為 0 dB。這是音檔的混音設定，耳邊的實際分貝會受裝置和環境影響，需在現場量測。</p>
  <p class="hint">先用較小音量試聽。聽完後，每排各選 2 張，順序不限。再點一次可取消，選滿 4 張就會對答案。</p>
  <div class="noiseInput"><b id="noiseSource">${babble.description()}</b>
  ${btn('importCrowd','選擇音檔','secondary')+btn('clearCrowd','改用內建','subtle','',babble.custom()?'':'hidden')}
  <input type="file" hidden id="crowdFile" accept="audio/*,.m4a,.mp3,.wav"></div>
- <small>可選有使用權的 Podcast 人聲片段（5～60 秒，最多 8 MB）。只在此分頁使用，不上傳。重新整理後恢復內建人聲。</small>
+ <small>也可選有使用權的單人訪談或兩人輪流對話片段（5～60 秒，最多 8 MB）。只在此分頁使用，不上傳。重新整理後恢復單人訪談。</small>
  <p class="hint audioStatus" id="audioStatus" role="status"></p>
  ${selectField('focus','指定第一句（選填）',[[-1,'隨機出題'],...choices],c.focus)}
  ${field('練習題數',chooser('count',[1,3,5,10].map(n=>[n,n+' 題']),c.count))}`
@@ -2066,7 +2067,7 @@ const babble=(()=>{
  }
  function load(name){
   if(!cache.has(name)){
-   const p=fetch(name+'.mp3'+(name==='topics'?'?v=20261230f':name==='bravo'?'?v=20261230j':''),{credentials:'omit'}).then(res=>{
+   const p=fetch(name+'.mp3'+(name==='crowd'?'?v=interview-1':name==='topics'?'?v=20261230f':name==='bravo'?'?v=20261230j':''),{credentials:'omit'}).then(res=>{
     if(!res.ok)throw Error('音檔還沒載入，請檢查連線再試一次。');
     return res.arrayBuffer()
    }).then(decode).catch(e=>{cache.delete(name);throw e});
@@ -2220,7 +2221,7 @@ const babble=(()=>{
     if(!gap)break;
     level=0
    }
-   if(!level)throw Error('背景有太多空白，請改用持續交談的人聲片段。')
+   if(!level)throw Error('背景有太多空白，請改用說話較連續的片段。')
   }
   // Measure RMS over exactly the same interval (including the inter-clause pause).
   // Fade only the ambient lead/tail. Apply a common peak-safe gain to keep 0 dB SNR.
@@ -2254,6 +2255,7 @@ const babble=(()=>{
    const [signal,room]=await Promise.all([
     plan?family.readClip(plan.keys[0]).then(data=>decode(data.bytes)).then(v=>trim(v,rate)):
       load(topicOf(scenes[q.idx].a).slot==null?'listening':'topics').then(data=>builtIn(data,scenes[q.idx],rate)),
+    // Keep the legacy file path for older clients. It now contains one interview guest.
     clean?null:background||load('crowd')
    ]);
    if(!active())return;
@@ -2268,7 +2270,7 @@ const babble=(()=>{
     if(test){notice('試聽完畢');return}
     if(clean)return;
     q.plays++;q.miss=false;q.manual=false;
-    q.background=background?'自選人聲':'內建人聲';
+    q.background=background?'自選人聲':'單人訪談';
     q.currentReader=plan?(plan.person==='dad'?'爸爸':'媽媽'):'內建華語';
     family.remember(q,q.currentReader);
     if(!unlockPictures(q))play();
@@ -2298,7 +2300,7 @@ const babble=(()=>{
    local=track;setup(6,true);notice('已套用這段背景人聲，可以試聽。')
   }catch{if(mark===version)notice('無法讀取。請選取 5～60 秒的 MP3、M4A 或 WAV 人聲短檔。')}
  }
- return {start,halt,unlock,select,clear,playShort,readWords,warmReadings,custom:()=>!!local,description:()=>local?'自選人聲 · 本分頁':'內建多人交談聲'}
+ return {start,halt,unlock,select,clear,playShort,readWords,warmReadings,custom:()=>!!local,description:()=>local?'自選人聲 · 本分頁':'內建單人訪談'}
 })();
 document.addEventListener('change',e=>{if(e.target.id==='crowdFile'){
  const file=e.target.files?.[0];e.target.value='';babble.select(file)
