@@ -807,3 +807,50 @@ dialog .voiceWait{bottom:max(25px,env(safe-area-inset-bottom))}
 .treatPics .art-friends{width:clamp(31px,9.6vw,78px)}
 .winterDone .art-friends{width:clamp(32px,10vw,87px)}
 
+
+/* Weekly listening setup and the two end-of-task play areas */
+.art-kitchen{background-image:url(kitchen.webp)}
+.inkTray [aria-label="黃色筆"][aria-pressed=false]{box-shadow:inset 0 0 0 1px #bc9208}
+.levelCheck{background:#ffffffba;margin:10px auto;padding:10px 12px;border-radius:14px}
+.levelCheck summary{font-weight:800;cursor:pointer;color:#254784}
+.levelCheck>p,.winterNote>p{margin:7px 0}
+.winterNote small{margin-top:6px;text-align:left;font-size:.9rem}
+.winterNote #audioStatus:not(:empty){display:block;font-weight:800;color:#135441}
+.sceneCue{display:block;width:fit-content;margin:8px auto 6px;padding:6px 18px;background:#fff1bb;border-radius:18px;color:#69490b;font-size:clamp(1.04rem,2.3vw,1.36rem);font-weight:800}
+.treatPics .art-kitchen{width:clamp(47px,11svh,96px)}
+.winterDone .art-kitchen{width:clamp(36px,9vw,86px)}
+dialog.workshopRoom{width:min(94vw,690px);overscroll-behavior:contain}
+.workshopRoom .inside{padding:10px 14px 15px}
+.bonusStage{text-align:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.bonusStage h3{margin:0 auto 10px;font-size:clamp(1.12rem,2.7vw,1.53rem)}
+.bonusBoard{position:relative;isolation:isolate;border-radius:26px;min-height:164px;padding:10px;display:grid;place-items:center;background:radial-gradient(ellipse at 20% 6%,#fffef6,transparent 66%),linear-gradient(#daefff 73%,#d4ecc0 74%,#f2ffdc)}
+.buildZone{position:relative;width:min(95%,40svh,365px);aspect-ratio:4 / var(--rows);margin:0 auto}
+.targetTile{position:absolute;width:25%;aspect-ratio:1;opacity:.31;filter:saturate(.8)}
+.targetTile .tileFace{width:100%;height:100%;transform:scale(1.1)}
+.targetTile.inPlace{opacity:1;filter:drop-shadow(1px 4px 1px #283c452a);animation:snapOn .38s ease-out}
+.bonusTray{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin:16px auto 6px;min-height:58px}
+.bonusTray .movePiece{touch-action:none;padding:4px;width:clamp(59px,10svh,84px);aspect-ratio:1;border-radius:18px;background:#fff;border:2px solid #e1dac4;box-shadow:0 4px 0 #d4c6a5;overflow:visible;z-index:1;position:relative;transition:none}
+.bonusTray .moving{z-index:10;box-shadow:0 6px 15px #24463745;pointer-events:auto}
+.movePiece .tileFace,.movePiece .artSheet{width:100%;pointer-events:none}
+@keyframes snapOn{0%{opacity:.3;scale:.6}70%{scale:1.12}}
+@keyframes warmOven{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.foodZone{position:relative;width:min(86%,36svh,315px);margin:auto}
+.foodZone>.artSheet{width:100%}
+.foodZone .onPan{position:absolute;top:32%;left:14%;width:57%;height:35%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1%;align-content:center}
+.foodZone .onPan .artSheet{width:27%;mix-blend-mode:normal;border-radius:50%;animation:snapOn .3s ease-out}
+.cookBar{position:absolute;bottom:0;left:9%;width:82%;height:11px;border-radius:14px;background:#f4a51f;animation:warmOven 1.85s linear;transform-origin:left}
+.bonusBoard.allBuilt{background:radial-gradient(ellipse,#fffef3,#fff0c6 65%,#ffe299)}
+.allBuilt:before,.allBuilt:after{content:"★";position:absolute;left:6%;color:#f2ad00;font-size:clamp(25px,5vw,58px);top:15%;text-shadow:0 3px white;animation:snapOn .43s ease}
+.allBuilt:after{left:auto;right:6%;top:33%}
+.bonusStage .row,.bonusStage .hint{margin:8px 0 0}
+@media(max-height:575px){
+ .workshopRoom .inside{padding:6px}
+ .workshopRoom .modalHead{padding:6px 12px}
+ .bonusStage h3{margin-bottom:3px}
+ .foodZone,.buildZone{width:min(36svh,220px)}
+ .bonusBoard{min-height:100px;padding:4px}
+ .bonusTray{margin-top:8px;gap:6px}
+ .bonusTray .movePiece{width:48px;padding:2px}
+}
+@media(prefers-reduced-motion:reduce){.bonusStage *,.bonusStage *:before,.bonusStage *:after{animation:none!important}}
+
