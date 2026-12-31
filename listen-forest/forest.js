@@ -2372,12 +2372,7 @@ const babble=(()=>{
  }
  function warmReadings(lines){
   // Preload public audio during the quiet interval. Never use words or family clip IDs in the URL.
-  if(!ctx)return;
-  // Fetch the recorded prompt while the picture loads, without starting playback.
-  if(lines.length===1&&shortPrompts.get(lines[0])?.startsWith('because-')){
-   load(shortPrompts.get(lines[0])).catch(()=>{});return
-  }
-  if(!window.ForestReadings)return;
+  if(!ctx||!window.ForestReadings)return;
   const voice=preferredVoice();
   if(voice&&db.settings.voice!==bankVoice&&unavailableVoice!==voice.voiceURI)return;
   const groups=new Set();
@@ -2406,12 +2401,10 @@ const babble=(()=>{
     assemble(input.parts,c.sampleRate,input.slow,input.contrast):input().then(decode));
    if(ticket!==token||finished)return;
    if(c.state!=='running')return finish(false);
-   const preservePitch=typeof input==='string'&&input.startsWith('because-');
-   const audio=preservePitch?pace(samples,c.sampleRate,(slow?1.2:1)/Math.max(.8,Math.min(1.25,db.settings.rate/.82))):samples;
-   const buffer=c.createBuffer(1,audio.length,c.sampleRate);
-   buffer.getChannelData(0).set(audio);
+   const buffer=c.createBuffer(1,samples.length,c.sampleRate);
+   buffer.getChannelData(0).set(samples);
    const source=node=c.createBufferSource();source.buffer=buffer;
-   if(slow&&!preservePitch)source.playbackRate.value=.88;
+   if(slow)source.playbackRate.value=.88;
    source.connect(c.destination);source.onended=()=>finish(true);
    clearTimeout(timer);source.start();document.body.classList.add('talking');
    const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
@@ -2631,10 +2624,7 @@ const shortPrompts=new Map([
  ['一艘帆船','boat-word'],
  ['這是一艘帆船。','boat-model']
 ]);
-causes.forEach((t,i)=>{
- shortPrompts.set(sentenceCue(t),'because-cue-'+i);
- shortPrompts.set(t.example,'because-model-'+i)
-});
+// Sentence prompts and examples always follow the same voice settings as the other lessons.
 function say(lines,slow=false,done=()=>{},contrast=false,allowClip=true){
 stop();let t=token,i=0;
 const end=ok=>{if(t!==token)return;activeSpeech=null;speaking=false;document.body.classList.remove('talking');done(ok)};
