@@ -712,3 +712,12 @@ dialog .voiceWait{bottom:max(25px,env(safe-area-inset-bottom))}
  .libraryHead>div{gap:5px}
  .libraryHead .glass{padding-inline:9px}
 }
+
+.art-because{background-image:url(because.webp)}
+.sentenceCards .learnOne{display:flex;flex-direction:column;gap:9px;padding:12px}
+.sentenceDemo{width:100%;flex:1;display:grid;grid-template-columns:minmax(76px,32%) 1fr auto;gap:10px;text-align:left;background:white;padding:9px;border-radius:17px;line-height:1.7;font-size:1.06rem}
+.sentenceDemo .ic{color:var(--accent);width:1.3em}
+.sentenceDemo strong{color:#993e2f;background:#ffe6b8;border-radius:7px;padding:1px 4px;white-space:nowrap}
+.sentenceCards .row{margin:0}
+.sentenceCards .row button{font-size:1rem;padding:9px 12px}
+@media(max-width:430px){.sentenceDemo{gap:7px;font-size:1rem}.sentenceCards .row button{padding:8px;font-size:.94rem}}

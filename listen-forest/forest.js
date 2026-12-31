@@ -374,7 +374,7 @@ if(square){
  const i=Number(square[2]);
  return `<span aria-hidden="true" class="picture artSheet squareArt art-${square[1]}" style="background-position:${i%4*100/3}% ${Math.floor(i/4)*100/3}%"></span>`
 }
-const spriteCode=/^(shop|item|feeling|end|sound|touch|compare):([0-9]+)$/.exec(a);
+const spriteCode=/^(shop|item|feeling|end|because|sound|touch|compare):([0-9]+)$/.exec(a);
 if(spriteCode){
 const i=Number(spriteCode[2]),sheet=spriteCode[1],col=i%4,row=Math.floor(i%12/4);
 const key=sheet+(['item','sound'].includes(sheet)?Math.floor(i/12):'');
@@ -542,6 +542,27 @@ const stems=[
  const stem='應該要'+action;
  return {stem,name,wrong,lead:'應該',join:'要不然',example:stem+'，要不然'+name+'。',art:'end:'+i}
 });
+// Sentence indices are shared by recordings, history, review and dated plans.
+// Keep previous indices stable. The last two columns are alternate picture IDs in this set.
+const causeStart=stems.length;
+const causes=[
+ ['下雨了','他撐起雨傘',3,7],
+ ['他口渴了','他喝水',2,9],
+ ['天氣很冷','他穿上外套',4,8],
+ ['他肚子餓了','他吃麵包',7,0],
+ ['他的手髒了','他去洗手',5,11],
+ ['他想睡了','他上床睡覺',9,6],
+ ['太陽很大','他戴上帽子',8,7],
+ ['鞋帶鬆了','他綁好鞋帶',1,11],
+ ['地上有水','他拿拖把拖地',2,3],
+ ['花盆裡的土乾了','他幫花澆水',5,0],
+ ['頭髮濕了','他用毛巾擦頭髮',3,7],
+ ['房間很暗','他打開燈',1,4]
+].map(([reason,name,...other],i)=>{
+ const lead='因為',join='所以',stem=lead+reason;
+ return {lead,join,stem,name,wrong:other.map(j=>causeStart+j),example:stem+'，'+join+name+'。',art:'because:'+i}
+});
+stems.push(...causes);
 const sentenceCue=t=>t.stem+'，'+t.join+'……';
 const patternName=t=>t.lead+'…'+t.join+'…';
 function sentence(t,ending='……'){
@@ -1067,7 +1088,38 @@ function deckFor(c,topic,deck){
  const ids=planFor(c)?.targets?.[topic];
  return ids?deck.filter(t=>ids.includes(t.id??t.idx??shops.indexOf(t))):deck
 }
-const sentenceIds=c=>planFor(c)?.stems||stems.map((_,i)=>i);
+const sentencePool=c=>planFor(c)?.stems||stems.map((_,i)=>i);
+const patternList=c=>[...new Set(sentencePool(c).map(i=>patternName(stems[i])))];
+function sentenceIds(c){
+ const pool=sentencePool(c);
+ const selected=pool.filter(i=>patternName(stems[i])===c.pattern);
+ return selected.length?selected:pool
+}
+function sentenceOrder(c){
+ const ids=sentenceIds(c),first=ids.includes(c.focus)?c.focus:null;
+ const rest=shuffle(ids.filter(i=>i!==first));
+ const out=first===null?[]:[first];
+ // In a mixed round include each available pattern before drawing another of the same kind.
+ const used=new Set(out.map(i=>patternName(stems[i])));
+ while(rest.length){
+  let j=rest.findIndex(i=>!used.has(patternName(stems[i])));
+  if(j<0){used.clear();j=0}
+  const [id]=rest.splice(j,1);
+  used.add(patternName(stems[id]));out.push(id)
+ }
+ return out
+}
+function sentenceGuide(){
+ const list=sentenceIds(cfg).map(i=>{
+  const t=stems[i];
+  return `<section class="learnOne">
+   ${btn('hearModel',pic(t.art)+'<span>'+sentence(t,t.name+'。')+'</span>'+I('sound'),'sentenceDemo',t.example)}
+   <div class="row">${btn('hearModel',I('sound')+'聽前半句','subtle',sentenceCue(t))}${btn('sentenceFocus','練這句','secondary',i)}</div>
+  </section>`
+ }).join('');
+ popup('句型圖卡',`<p class="intro">點圖聽完整例句。也可以只聽前半句，試著自己接下去。</p>
+ <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+}
 const listeningGroups=c=>listenTopics.filter(g=>!planFor(c)||planFor(c).listening.includes(g.key));
 const isMood=topic=>topic==='feeling'||topic==='context';
 const gameOf=q=>q.m===4&&isMood(q.topic)?7:modeFor(q);
@@ -1132,9 +1184,7 @@ if(m===6)return sceneRound(c);
 if(m===4&&isNewWord(topic))return wordRound(c);
 if(topic==='unit')return withSpeaking(unitRound(c),c);
 if(m===5){
-const indexes=sentenceIds(c),first=indexes.includes(+c.focus)?+c.focus:-1;
-const order=first<0?shuffle(indexes):[first,...shuffle(indexes.filter(i=>i!==first))];
-return order.slice(0,c.count).flatMap(idx=>{
+return sentenceOrder(c).slice(0,c.count).flatMap(idx=>{
  const q={m,idx,week,oral:c.level==='open',n:1};
  return c.level==='both'?[q,{...q,oral:true}]:[q]
 })
@@ -2088,10 +2138,16 @@ if(cat==='我的題目'&&level!=='auto')cfg.level=String(Math.min(+level,Math.ma
 h+=trainConfig(cfg)
 }
 if(m===5){
-const ids=sentenceIds(cfg);if(count>ids.length)cfg.count=1;
+const patterns=patternList(cfg);
+if(!keep){
+ cfg.pattern=course?patterns.length===1?patterns[0]:'mix':patternName(causes[0]);
+ if(!course)cfg.focus=-1
+}
+const ids=sentenceIds(cfg);if(count>ids.length)cfg.count=ids.length;
+if(patterns.length>1)h+=field('想練哪個句型？',chooser('pattern',[...patterns,['mix','混合練習']],cfg.pattern));
 const model=stems[ids.includes(cfg.focus)?cfg.focus:ids[0]];
 h+=`<div class="modelSentence">${pic(model.art)}<span>${sentence(model,model.name+'。')}</span></div>`;
-h+=btn('hearModel',I('sound')+'聽例句','secondary',model.example);
+h+=`<div class="row">${btn('hearModel',I('sound')+'聽例句','secondary',model.example)}${btn('sentenceGuide',I('cards')+'句型圖卡','secondary')}</div>`;
 h+=field('回答方式',chooser('level',[['open','表達 · 口說接句'],['cards','理解 · 看圖三選一'],['both','兩種都練']],level));
 h+=selectField('focus','從哪一句開始？',[[-1,'隨機出題'],...ids.map(i=>[i,sentenceCue(stems[i])])],cfg.focus);
 h+=field(level==='both'?'練習幾對？':'練習題數',chooser('count',[...new Set([1,3,6,12,ids.length].filter(n=>n<=ids.length))].sort((a,b)=>a-b).map(n=>[n,n+(level==='both'?' 對':' 題')]),cfg.count));
@@ -2106,7 +2162,7 @@ function changeField(k,v){
 stop();
 if(k==='cat')cfg.focusWord='';
 if(k==='topic'){cfg.placeGroup='all';if(v==='context')cfg.skillMode='cards'}
-if(k==='placeGroup'||k==='topic'||k==='range'||k==='listenTopic')cfg.focus=-1;
+if(k==='placeGroup'||k==='topic'||k==='range'||k==='listenTopic'||k==='pattern')cfg.focus=-1;
 if(k==='topic'&&v==='unit'){cfg.n=4;cfg.range='focus'}
 if(k==='placeGroup'||k==='focus'||k==='topic')cfg.focusItem=-1;
 cfg[k]=['count','sets','n','pair','focus','focusItem'].includes(k)?Number(v):v;
@@ -2316,7 +2372,12 @@ const babble=(()=>{
  }
  function warmReadings(lines){
   // Preload public audio during the quiet interval. Never use words or family clip IDs in the URL.
-  if(!ctx||!window.ForestReadings)return;
+  if(!ctx)return;
+  // Fetch the recorded prompt while the picture loads, without starting playback.
+  if(lines.length===1&&shortPrompts.get(lines[0])?.startsWith('because-')){
+   load(shortPrompts.get(lines[0])).catch(()=>{});return
+  }
+  if(!window.ForestReadings)return;
   const voice=preferredVoice();
   if(voice&&db.settings.voice!==bankVoice&&unavailableVoice!==voice.voiceURI)return;
   const groups=new Set();
@@ -2345,10 +2406,12 @@ const babble=(()=>{
     assemble(input.parts,c.sampleRate,input.slow,input.contrast):input().then(decode));
    if(ticket!==token||finished)return;
    if(c.state!=='running')return finish(false);
-   const buffer=c.createBuffer(1,samples.length,c.sampleRate);
-   buffer.getChannelData(0).set(samples);
+   const preservePitch=typeof input==='string'&&input.startsWith('because-');
+   const audio=preservePitch?pace(samples,c.sampleRate,(slow?1.2:1)/Math.max(.8,Math.min(1.25,db.settings.rate/.82))):samples;
+   const buffer=c.createBuffer(1,audio.length,c.sampleRate);
+   buffer.getChannelData(0).set(audio);
    const source=node=c.createBufferSource();source.buffer=buffer;
-   if(slow)source.playbackRate.value=.88;
+   if(slow&&!preservePitch)source.playbackRate.value=.88;
    source.connect(c.destination);source.onended=()=>finish(true);
    clearTimeout(timer);source.start();document.body.classList.add('talking');
    const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
@@ -2568,6 +2631,10 @@ const shortPrompts=new Map([
  ['一艘帆船','boat-word'],
  ['這是一艘帆船。','boat-model']
 ]);
+causes.forEach((t,i)=>{
+ shortPrompts.set(sentenceCue(t),'because-cue-'+i);
+ shortPrompts.set(t.example,'because-model-'+i)
+});
 function say(lines,slow=false,done=()=>{},contrast=false,allowClip=true){
 stop();let t=token,i=0;
 const end=ok=>{if(t!==token)return;activeSpeech=null;speaking=false;document.body.classList.remove('talking');done(ok)};
@@ -3152,6 +3219,8 @@ case 'askWord':return askWord(q,+v);
 case 'sketch':return sketch(q);
 case 'atlas':return libraryOf(cfg.topic);
 case 'unitGuide':return unitGuide();
+case 'sentenceGuide':return sentenceGuide();
+case 'sentenceFocus':cfg.focus=+v;cfg.count=1;return setup(5,true);
 case 'unitFocus':cfg.range=+v<16?'focus':'more';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
 case 'importCrowd':return $('#crowdFile').click();
 case 'clearCrowd':return babble.clear();
