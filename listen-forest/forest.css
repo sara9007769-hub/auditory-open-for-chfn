@@ -641,3 +641,74 @@ dialog .voiceWait{bottom:max(25px,env(safe-area-inset-bottom))}
 .clipPreview input[type=range]{min-width:42px;flex:1;width:0;accent-color:var(--accent)}
 .clipPreview span{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:3em}
 @media(max-width:600px){.indigo .stageHead{flex-wrap:wrap}.indigo .stageHead .format{order:3;flex-basis:100%;text-align:center;font-size:.84rem}}
+
+/* The weekly collection and the permanent shelves share the same decks. */
+.moreArt{background-image:url(games-more.webp)}
+.honey{--accent:#92440d;--light:#fff1c1;--rim:#ecad52}
+.lobby .tiles,.lobby .weekStrip,.libraryHead{width:min(96%,1120px)}
+.lobby .weekStrip{margin-top:12px}
+.libraryHead,.libraryHead h2,.libraryHead>div,.courseLink,.pastWeek h3{display:flex;align-items:center;gap:8px}
+.libraryHead,.courseLink{justify-content:space-between}
+.libraryHead{margin:18px auto 13px;flex-wrap:wrap}
+.libraryHead h2{font-size:clamp(1.22rem,2vw,1.8rem);letter-spacing:.03em;margin:0;color:#124d39;paint-order:stroke fill;-webkit-text-stroke:5px #fffdf0}
+.libraryHead h2 .ic{stroke-width:2.5;filter:drop-shadow(1px 1px 1px white)}
+.libraryHead .glass{font-size:1rem;padding:9px 16px;min-height:44px}
+.lobby .tile{height:clamp(163px,18vw,222px);min-height:0;line-height:1.28;padding:8px 4px 12px}
+.lobby .tile .sprite{height:60%;margin-bottom:3px}
+.lobby .tile strong{font-size:clamp(1.21rem,2.12vw,1.85rem)}
+.lobby .tile .desc{font-size:clamp(.92rem,1.35vw,1.1rem);margin-top:4px}
+.lobby .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 14px}
+.courseLink{margin:0 0 12px;padding:2px 12px;border-radius:15px;background:var(--light);color:var(--accent);flex-wrap:wrap}
+.courseLink .subtle{padding:6px;font-size:.92rem}
+.pastWeek{margin-top:20px}
+.pastWeek h3{color:#335548;font-size:1.07rem}
+.pastWeek h3 span{padding:4px 10px;border-radius:14px;background:#e1f4d4;color:#205940;font-size:.96rem}
+.planButtons{display:grid;gap:9px}
+.planButtons .weekCard{justify-content:flex-start;text-align:left;flex-direction:row;gap:12px;padding:10px 16px}
+.planButtons .weekCard small{display:block;font-weight:600;font-size:.96rem}
+.planButtons .weekCard:nth-child(2){background:#fff1df;color:#853a26}
+.planButtons .weekCard:last-child{background:#eef1ff;color:#374889}
+.planButtons .weekPic .artSheet{width:53px}
+.carry{background:#fff2c6;padding:10px 14px;border-radius:14px}
+.skillCards{display:flex;gap:10px;flex-wrap:wrap;margin:14px auto}
+.skillCards>div{border-radius:18px;padding:13px 12px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 9px;flex:1 1 120px;text-align:left;background:#def4ee;color:#146251}
+.skillCards .speak{background:#ffe7db;color:#90422e}
+.skillCards .order{background:#e8e7ff;color:#504584}
+.skillCards strong{font-size:1.13rem}
+.skillCards b{font-size:.98rem;text-align:right}
+.skillCards small{grid-column:1/-1;font-size:.93rem;font-weight:650}
+.summary .skillCards{max-width:570px}
+.itemCompare{margin:1rem 0}
+.itemCompare table{width:100%;text-align:center;background:#fff;border-collapse:collapse;table-layout:fixed;font-size:.94rem}
+.itemCompare td,.itemCompare th{border-bottom:1px solid #d8e9df;padding:8px 4px}
+.itemCompare th:first-child{width:51%;text-align:left;overflow-wrap:anywhere}
+.itemCompare td:nth-child(2){color:#146251}
+.itemCompare td:nth-child(3){color:#90422e}
+@media(min-width:761px) and (max-width:980px){
+ .lobby .tiles{gap:17px 11px}
+ .lobby .tile strong{font-size:clamp(1.02rem,2.28vw,1.26rem)}
+ .lobby .tile .desc{font-size:.86rem}
+ .lobby .tile .sprite{height:55%}
+ .lobby .trio .weekCard{gap:5px}
+}
+@media(max-width:760px){
+ .lobby .weekStrip,.lobby .tiles,.libraryHead{width:100%}
+ .libraryHead{margin:16px auto 10px;gap:5px}
+ .libraryHead h2{font-size:1.14rem;gap:4px}
+ .libraryHead .glass{font-size:.9rem;padding:7px 11px;gap:4px}
+ .lobby .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px 12px}
+ .lobby .tile{height:clamp(146px,42vw,202px);padding:8px 2px 12px}
+ .lobby .tile strong{font-size:clamp(1.06rem,4.7vw,1.45rem)}
+ .lobby .tile .desc{font-size:clamp(.81rem,3.55vw,1rem)}
+ .lobby .tile .sprite{height:56%}
+ .skillCards{gap:7px}
+ .skillCards>div{padding:10px}
+ .skillCards small{font-size:.84rem}
+ .pastWeek h3{font-size:.94rem}
+ .courseLink{font-size:.92rem;gap:3px}
+}
+@media(max-width:420px){
+ .libraryHead:has([data-a="lastWeek"]) h2 .ic,.libraryHead:has([data-a="lastWeek"]) .glass .ic{display:none}
+ .libraryHead>div{gap:5px}
+ .libraryHead .glass{padding-inline:9px}
+}
