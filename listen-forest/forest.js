@@ -1097,22 +1097,29 @@ function winterMenu(part){
  const ids=part==='listening'?['find3','tile4','bake4']:Object.keys(winterDecks);
  popup(I('cards')+'1/4 – 1/10 · '+(part==='listening'?'聽能練習':'複習進度'),winterLinks(ids.map(k=>[k,winterDecks[k]]),true),'winterMenu')
 }
+function threePlan(q){
+ if(q.threeVoice==='fixed'||q.threeVoice==='system')return null;
+ return family.plan(q)
+}
 function soundSetup(mode){
- const mixed=mode==='mixed',twoMeters=mode==='split';
- const text=mixed?'同一台播放訪談和指令。指令比訪談低約 6 分貝，模擬人聲 1 公尺、指令 2 公尺。':
-  '兩台都選「兩台裝置」。手機放在 1 公尺，按「播放訪談」並保持畫面開啟。iPad 放在'+(twoMeters?' 2 公尺，利用實際距離衰減，程式不再降低指令音量。':' 1 公尺，程式會將指令降低約 6 分貝。')+'只在 iPad 開始遊戲。';
+ const mixed=mode==='mixed',twoMeters=mode==='split',fixed=cfg.threeVoice==='fixed';
+ const names=[['system','系統語音'],['fixed',mixed?'內建合音':'內建指令']];
+ if(db.settings.reader!=='system')names.push(['family','爸媽錄音優先']);
+ const text=mixed?'同一台播放單人訪談和找東西的指令，模擬人聲 1 公尺、指令 2 公尺。':
+  '兩台都選「兩台裝置」。手機放在 1 公尺，按「播放訪談」並保持畫面開啟。iPad 放在'+(twoMeters?' 2 公尺，利用實際距離衰減，程式不再降低指令音量。':' 1 公尺，程式會降低指令音量來模擬距離。')+'只在 iPad 開始遊戲。';
  return field('人聲噪音 1 公尺 · 機器指令 2 公尺',chooser('playPlace',[['mixed','單機合播'],['dual','兩台裝置']],mixed?'mixed':'dual'))+
  (!mixed?field('iPad 到孩子的距離',chooser('soundPlace',[['split','2 公尺（實際距離）'],['near','1 公尺（模擬 2 公尺）']],mode)):'')+
- `<div class="winterNote"><b>${twoMeters?'實際距離 · 兩端同一音量基準':'模擬距離 · 指令 −6.02 dB'}</b>
+ field('指令聲音',chooser('threeVoice',names,cfg.threeVoice||'system'))+
+ `<div class="winterNote"><b>${fixed?(twoMeters?'實際距離 · 兩端同一音量基準':'模擬距離 · 指令 −6.02 dB'):cfg.threeVoice==='family'?'有錄音就用，缺少時由系統讀題':'系統華語讀題，不用錄音'}</b>
  <p>${text}</p>
- <div class="row">${mixed?'':btn('interview',I('sound')+'播放訪談（手機）','secondary')}${btn('testThree',I('sound')+(mixed?'試聽合播':'試聽指令（iPad）'),'secondary')}${btn('stopInterview','停止播放','subtle')}</div>
+ <div class="row">${mixed?'':btn('interview',I('sound')+'播放訪談（手機）','secondary')}${btn('testThree',I('sound')+(mixed?'試聽合播':'試聽指令（iPad）'),'secondary')}${mixed?btn('levelRef','只聽訪談','secondary')+btn('testDry','只聽指令','secondary'):''}${btn('stopInterview','停止播放','subtle')}</div>
  ${mixed?'':`<details class="levelCheck" ${cfg.trimOpen?'open':''}><summary>第一次使用，先比對兩台音量</summary>
  <p>先把兩台裝置都放在 1 公尺，從舒適的小音量開始。輪流播放同一段參考音，在孩子座位比較。若有音量計，可用相同設定比較這 5 秒的平均音量。把較大聲的那台調低，直到兩台接近。</p>
  ${btn('levelRef',I('sound')+'播放 5 秒參考音','secondary')}
  ${selectField('speakerCut','這台裝置降低多少？（只套用於幫我找三樣）',idsBelow(19).map(n=>[n,n?'降低 '+n+' dB':'維持原音量']),db.settings.speakerCut||0)}
  <p>例如手機比 iPad 大聲 3 dB，就在手機選「降低 3 dB」。調好後再依上方距離擺放。更換喇叭或音量時請重新比對。</p></details>`}
  <small id="audioStatus" role="status"></small>
- <small>內建真人語音或爸媽錄音會先統一音量基準。顯示的是音檔的相對音量，實際聲壓會受喇叭和房間反射影響。</small></div>`
+ <small>${fixed?'音檔已比對平均音量，實際聽到的音量仍受裝置和房間影響。':'系統語音的音量依裝置而異。'+(mixed?'若只聽到一種聲音，請選「內建合音」，指令比訪談低約 6 分貝。':'若要比對音量，請選「內建指令」。')}</small></div>`
 }
 const fourTask=q=>q?.topic==='tile4'||q?.topic==='bake4';
 function workshopLine(q){
@@ -1123,16 +1130,16 @@ function measureFood(i,n){return ['','一','兩','三'][n]+(i===1?'隻':'個')}
 function firstScene(q){
  return fourTask(q)&&!q.plays&&!q.introduced&&db.run.qs[db.run.i-1]?.topic!==q.topic
 }
-function modelThree(){
+function modelThree(onlyVoice=false){
  const q=winterSpec('find3',cfg.focus>=0?cfg.focus:Math.max(0,errands.findIndex(t=>t.group===cfg.group)));
- prepareWinter(q);q.soundPlace=cfg.soundPlace;
+ prepareWinter(q);q.soundPlace=onlyVoice?'near':cfg.soundPlace;q.threeVoice=cfg.threeVoice;
  queueVoice(()=>babble.three(q,false,true),'播放試聽')
 }
 
 function winterSetup(value){
  if(value){
   const [topic,weekly]=value.split('|'),d=winterDecks[topic];
-  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',trainMode:'closed',skillMode:'both',planId:weekly?winterStart:undefined}
+  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'system',trainMode:'closed',skillMode:'both',planId:weekly?winterStart:undefined}
  }
  const {topic,count,focus,group,skillMode,soundPlace}=cfg,d=winterDecks[topic];
  let h=cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
@@ -1194,7 +1201,7 @@ function winterRound(c){
  }
  const first=ids.slice(0,count);
  const rows=first.map(idx=>winterSpec(topic,idx,topic==='weather'&&skillMode==='talk'));
- if(topic==='find3')for(const q of rows)q.soundPlace=c.soundPlace;
+ if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.threeVoice=c.threeVoice||'system'}
  if(fourTask(c))for(const q of rows)q.trainMode=c.trainMode||'closed';
  // Let the child name the scene before hearing the target word in comprehension.
  return topic==='weather'&&skillMode==='both'?first.map(i=>winterSpec(topic,i,true)).concat(rows):rows
@@ -1237,12 +1244,13 @@ function prepareWinter(q){
 
 function winterMode(q){
  switch(q.topic){
- case 'find3':return '開放式 · 七選三 · '+(q.soundPlace==='split'?'雙機 2 公尺':q.soundPlace==='near'?'雙機模擬 −6 dB':'單機合播 −6 dB');
+ case 'find3':return '開放式 · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.audioVersion===2?' −6 dB':''));
  case 'tile4':case 'bake4':return (q.trainMode==='open'?'開放式':'閉鎖式')+' · 四項記憶';
  default:return winterDeck(q).title+' · '+skillTitle(q)
  }
 }
 function winterTitle(q){
+ if(q.topic==='find3'&&q.interviewError)return '再試一次，聽聽看';
  if(q.manual)return '請家長讀出題目';
  if(q.miss)return '再試試看，慢慢來！';
  if(q.topic==='find3')return q.cardsReady?'找出三樣，順序不限':'聽完再找三樣東西';
@@ -1317,7 +1325,7 @@ function winterAnswer(q){
 }
 
 function hearThree(q,slow){
- q.cardsReady=false;q.manual=false;q.miss=false;q.interviewError=false;save();play();
+ q.cardsReady=false;q.manual=false;q.miss=false;q.interviewError=false;q.noInterview=false;q.currentReader='';save();play();
  const label=$('#listenLabel');if(label)label.textContent='仔細聽…';
  return babble.three(q,slow)
 }
@@ -2594,7 +2602,7 @@ if(config.recorded){
 db.settings.reader=config.reader;
 qs=m===1&&config.soundMode?soundRound(config):config.recorded.map(x=>({...x}));
 }else if(rs){
-qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
+qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,threeVoice:r.threeVoice,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
 }else if(m===0){
 if(config.quick){
 qs=guessRound(config,2,2);
@@ -2666,8 +2674,8 @@ r.qs.push(...guessRound(r.config,n,1))
 }
 function questionWord(q){return q.frozen||findWord(q.word)}
 function qnow(){return db.run?.qs[db.run.i]}
-// Mix both tracks into the same mono buffer on one audio clock. Never use
-// speechSynthesis for the scored task: its output samples aren't accessible.
+// Fixed-level practice uses a single mixed signal. The device voice is a separate,
+// uncalibrated channel for the three-object exercise.
 const babble=(()=>{
  let ctx,node,local=null,version=0;
  const cache=new Map();
@@ -2705,67 +2713,243 @@ const babble=(()=>{
   src.onended=()=>{if(node!==src)return;node=null;src.disconnect();complete()};
   src.start()
  }
- async function room(reference=false){
-  const ticket=token;
+ // Keep a media element unlocked on iOS. The first tap plays only a short
+ // silent WAV. Reusing the element lets delayed playback work without a mic.
+ let player,playing=null,primedPlayer=false;
+ function primePlayer(){
+  if(!window.Audio||primedPlayer||playing)return;
   try{
-   const c=wake(),v=await load('crowd');
-   if(c.state!=='running')await c.resume();
-   if(ticket!==token||!modal.open||document.hidden)return;
-   const clip=v.slice(0,reference?Math.round(5*c.sampleRate):v.length),fade=Math.round(c.sampleRate*.05);
-   for(let j=0;j<fade;j++){clip[j]*=j/fade;clip[clip.length-1-j]*=j/fade}
-   const sound=mix(clip,null,c.sampleRate,0,1,deviceLevel());
-   speakBuffer(sound,!reference,()=>notice('試聽完畢。'));
-   notice(reference?'播放相同的 5 秒參考音…':'正在循環播放單人訪談，關閉視窗就會停止。')
-  }catch{if(ticket===token)notice('訪談未載入，請檢查連線再試一次。')}
+   const a=player??=new Audio(),header=new Uint8Array(844),view=new DataView(header.buffer);
+   const tag=(i,s)=>{for(const ch of s)header[i++]=ch.charCodeAt(0)};
+   tag(0,'RIFF');view.setUint32(4,836,true);tag(8,'WAVEfmt ');view.setUint32(16,16,true);
+   view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,8000,true);
+   view.setUint32(28,16000,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+   tag(36,'data');view.setUint32(40,800,true);
+   const url=URL.createObjectURL(new Blob([header],{type:'audio/wav'}));
+   a.src=url;a.loop=false;a.setAttribute('playsinline','');
+   Promise.resolve(a.play()).then(()=>{primedPlayer=true},()=>{}).finally(()=>URL.revokeObjectURL(url))
+  }catch{}
+ }
+ function stopPlayer(){
+  const a=player;
+  if(!a||!playing)return;
+  const old=playing;playing=null;
+  a.onended=a.onerror=a.onplaying=null;
+  a.pause();old.cancel()
+ }
+ // Resolve only after playback starts. A rejected play(), an unavailable
+ // resource or a stalled start must release the channel for another path.
+ function fileAudio(name,loop,speed,gain,complete,failed){
+  return new Promise((resolve,reject)=>{
+   stopPlayer();
+   const a=player??=new Audio();
+   const mark=playing={cancel:()=>{clearTimeout(timer);reject(Error('stopped'))}};
+   let began=false;
+   const problem=()=>{
+    if(playing!==mark)return;
+    stopPlayer();
+    if(began)failed()
+   };
+   const timer=setTimeout(problem,loop?1500:3800);
+   a.onplaying=()=>{
+    if(playing!==mark||began)return;
+    clearTimeout(timer);began=true;primedPlayer=true;resolve()
+   };
+   a.onerror=problem;
+   a.onended=()=>{
+    if(playing!==mark)return;
+    if(!began||loop)return problem();
+    stopPlayer();complete()
+   };
+   try{
+    a.src='find3/'+name+'.mp3';a.loop=loop;a.preservesPitch=true;
+    a.defaultPlaybackRate=speed;a.playbackRate=speed;
+    a.volume=Math.min(1,gain);
+    if(Math.abs(a.volume-gain)>.02)throw Error('裝置無法調整音量');
+    Promise.resolve(a.play()).catch(problem)
+   }catch{problem()}
+  })
+ }
+ function limit(p,ms){
+  let timer;
+  return Promise.race([p,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('timeout')),ms)})])
+   .finally(()=>clearTimeout(timer))
+ }
+ async function running(){
+  const c=wake();
+  if(c.state!=='running')await c.resume();
+  if(c.state!=='running')throw Error('audio suspended');
+  return c
+ }
+ async function room(reference=false){
+  const ticket=token,active=()=>ticket===token&&modal.open&&!document.hidden;
+  const done=()=>{if(active())notice('試聽完畢。')};
+  const msg=reference?'播放相同的 5 秒參考音…':'正在循環播放單人訪談，關閉視窗就會停止。';
+  const error=()=>{if(active())notice('訪談未載入，請檢查連線再試一次。')};
+  try{
+   if(!window.Audio)throw Error();
+   await fileAudio(reference?'reference':'room',!reference,1,deviceLevel()/referenceRms,done,error);
+   if(active())notice(msg)
+  }catch{
+   if(!active())return;
+   try{
+    const [c,v]=await limit(Promise.all([running(),load('crowd')]),5000);
+    if(!active())return;
+    const clip=v.slice(0,reference?Math.round(5*c.sampleRate):v.length),fade=Math.round(c.sampleRate*.05);
+    for(let j=0;j<fade;j++){clip[j]*=j/fade;clip[clip.length-1-j]*=j/fade}
+    speakBuffer(mix(clip,null,c.sampleRate,0,1,deviceLevel()),!reference,done);
+    notice(msg)
+   }catch{error()}
+  }
  }
  async function three(q,slow=false,demo=false){
-  const ticket=token,mode=q.soundPlace||'mixed';
-  const active=()=>ticket===token&&!document.hidden&&(demo?modal.open:q===qnow()&&screen==='inner'&&!modal.open&&!q.outcome);
-  speaking=true;
-  const fail=()=>{
+  const ticket=token,mode=q.soundPlace||'mixed',mixed=mode==='mixed';
+  const focused=()=>ticket===token&&!document.hidden&&(demo?modal.open:q===qnow()&&screen==='inner'&&!modal.open&&!q.outcome);
+  let settled=false,timer,attempt=0;
+  const active=()=>!settled&&focused();
+  const plan=threePlan(q);
+  const voice=preferredVoice(),system=!!(voice&&synth&&window.SpeechSynthesisUtterance);
+  const gain=mixed?1:deviceLevel()/referenceRms,level=gain*(mode==='split'?1:pressureRatio);
+  const speed=Math.min(1.25,Math.max(.8,db.settings.rate/.82))*(slow ? .76 : 1);
+  const status=s=>{
    if(!active())return;
-   stop();
-   if(demo)return notice('聲音未載入，請再試一次。');
-   q.interviewError=true;q.manual=true;save();play()
+   if(demo)return notice(s);
+   const label=$('#listenLabel');if(label)label.textContent=s
   };
-  const timeout=setTimeout(fail,20000);
-  try{
-   const c=wake(),rate=c.sampleRate;
-   if(c.state!=='running')await c.resume();
+  const reset=()=>{
+   clearTimeout(timer);attempt++;halt();
+   if(activeSpeech){activeSpeech=null;try{synth.cancel()}catch{}}
+  };
+  const finish=(reader,missing=false)=>{
    if(!active())return;
-   const plan=demo?null:family.plan(q);
-   let reader='內建真人語音';
-   const getVoice=async()=>{
-    if(plan){
+   settled=true;reset();speaking=false;document.body.classList.remove('talking');
+   if(!reader){
+    if(demo)return notice('未能播放，請換一種指令聲音再試。');
+    q.interviewError=true;q.manual=true;save();return play()
+   }
+   if(demo)return notice(missing?'只播出了指令，請選「內建合音」再試。':'試聽完畢。'+reader+(mixed?' ＋ 單人訪談':' · 指令端'));
+   q.cardsReady=true;q.plays++;q.slow||=slow;q.currentReader=reader;
+   q.noInterview=missing;q.audioVersion=reader==='系統語音'||missing?3:2;
+   family.remember(q,reader);play()
+  };
+  // No permission to record, syllable downloads or Web Audio decoding are
+  // required for this path. Use the device's Mandarin voice and one interview.
+  async function native(dry=false){
+   reset();const n=attempt,valid=()=>active()&&n===attempt;
+   let missing=dry,mediaRoom=false;
+   if(mixed&&!dry){
+    try{
+     if(!window.Audio)throw Error();
+     await fileAudio('room',true,1,1,()=>{},()=>{missing=true});
+     mediaRoom=true
+    }catch{
+     if(!valid())return;
      try{
-      const recording=await family.readClip(plan.keys[0]);
+      const [c,clip]=await limit(Promise.all([running(),load('crowd')]),1500);
+      if(!valid())return;
+      speakBuffer(mix(clip,null,c.sampleRate,0,1,referenceRms),true,()=>{missing=true})
+     }catch{missing=true}
+    }
+   }
+   if(!valid())return;
+   // Try the complete mix when neither interview player could start.
+   // If all files are unavailable, the device can still read the command.
+   if(missing&&!triedFile&&window.Audio){lostRoom=true;return direct()}
+   triedNative=true;
+   const fallback=()=>{
+    if(!valid())return;
+    status('改用內建語音…');
+    if(triedFile)return triedBank||lostRoom?finish(null):buffered();
+    return direct()
+   };
+   try{
+    if(synth.paused)synth.resume();
+    const u=activeSpeech=new SpeechSynthesisUtterance(q.cues[0]);
+    setMandarin(u,voice,db.settings.rate,db.settings.clearSpeech,false,slow);
+    u.volume=level;
+    const started=Date.now();
+    timer=setTimeout(fallback,2800);
+    u.onstart=()=>{
+     if(!valid())return;
+     clearTimeout(timer);timer=setTimeout(fallback,Math.max(8500,900*u.text.length/u.rate));
+     status(mixed&&!missing?'聽訪談和指令…':'聽指令…')
+    };
+    u.onerror=fallback;
+    u.onend=e=>{
+     if(!valid())return;
+     if(e?.isTrusted&&Date.now()-started<500)return fallback();
+     activeSpeech=null;primed=true;
+     if(mediaRoom&&player.paused)missing=true;
+     finish('系統語音',missing)
+    };
+    synth.speak(u)
+   }catch{fallback()}
+  }
+  // The fixed mixes are already rendered at the requested relative level.
+  // Standalone files keep playing even if the multi-part voice bank is down.
+  let triedFile=false,triedBank=false,triedNative=false,lostRoom=false;
+  async function direct(){
+   reset();triedFile=true;const n=attempt;
+   const backup=()=>{
+    if(!active()||n!==attempt)return;
+    if(lostRoom)return native(true);
+    if(!triedBank)return buffered();
+    if(system&&!triedNative)return native();
+    return finish(null)
+   };
+   if(!window.Audio)return backup();
+   status(mixed?'播放內建合音…':'播放內建指令…');
+   try{
+    timer=setTimeout(backup,18500);
+    await fileAudio((mixed?'m':'d')+q.idx,false,speed,mixed?1:level,()=>finish('內建真人語音'),backup)
+   }catch{backup()}
+  }
+  // Decode family recordings locally and match levels
+  // before mixing. An absent or unusable recording never blocks a question.
+  async function buffered(parent=null){
+   reset();const n=attempt;
+   if(!parent)triedBank=true;
+   const backup=()=>{
+    if(!active()||n!==attempt)return;
+    if(parent&&system)return native();
+    if(!triedFile)return direct();
+    if(!triedBank)return buffered();
+    if(system&&!triedNative)return native();
+    return finish(null)
+   };
+   try{
+    const c=await limit(running(),1600);
+    if(!active()||n!==attempt)return;
+    const rate=c.sampleRate;
+    const cue=async()=>{
+     if(parent){
+      const recording=await family.readClip(parent.keys[0]);
       const clip=trim(await decode(recording.bytes),rate);
       if(rms(clip)<.00001)throw Error('錄音無聲');
-      reader=plan.person==='dad'?'爸爸':'媽媽';
       return slow?pace(clip,rate,1.18):clip
-     }catch{if(active())toast('這段錄音暫時無法播放，改用內建真人語音。')}
-    }
-    const parts=window.ForestReadings.plan(q.cues[0]);
-    if(!parts)throw Error('題目缺少語音。');
-    return trim(await assemble(parts,rate,slow,false),rate)
-   };
-   const [signal,ambient]=await Promise.all([getVoice(),mode==='mixed'?load('crowd'):null]);
-   if(!active())return;
-   if(c.state!=='running')return fail();
-   const out=distanceAudio(signal,ambient,rate,mode,q.mixSeed??Math.random());
-   speakBuffer(out,false,()=>{
-    speaking=false;document.body.classList.remove('talking');
-    if(!active())return;
-    if(demo)return notice('試聽完畢。');
-    q.cardsReady=true;q.plays++;q.slow||=slow;q.currentReader=reader;q.audioVersion=2;
-    family.remember(q,reader);play()
-   });
-   document.body.classList.add('talking');
-   if(demo)notice(mode==='mixed'?'正在試聽訪談和指令…':'正在試聽指令…')
-  }catch{fail()}finally{clearTimeout(timeout)}
+     }
+     const parts=window.ForestReadings?.plan(q.cues[0]);
+     if(!parts)throw Error('缺少題音');
+     return trim(await assemble(parts,rate,slow,false),rate)
+    };
+    const [signal,ambient]=await limit(Promise.all([cue(),mixed?load('crowd'):null]),parent?4000:6500);
+    if(!active()||n!==attempt)return;
+    if(c.state!=='running')return backup();
+    const out=distanceAudio(signal,ambient,rate,mode,q.mixSeed??Math.random());
+    const reader=parent?(parent.person==='dad'?'爸爸':'媽媽'):'內建真人語音';
+    timer=setTimeout(backup,4000+out.length*1000/rate);
+    speakBuffer(out,false,()=>finish(reader))
+   }catch{backup()}
+  }
+  speaking=true;document.body.classList.add('talking');
+  status(mixed?'聽訪談和指令…':'聽指令…');
+  if(plan)return buffered(plan);
+  if(q.threeVoice!=='fixed'&&system)return native();
+  return direct()
  }
 
  function halt(){
+  stopPlayer();
   if(node){node.onended=null;try{node.stop()}catch{}node.disconnect();node=null}
  }
  function notice(s){
@@ -3019,7 +3203,7 @@ const babble=(()=>{
    local=track;setup(6,true);notice('已套用這段背景人聲，可以試聽。')
   }catch{if(mark===version)notice('無法讀取。請選取 5～60 秒的 MP3、M4A 或 WAV 人聲短檔。')}
  }
- return {start,halt,unlock,select,clear,three,room,preloadInterview:()=>load('crowd').catch(()=>{}),playShort,readWords,warmReadings,custom:()=>!!local,description:()=>local?'自選人聲 · 本分頁':'內建單人訪談'}
+ return {start,halt,unlock,select,clear,three,room,primePlayer,playShort,readWords,warmReadings,custom:()=>!!local,description:()=>local?'自選人聲 · 本分頁':'內建單人訪談'}
 })();
 document.addEventListener('change',e=>{if(e.target.id==='crowdFile'){
  const file=e.target.files?.[0];e.target.value='';babble.select(file)
@@ -3293,7 +3477,7 @@ Promise.all(w.images.map(img=>img.decode?img.decode():new Promise((resolve,rejec
 }
 function enterQuestion(auto=db.settings.autoPlay){
 if(qnow()){babble.unlock();rewards.warm()}
-if(qnow()?.topic==='find3'&&qnow().soundPlace==='mixed'&&!qnow().outcome)babble.preloadInterview();
+if(qnow()?.topic==='find3'&&!qnow().outcome)babble.primePlayer();
 if(qnow()&&!qnow().answer)return prepare();
 play();
 const q=qnow();
@@ -3303,7 +3487,7 @@ const visual=visualQuestion(q);
 if(q.m===3&&!storyPrompt(q))auto=false;
 if(!visual&&!auto)return;
 const delay=auto?db.settings.delaySeconds:0;
-if(auto&&q.m!==6&&!family.plan(q))babble.warmReadings(firstScene(q)?[workshopLine(q),...q.cues]:q.cues||[],q.topic==='find3');
+if(auto&&q.m!==6&&q.topic!=='find3'&&!family.plan(q))babble.warmReadings(firstScene(q)?[workshopLine(q),...q.cues]:q.cues||[]);
 const w=leadIn={q,visual,auto,seconds:delay,loading:true};
 paintLeadIn();
 function countdown(){
@@ -3362,9 +3546,9 @@ const showTask=!waiting&&(q.plays||preview);
 h=`<div class="task${preview?' preview':''}">${family.label(q)}${fourTask(q)?'<p class="sceneCue">'+workshopLine(q)+'</p>':''}<h1 id="questionTitle">${msg}</h1>
 <div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${(showTask||openTrain(q)&&q.plays)&&m!==6?btn('slow','<span class="slowTurtle" aria-hidden="true">🐢</span>慢慢說','secondary'):''}</div>
 ${m===5?speechStatus:''}
-${q.interviewError?'<p class="hint">無法載入聲音，請檢查連線，再按「聽題目」。</p>':q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
+${q.interviewError?'<p class="hint">聲音未能播放。請檢查音量和網路，再按「聽題目」或切換聲音。</p>':q.noInterview&&q.currentReader!=='家長代讀'?'<p class="hint" role="status">訪談未能播放，這次只聽到指令。可改用內建合音重聽。</p>':q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
 ${showTask?weekLead(q):''}${showTask?(oral?oralUI(q):choices(q)):`<p class="intro">${q.topic==='find3'?'先聽完，再從七張圖中找出三樣。':fourTask(q)?'聽完指令，圖卡就會出現。':['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，圖卡才會出現。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
-<div class="assist">${m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
+<div class="assist">${q.topic==='find3'?btn('switchThree',I('sound')+(q.threeVoice==='fixed'?'改用系統語音':q.soundPlace==='mixed'?'改用內建合音':'改用內建指令'),'subtle'):''}${m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
 ${q.plays&&q.m!==3?`<div class="effort">${[q.plays>1?'重聽 '+(q.plays-1)+' 次':'',q.slow?'已慢聽':'',q.hints?'有提示':'',q.tries?'再試 '+q.tries+' 次':''].filter(Boolean).join(' · ')}</div>`:''}</div>`;
 }
 showPage('inner',top+h+'</main>');
@@ -3502,9 +3686,10 @@ if(speakingWord(q))k+=':talk';
 if(fourTask(q)&&q.trainMode==='open')k+=':open';
 if(fourTask(q)&&/雞腿|噴一噴/.test(name))k+=':v2';
 if(q.topic==='find3'&&q.audioVersion===2)k+=':distance';
+if(q.topic==='find3'&&q.audioVersion===3)k+=q.noInterview?':dry':':device';
 if(q.topic==='sort'&&q.object?.question)k+=':'+q.object.name;
 if(q.m===6&&/南瓜|煮一煮/.test(name))k+=':'+name;
-const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
 if(withPrize)rewards.earn(x);
 const bonus=withPrize&&bonusKind(r,q);
 db.log.push(x);sync.newLog(x);
@@ -3721,8 +3906,9 @@ if(el.id==='memo'&&qnow()){qnow().note=el.value;save()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
-if(e.isTrusted&&/^(?:listen|slow|test|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
-if(e.isTrusted&&!primed&&/^(?:compareSentences|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
+if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|switchThree|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
+if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview|switchThree)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume)$/.test(a)))babble.primePlayer();
+if(e.isTrusted&&!primed&&/^(?:compareSentences|testThree|testDry|switchThree|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
 if(sync.click(a,v)||family.click(a,v))return;
 if(a.startsWith('order'))return arrange(q,a,v);
 if(winterDeck(q)&&!q.plays&&['right','wrong','assistRight','reveal'].includes(a))return;
@@ -3741,6 +3927,15 @@ case 'winterPick':return winterPick(q,+v);
 case 'winterCheck':return checkWinter(q);
 case 'levelRef':return queueVoice(()=>babble.room(true),'播放參考音');
 case 'testThree':return modelThree();
+case 'testDry':return modelThree(true);
+case 'switchThree':{
+ if(q?.topic!=='find3'||q.outcome)return;
+ const voice=q.threeVoice==='fixed'?'system':'fixed';
+ for(const item of db.run.qs.slice(db.run.i))if(item.topic==='find3')item.threeVoice=voice;
+ db.run.config.threeVoice=voice;
+ q.cardsReady=false;q.manual=false;q.currentReader='';q.noInterview=false;q.interviewError=false;
+ stop();save();play();return queueVoice(()=>hear())
+}
 case 'movePiece':return workshop.take(+v,b);
 case 'interview':return queueVoice(()=>babble.room(),'播放訪談');
 case 'stopInterview':stop();if($('#audioStatus'))$('#audioStatus').textContent='已停止播放。';return;
@@ -3793,7 +3988,8 @@ case 'undoSel':q.selected.pop();save();return play();
 case 'hint':return extra();
 case 'picture':q.picture=true;q.hints++;save();return play();
 case 'parent':return parent();
-case 'read':q.interviewError=false;if(openTrain(q))q.cardsReady=true;q.plays++;q.manual=false;q.currentReader='家長代讀';family.remember(q,'家長代讀');save();return play();
+case 'read':q.interviewError=false;if(q.topic==='find3'){q.noInterview=q.soundPlace==='mixed';q.audioVersion=0}
+ if(openTrain(q))q.cardsReady=true;q.plays++;q.manual=false;q.currentReader='家長代讀';family.remember(q,'家長代讀');save();return play();
 case 'judge':return judge();
 case 'right':return finish();
 case 'assistRight':q.hints++;return finish();
@@ -3933,7 +4129,7 @@ if(!q.heardBy.includes(name))q.heardBy.push(name);
 save();
 }
 function label(q){
-if(q.topic==='find3')return '<span class="voiceTag">'+I('sound')+esc(q.currentReader||titles[plan(q)?.person]||'內建真人語音')+(q.soundPlace==='mixed'?' ＋ 單人訪談':' · 指令端')+'</span>';
+if(q.topic==='find3')return '<span class="voiceTag">'+I('sound')+esc(q.currentReader||titles[threePlan(q)?.person]||(q.threeVoice==='fixed'?'內建真人語音':'系統語音'))+(q.noInterview?' · 僅指令':q.soundPlace==='mixed'?' ＋ 單人訪談':' · 指令端')+'</span>';
 if(q.m===6)return '<span class="voiceTag">'+I('sound')+(titles[plan(q)?.person]||'內建華語')+' ＋ 背景人聲</span>';
 if(source()==='system')return '';
 const p=plan(q),s=q.m===3?(source()==='both'?'爸媽輪流':titles[source()]+'優先'):p?titles[p.person]+'的錄音':'這題用系統朗讀';
@@ -3955,7 +4151,7 @@ function forget(k){
 const f=prepared.get(k);if(f?.url)URL.revokeObjectURL(f.url);prepared.delete(k)
 }
 function prime(q){
-if(q.m===6)return;
+if(q.m===6||q.topic==='find3')return;
 if(!ready){loaded.then(()=>{if(q===qnow()&&screen==='inner'&&!modal.open&&!speaking){if(leadIn||voiceWait)prime(q);else play()}});return}
 const parts=q.order?[4]:q.m===3?[1,2,3]:[undefined,'answer'],needed=new Set(parts.flatMap(part=>plan(q,part)?.keys||[]));
 for(const k of prepared.keys())if(!needed.has(k))forget(k);

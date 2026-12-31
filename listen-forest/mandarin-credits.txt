@@ -9,3 +9,5 @@ https://github.com/hugolpz/audio-cmn/tree/3b48e380c5eb5d23c1d3d815d52c182a812c81
 The Mandarin syllable recordings and audio adaptations in mandarin-*.mp3 are shared under Creative Commons Attribution-ShareAlike 4.0 International.
 Modifications include trimming, filtering, level adjustment, resampling, bundling, sequencing and playback tempo adjustment.
 https://creativecommons.org/licenses/by-sa/4.0/
+
+幫我找三樣的備用指令檔（find3/d0.mp3 至 d17.mp3）使用上述音節，重新排序、調速並調整音量。合播檔（find3/m0.mp3 至 m17.mp3）另混入本站的單人訪談。這些指令及合播檔同樣以 CC BY-SA 4.0 分享。
