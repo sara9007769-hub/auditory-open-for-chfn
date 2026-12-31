@@ -1109,6 +1109,8 @@ function sentenceOrder(c){
  }
  return out
 }
+const speechStatus='<div class="sentenceVoice hint" role="status" aria-live="polite" style="text-align:center;white-space:pre-line"></div>';
+const voiceComparison=()=>btn('compareSentences',I('ear')+'試聽兩種句型','subtle');
 function sentenceGuide(){
  const list=sentenceIds(cfg).map(i=>{
   const t=stems[i];
@@ -1118,7 +1120,7 @@ function sentenceGuide(){
   </section>`
  }).join('');
  popup('句型圖卡',`<p class="intro">點圖聽完整例句。也可以只聽前半句，試著自己接下去。</p>
- <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+${speechStatus} <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 const listeningGroups=c=>listenTopics.filter(g=>!planFor(c)||planFor(c).listening.includes(g.key));
 const isMood=topic=>topic==='feeling'||topic==='context';
@@ -2147,7 +2149,7 @@ const ids=sentenceIds(cfg);if(count>ids.length)cfg.count=ids.length;
 if(patterns.length>1)h+=field('想練哪個句型？',chooser('pattern',[...patterns,['mix','混合練習']],cfg.pattern));
 const model=stems[ids.includes(cfg.focus)?cfg.focus:ids[0]];
 h+=`<div class="modelSentence">${pic(model.art)}<span>${sentence(model,model.name+'。')}</span></div>`;
-h+=`<div class="row">${btn('hearModel',I('sound')+'聽例句','secondary',model.example)}${btn('sentenceGuide',I('cards')+'句型圖卡','secondary')}</div>`;
+h+=`<div class="row">${btn('hearModel',I('sound')+'聽例句','secondary',model.example)}${btn('sentenceGuide',I('cards')+'句型圖卡','secondary')}${patterns.length>1?voiceComparison():''}</div>${speechStatus}`;
 h+=field('回答方式',chooser('level',[['open','表達 · 口說接句'],['cards','理解 · 看圖三選一'],['both','兩種都練']],level));
 h+=selectField('focus','從哪一句開始？',[[-1,'隨機出題'],...ids.map(i=>[i,sentenceCue(stems[i])])],cfg.focus);
 h+=field(level==='both'?'練習幾對？':'練習題數',chooser('count',[...new Set([1,3,6,12,ids.length].filter(n=>n<=ids.length))].sort((a,b)=>a-b).map(n=>[n,n+(level==='both'?' 對':' 題')]),cfg.count));
@@ -2374,7 +2376,7 @@ const babble=(()=>{
   // Preload public audio during the quiet interval. Never use words or family clip IDs in the URL.
   if(!ctx||!window.ForestReadings)return;
   const voice=preferredVoice();
-  if(voice&&db.settings.voice!==bankVoice&&unavailableVoice!==voice.voiceURI)return;
+  if(voice&&db.settings.voice!==bankVoice&&!waitingForEngine(voice))return;
   const groups=new Set();
   for(const line of lines){
    if(shortPrompts.has(line))continue;
@@ -2382,8 +2384,8 @@ const babble=(()=>{
   }
   for(const group of groups)load('mandarin-'+group).catch(()=>{})
  }
- function readWords(parts,slow,contrast,done){
-  return playShort({parts,slow,contrast},false,done)
+ function readWords(parts,slow,contrast,done,onPlay){
+  return playShort({parts,slow,contrast,onPlay},false,done)
  }
  async function playShort(input,slow,done){
   const ticket=token;
@@ -2406,7 +2408,7 @@ const babble=(()=>{
    const source=node=c.createBufferSource();source.buffer=buffer;
    if(slow)source.playbackRate.value=.88;
    source.connect(c.destination);source.onended=()=>finish(true);
-   clearTimeout(timer);source.start();document.body.classList.add('talking');
+   clearTimeout(timer);source.start();input.onPlay?.();document.body.classList.add('talking');
    const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
   }catch{finish(false)}
  }
@@ -2561,9 +2563,24 @@ function voices(){
  const alternatives=all.filter(v=>!tw.includes(v)&&/^(zh|cmn|zh-cmn)(?:-hant|-hans)?(?:-cn|-sg)?$/i.test(String(v.lang||'').replaceAll('_','-')));
  return [...tw,...alternatives.sort((a,b)=>Number(b.localService)-Number(a.localService))]
 }
+// Browsers can reorder equally ranked voices, or momentarily return an empty list.
+// Keep the same speaker across previews, prompts, normal and slow replay.
+let pinnedVoice=null,voiceSetting=null,timeoutUntil=0;
 function preferredVoice(){
+ const pref=db.settings.voice||'';
+ if(voiceSetting!==pref){pinnedVoice=null;voiceSetting=pref}
  const list=voices();
- return list.find(v=>v.voiceURI===db.settings.voice)||list[0]
+ const selected=pref&&list.find(v=>v.voiceURI===pref);
+ if(selected)return pinnedVoice=selected;
+ if(pinnedVoice){
+  const match=list.find(v=>v.voiceURI===pinnedVoice.voiceURI&&v.name===pinnedVoice.name);
+  if(match)return pinnedVoice=match;
+  if(!list.length||pinnedVoice.voiceURI===pref||taiwanVoices([pinnedVoice]).length)return pinnedVoice
+ }
+ return pinnedVoice=list[0]
+}
+function waitingForEngine(v){
+ return !!v&&v.voiceURI===unavailableVoice&&Date.now()<timeoutUntil
 }
 // Allow WebKit to activate its speech engine during the actual tap.
 // This contains no speech. The first spoken cue still waits for the countdown.
@@ -2572,7 +2589,7 @@ function primeSpeech(){
  try{
   if(synth.paused)synth.resume();
   const u=priming=new SpeechSynthesisUtterance('\u00a0');
-  u.volume=0;u.lang='zh-TW';
+  setMandarin(u,preferredVoice(),db.settings.rate,false,false);u.volume=0;
   u.onend=()=>{if(priming===u){primed=true;priming=null}};
   u.onerror=()=>{if(priming===u)priming=null};
   synth.speak(u);
@@ -2637,14 +2654,23 @@ if(clip){
   say(lines,slow,done,contrast,false)
  })
 }
-const clear=db.settings.clearSpeech;
+const clear=db.settings.clearSpeech,voice=preferredVoice();
+const report=modal.open?modal.querySelector('.sentenceVoice'):$('#app .sentenceVoice');
+const readingsUsed=[];
+const showSource=(index,line,source)=>{
+ if(!report||t!==token)return;
+ const pattern=stems.find(v=>v.example===line||sentenceCue(v)===line);
+ if(!pattern)return;
+ readingsUsed[index]=(lines.length>1?patternName(pattern)+'　':'')+source;
+ report.textContent=readingsUsed.join('\n')
+};
 // Keep connected phrases together. Every following sentence gets the same quiet interval.
 lines=lines.flatMap(line=>String(line).match(/[^。！？!?]+[。！？!?]*/gu)||[line]);
 speaking=true;document.body.classList.add('talking');
 const next=()=>{
  if(t!==token)return;
  if(i===lines.length)return end(true);
- const text=lines[i++],voice=preferredVoice(),parts=window.ForestReadings?.plan(text);
+ const index=i,text=lines[i++],parts=window.ForestReadings?.plan(text);
  const more=ok=>{
   if(t!==token)return;
   if(!ok||i===lines.length)return end(ok);
@@ -2655,16 +2681,29 @@ const next=()=>{
   if(!parts)return more(false);
   const label=$('#listenLabel');if(label)label.textContent='載入語音…';
   const hint=modal.open&&$('#voiceHint');if(hint)hint.textContent=voiceHint();
-  return babble.readWords(parts,slow,contrast,more)
+  return babble.readWords(parts,slow,contrast,more,()=>showSource(index,text,'內建真人備援 · 逐字播放'))
  };
  if(!synth||!window.SpeechSynthesisUtterance||!voice)return backup();
- if(parts&&(db.settings.voice===bankVoice||unavailableVoice===voice.voiceURI))return backup();
- let u,settled=false,deadline,started=Date.now();
- function finish(ok){
+ if(parts&&(db.settings.voice===bankVoice||waitingForEngine(voice)))return backup();
+ const sourceName='系統朗讀 · '+voice.name;
+ function speakLine(retried=false){
+ if(t!==token)return;
+ let u,settled=false,deadline,began=false,started=Date.now();
+ function finish(ok,error=''){
   if(settled||t!==token)return;
   settled=true;clearTimeout(deadline);activeSpeech=null;
-  if(ok){primed=true;return more(true)}
-  if(voice)unavailableVoice=voice.voiceURI;
+  if(ok){
+   primed=true;unavailableVoice=null;showSource(index,text,sourceName);
+   return more(true)
+  }
+  // A user-initiated stop already changed the token. A transient interruption
+  // before speech starts can be retried once without changing speakers.
+  if(!began&&!retried&&['interrupted','canceled'].includes(error)){
+   setTimeout(()=>speakLine(true),160);return
+  }
+  if(error==='timeout'){unavailableVoice=voice.voiceURI;timeoutUntil=Date.now()+8000}
+  if(error==='voice-unavailable'||error==='language-unavailable')pinnedVoice=null;
+  primed=false;
   try{synth.cancel()}catch{}
   return backup()
  }
@@ -2677,16 +2716,19 @@ const next=()=>{
    u.rate=Math.max(.32,Math.min(slow ? .43 : .62,Math.round(u.rate*factor*100)/100))
   }
   // Cover a rejected, silent or stuck voice. Cancellation must never replay a stale prompt.
-  deadline=setTimeout(()=>finish(false),2600);
+  deadline=setTimeout(()=>finish(false,'timeout'),2600);
   u.onstart=()=>{
    if(settled||t!==token)return;
+   began=true;showSource(index,text,sourceName);
    clearTimeout(deadline);
-   deadline=setTimeout(()=>finish(false),Math.max(5500,u.text.length*800/u.rate+1700))
+   deadline=setTimeout(()=>finish(false,'timeout'),Math.max(5500,u.text.length*800/u.rate+1700))
   };
   u.onend=e=>finish(!(e?.isTrusted&&Date.now()-started<70));
-  u.onerror=()=>finish(false);
+  u.onerror=e=>finish(false,e?.error);
   synth.speak(u)
  }catch{finish(false)}
+ }
+ speakLine()
 };
 next();
 }
@@ -2841,6 +2883,7 @@ const waiting=waitingForWords(q),preview=!q.plays&&!oral&&!waiting;
 const showTask=!waiting&&(q.plays||preview);
 h=`<div class="task${preview?' preview':''}">${family.label(q)}<h1 id="questionTitle">${msg}</h1>
 <div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${showTask&&m!==6?btn('slow','<span class="slowTurtle" aria-hidden="true">🐢</span>慢慢說','secondary'):''}</div>
+${m===5?speechStatus:''}
 ${q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
 ${showTask?weekLead(q):''}${showTask?(oral?oralUI(q):choices(q)):`<p class="intro">${['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，圖卡才會出現。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
 <div class="assist">${m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
@@ -2948,6 +2991,7 @@ let ans=past?`<p>${esc(q.answer[0])}</p>`:m===6?sceneResult(scenes[q.idx]):s?(q.
 return `<section class="feedback">${q.outcome==='learn'?'':rewards.applause()}<h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):speakingWord(q)?(q.outcome==='learn'?'一起說說看！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
 ${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
 <div class="row"><b class="chip">${skillTitle(q)} · ${resultText(q)}</b>${past?'':btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
+${m===5?speechStatus:''}
 ${q.order?`<ol class="bookLines">${orderText(q)}</ol>`:s?`<p>${tales[q.scene][3]}</p>`:''}
 <details class="observe" ${s||q.lv===2&&m===0||m===5||q.object||speakingWord(q)?'open':''}><summary>家長觀察 <span>選填</span></summary>
 ${q.object?field('能說出「'+esc(q.object.name)+'」嗎？',chooser('naming',['未觀察','自己說出','提示後說出','還要練習'],q.naming)):''}
@@ -3019,12 +3063,13 @@ return '<option value="">自動選擇台灣華語</option>'+
 function voiceHint(){
 const v=preferredVoice();
 if(db.settings.voice===bankVoice)return '已選擇內建真人備援。內建題目會用真人單音逐字播放，爸媽錄音仍優先。';
-if(!v||!window.SpeechSynthesisUtterance||v.voiceURI===unavailableVoice)return '裝置朗讀目前無法使用，內建題目會自動改用真人單音逐字播放。';
+if(!v||!window.SpeechSynthesisUtterance||waitingForEngine(v))return '裝置朗讀目前無法使用，內建題目會自動改用真人單音逐字播放。';
 return '目前使用 '+v.name+'。';
 }
 function testBackup(){
  const target=$('#voice');if(!target)return;
- stop();db.settings.voice=bankVoice;target.value=bankVoice;save();
+ stop();const status=modal.querySelector('.sentenceVoice');if(status)status.textContent='';
+ db.settings.voice=bankVoice;target.value=bankVoice;save();
  $('#voiceHint').textContent=voiceHint();
  queueVoice(()=>say(['小松鼠在樹上。'],false,ok=>{
   const status=$('#voiceHint');
@@ -3039,7 +3084,7 @@ function voicePanel(s){
 return `<div class="field"><h3>系統朗讀聲音</h3>
 <select aria-label="朗讀聲音" id="voice">${systemVoiceOptions()}</select>
 <p class="hint" id="voiceHint" role="status">${esc(voiceHint())}</p>
-<div class="row">${btn('backupTest',I('sound')+'改用真人備援並試聽','secondary')}</div>
+<div class="row">${voiceComparison()}${btn('backupTest',I('sound')+'改用真人備援並試聽','secondary')}</div>${speechStatus}
 <p class="hint">如果聽能有聲音、其他題目沒聲音，請按上方按鈕。會先停頓，再播放「小松鼠在樹上」。備援以真人單音逐字拼讀。</p>
 <div role="group" aria-label="朗讀方式">${chooser('clearSpeech',[[1,'清晰朗讀'],[0,'一般朗讀']],+s.clearSpeech)}</div>
 <label class="slider">語速 <input id="rate" type="range" min=".6" max="1.2" step=".02" value="${s.rate}"><b id="rateText">${s.rate.toFixed(2)} 倍</b></label>
@@ -3166,7 +3211,7 @@ for(let o of b.parentElement.children){o.classList.toggle('active',o===b);o.setA
 }
 document.addEventListener('change',e=>{
 if(e.target.id==='testPair'){stop();$('#testWords').innerHTML=voiceCheck(+e.target.value);return}
-if(e.target.id==='voice'){stop();unavailableVoice=null;primed=false;db.settings.voice=e.target.value;save();$('#voiceHint').textContent=voiceHint();return}
+if(e.target.id==='voice'){stop();const status=modal.querySelector('.sentenceVoice');if(status)status.textContent='';pinnedVoice=null;unavailableVoice=null;primed=false;db.settings.voice=e.target.value;save();$('#voiceHint').textContent=voiceHint();return}
 if(e.target.id!=='delaySeconds')return;
 const seconds=Number(e.target.value);
 if(!validDelay(seconds)||seconds===db.settings.delaySeconds)return;
@@ -3180,7 +3225,8 @@ if(el.id==='memo'&&qnow()){qnow().note=el.value;save()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
-if(e.isTrusted&&!primed&&/^(?:go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
+if(e.isTrusted&&/^(?:listen|slow|test|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
+if(e.isTrusted&&!primed&&/^(?:compareSentences|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
 if(sync.click(a,v)||family.click(a,v))return;
 if(a.startsWith('order'))return arrange(q,a,v);
 switch(a){
@@ -3210,6 +3256,7 @@ case 'sketch':return sketch(q);
 case 'atlas':return libraryOf(cfg.topic);
 case 'unitGuide':return unitGuide();
 case 'sentenceGuide':return sentenceGuide();
+case 'compareSentences':return previewWords([stems[1].example,causes[0].example]);
 case 'sentenceFocus':cfg.focus=+v;cfg.count=1;return setup(5,true);
 case 'unitFocus':cfg.range=+v<16?'focus':'more';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
 case 'importCrowd':return $('#crowdFile').click();
