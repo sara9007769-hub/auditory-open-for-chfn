@@ -1085,7 +1085,7 @@ const ovenOrders=[[0,3,1,2],[2,1,3,3],[1,1,2,2],[3,2,0,1],[0,2,2,3],[3,1,1,3],[1
 const winterDecks={
  weather:{game:4,title:'天氣小畫家',brief:'彩虹、白雲、烏雲、閃電、風、雪',art:'weather:0',pool:skyCards},
  queue:{game:5,title:'動物排排隊',brief:'名詞＋介係詞｜前面、後面、中間',art:'friends:0',pool:linesInPark},
- find3:{game:6,title:'幫我找三樣',brief:'開放式｜在對話聲中聽，七選三',art:'friends:7',pool:errands},
+ find3:{game:6,title:'幫我找三樣',brief:'開放式或閉鎖式｜七選三，玩結帳',art:'friends:7',pool:errands},
  tile4:{game:2,title:'磁力片小工坊',brief:'開放式或閉鎖式｜顏色、形狀、兩個動作',art:'weather:6',pool:tiles4},
  bake4:{game:2,title:'小小烘焙師',brief:'開放式或閉鎖式｜記住兩組數量和食物',art:'kitchen:2',pool:ovenOrders}
 };
@@ -1139,7 +1139,7 @@ function modelThree(onlyVoice=false){
 function winterSetup(value){
  if(value){
   const [topic,weekly]=value.split('|'),d=winterDecks[topic];
-  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'system',trainMode:'closed',skillMode:'both',planId:weekly?winterStart:undefined}
+  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'system',trainMode:topic==='find3'?'open':'closed',skillMode:'both',planId:weekly?winterStart:undefined}
  }
  const {topic,count,focus,group,skillMode,soundPlace}=cfg,d=winterDecks[topic];
  let h=cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
@@ -1155,9 +1155,11 @@ function winterSetup(value){
   guide='小動物排隊等著玩溜滑梯，靠近溜滑梯的是隊伍前面。先讓孩子看圖說，再聽示範。'
  }
  if(topic==='find3'){
+  h+=field('回答方式',chooser('trainMode',[['open','開放式 · 先聽完'],['closed','閉鎖式 · 先看圖']],cfg.trainMode))+
+   '<p class="hint modeTip">'+(cfg.trainMode==='closed'?'先看七張圖，再聽指令。':'聽完指令，才會看到七張圖。')+'找對三樣，順序不限。答對就能幫小松鼠結帳、裝袋！</p>';
   h+=field('物品類別',chooser('group',[['all','輪流練習'],...threePools.map(p=>[p[0].cat,p[0].cat])],group));
   h+=soundSetup(soundPlace);
-  guide='先聽完整句，再從同一類的七張圖中找出三樣，順序不限。'+(soundPlace!=='mixed'?'這台裝置開始遊戲後只會讀題。':'')
+  guide=soundPlace==='mixed'?'先試聽合播，聽得到訪談和指令就可以開始。':'手機播放訪談，iPad 開始遊戲後只會讀題。'
  }
  if(fourTask(cfg)){
   h+='<p class="sceneCue">'+workshopLine(cfg)+'</p>'+field('回答方式',chooser('trainMode',[['closed','閉鎖式 · 先看圖'],['open','開放式 · 先聽完']],cfg.trainMode));
@@ -1201,7 +1203,7 @@ function winterRound(c){
  }
  const first=ids.slice(0,count);
  const rows=first.map(idx=>winterSpec(topic,idx,topic==='weather'&&skillMode==='talk'));
- if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.threeVoice=c.threeVoice||'system'}
+ if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.threeVoice=c.threeVoice||'system';q.trainMode=c.trainMode==='closed'?'closed':'open'}
  if(fourTask(c))for(const q of rows)q.trainMode=c.trainMode||'closed';
  // Let the child name the scene before hearing the target word in comprehension.
  return topic==='weather'&&skillMode==='both'?first.map(i=>winterSpec(topic,i,true)).concat(rows):rows
@@ -1222,7 +1224,9 @@ function prepareWinter(q){
   q.modelLine=name+'在'+place+'。';q.answer=[place];q.recordLabel=q.modelLine;
  }
  if(topic==='find3'){
-  q.cardsReady=false;q.soundPlace=q.soundPlace||'mixed';q.mixSeed??=Math.random();
+  // Previously saved questions without a mode were always audio first.
+  q.trainMode=q.trainMode==='closed'?'closed':'open';
+  q.cardsReady=q.trainMode==='closed';q.soundPlace=q.soundPlace||'mixed';q.mixSeed??=Math.random();
   q.answer=t.targets.map(o=>o.name);q.art=t.targets[0].art;
   const others=shuffle(words.filter(w=>w.cat===t.group&&!q.answer.includes(w.name))).slice(0,4);
   q.opts=shuffle([...t.targets,...others]).map(w=>[w.name,w.art]);
@@ -1244,7 +1248,7 @@ function prepareWinter(q){
 
 function winterMode(q){
  switch(q.topic){
- case 'find3':return '開放式 · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.audioVersion===2?' −6 dB':''));
+ case 'find3':return (q.trainMode==='closed'?'閉鎖式':'開放式')+' · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.audioVersion===2?' −6 dB':''));
  case 'tile4':case 'bake4':return (q.trainMode==='open'?'開放式':'閉鎖式')+' · 四項記憶';
  default:return winterDeck(q).title+' · '+skillTitle(q)
  }
@@ -1253,6 +1257,7 @@ function winterTitle(q){
  if(q.topic==='find3'&&q.interviewError)return '再試一次，聽聽看';
  if(q.manual)return '請家長讀出題目';
  if(q.miss)return '再試試看，慢慢來！';
+ if(q.topic==='find3'&&q.trainMode==='closed'&&!q.plays)return '先看圖，再聽題目';
  if(q.topic==='find3')return q.cardsReady?'找出三樣，順序不限':'聽完再找三樣東西';
  if(waitingForWords(q))return '先聽完，再看圖作答';
  if(!q.plays)return '先看圖，再聽題目';
@@ -1325,7 +1330,7 @@ function winterAnswer(q){
 }
 
 function hearThree(q,slow){
- q.cardsReady=false;q.manual=false;q.miss=false;q.interviewError=false;q.noInterview=false;q.currentReader='';save();play();
+ q.cardsReady=!openTrain(q);q.manual=false;q.miss=false;q.interviewError=false;q.noInterview=false;q.currentReader='';save();play();
  const label=$('#listenLabel');if(label)label.textContent='仔細聽…';
  return babble.three(q,slow)
 }
@@ -2032,6 +2037,13 @@ const workshop=(()=>{
   return {next:g.next}
  }
  function open(q,next){
+  if(q.topic==='find3'){
+   const pieces=q.selected.map(i=>q.opts[i]);
+   const g=state={shop:true,pieces,order:idsBelow(3),toys:errands[q.idx].group==='動物',
+    phase:'scan',placed:new Set(),next,drag:null};
+   popup('小松鼠的結帳台','<div class="bonusStage"></div>','workshopRoom checkoutRoom');
+   return render(g)
+  }
   const bake=q.topic==='bake4';
   const g=state={bake,next,phase:bake?'fill':'build',placed:new Set(),timer:0,drag:null};
   if(bake){
@@ -2059,9 +2071,103 @@ const workshop=(()=>{
   ${g.phase==='fill'?'<div class="onPan">'+[...g.placed].map(i=>picture(g,i)).join('')+'</div>':''}
   ${g.phase==='cook'?'<div class="cookBar"></div>':''}</div>`
  }
+ // Checkout uses the three actual selections, with no extra score or purchase.
+ const ribbons=[['黃色','#ffce24','#aa5f0d'],['粉紅色','#ff839b','#a33858'],['藍色','#67cbff','#246db0']];
+ function bow(i){
+  const [,fill,edge]=ribbons[i];
+  return `<svg class="shopBow" viewBox="0 0 120 80" aria-hidden="true" fill="${fill}" stroke="${edge}" stroke-width="3" stroke-linejoin="round">
+  <path d="M48 28Q44 48 16 64l15 1 4 12Q53 63 60 40Q68 63 87 77l3-12 15-1Q81 50 75 28Z"/>
+  <path d="M58 28Q11-22 7 21L5 39Q3 63 58 39Q118 63 115 39L113 21Q108-22 62 28Z"/>
+  <path d="M29 28l25 6m37-6L66 34" fill="none" stroke-linecap="round"/>
+  <path d="M17 22q3-17 21-4m46-1q17-11 18 3" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5" opacity=".72"/>
+  <rect x="48" y="20" width="24" height="26" rx="8"/></svg>`
+ }
+ function shopPic(g,i){
+  return `<span class="shopIcon" aria-hidden="true">${pic(g.pieces[i][1])}</span>`
+ }
+ function till(g){
+  const pay=g.phase==='pay';
+  return `<div class="forestTill shopDock">
+   <div class="tillScreen" aria-hidden="true">${g.order.map(i=>`<span class="tillSlot ${i===g.last?'justScanned':''}">${g.placed.has(i)?shopPic(g,i):'<i></i>'}</span>`).join('')}</div>
+   <div class="tillKeys"><span aria-hidden="true">${'<i></i>'.repeat(6)}</span>
+   ${pay?btn('shopPay','結帳 ✓','tillPay',0,'aria-label="結帳"'):'<div class="tillCount" aria-hidden="true">'+g.placed.size+' / 3</div>'}</div>
+   <div class="tillDrawer"></div>
+  </div>`
+ }
+ function paperBag(g){
+  const done=g.phase==='done';
+  return `<div class="shopParcel shopDock ${done?'tied':''}">
+   <div class="bagHandle"></div><div class="bagBack"></div>
+   ${!done?`<div class="bagGoods">${g.order.map(i=>`<span class="bagSlot ${g.last===i?'justPacked':''}">${g.placed.has(i)?shopPic(g,i):''}</span>`).join('')}</div>`:''}
+   <div class="bagFront"><img src="acorn.svg" alt=""></div>
+   ${done?bow(g.ribbon):''}
+  </div>${done?'<div class="shopStars" aria-hidden="true"><i>✦</i><i>✦</i><i>✦</i><i>✦</i></div>':''}`
+ }
+ const trolley=`<svg class="cartFrame" aria-hidden="true" viewBox="0 0 420 160" preserveAspectRatio="none" fill="none" stroke-linecap="round" stroke-linejoin="round">
+   <g stroke="#2b7372" stroke-width="6"><path d="M26 12h34q10 0 13 14L92 116q2 10 18 10H364"/>
+   <path d="M70 24H393l-17 75q-2 9-12 9H89Z" fill="#bce9df"/>
+   <path d="M94 36h276M96 90h277M119 40l8 56m39-56 5 56m46-56 1 56m45-56-1 56m47-56-5 56m48-56-8 56" stroke="#7cc5ba" stroke-width="5"/>
+   <path d="M73 24h320" stroke-width="12"/><path d="M21 12h35" stroke="#ad5927" stroke-width="19"/><path d="M21 12h35" stroke="#ffbe29" stroke-width="12"/>
+   <circle cx="125" cy="141" r="12" fill="#fff9dc"/><circle cx="338" cy="141" r="12" fill="#fff9dc"/></g></svg>`;
+ function shopTray(g){
+  const cart=g.phase==='scan',receipt=g.phase==='done';
+  return `<div class="shopTray ${cart?'shoppingCart':receipt?'shopReceipt':'shopShelf'}">
+   ${cart?trolley:''}
+   <div class="shopGoods">${g.order.map(i=>{
+    const label=esc(g.pieces[i][0]+(g.toys?'玩偶':''));
+    const item=shopPic(g,i);
+    if(receipt||g.phase==='pay')return '<span class="shopChecked">'+item+I('check')+'</span>';
+    if(g.placed.has(i))return '<span class="shopEmpty" aria-hidden="true">'+I('check')+'</span>';
+    return btn('movePiece',item,'movePiece shopPick',i,'aria-label="'+(cart?'拿出':'裝袋，')+label+'"')
+   }).join('')}</div></div>`
+ }
+ function drawShop(g,root){
+  const p=g.phase,done=p==='done',scan=p==='scan',pack=p==='pack',counter=scan||p==='pay';
+  const text={scan:g.toys?'把動物玩偶拿去結帳！':'把三樣東西拿去結帳！',pay:'點一下黃色的結帳鍵！',pack:'把東西放進袋子裡！',wrap:'選一條緞帶，包起來！',done:'都包好了，謝謝你！'};
+  const step=counter?0:pack?1:done?3:2;
+  const buttons=ribbons.map(([name],i)=>btn('shopWrap',bow(i),'shopRibbon',i,'aria-label="用'+name+'緞帶包起來"')).join('');
+  root.innerHTML=`<div class="shopSteps">${['結帳','裝袋','包裝'].map((s,i)=>`<span class="${step===i?'now':step>i?'passed':''}" ${step===i?'aria-current="step"':''}><b>${step>i?'✓':i+1}</b>${s}</span>`).join('')}</div>
+   <h3 role="status">${text[p]}${pack||scan?'<small>'+g.placed.size+' / 3</small>':''}</h3>
+   <div class="bonusBoard checkoutScene ${p}">${counter?till(g):paperBag(g)}</div>
+   ${p==='wrap'?'<div class="ribbonTray">'+buttons+'</div>':shopTray(g)}
+   ${scan||pack?'<p class="hint">'+(scan?'從購物車拖到收銀機':'從櫃檯拖到袋子')+'，或點一下物品。</p>':''}
+   <div class="row">${btn('close',done?'完成，繼續':'略過小遊戲',done?'primary':'subtle')}</div>`;
+  for(const b of root.querySelectorAll('.shopPick'))bind(g,b)
+ }
+ function flyToShop(g,i,from){
+  if(!from||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+  const root=modal.querySelector('.bonusStage'),dest=root.querySelector('.shopDock');
+  if(!dest?.animate)return;
+  const rect=dest.getBoundingClientRect(),area=root.getBoundingClientRect();
+  const ghost=document.createElement('div'),size=Math.min(from.width,from.height);
+  ghost.className='shopFlight';ghost.innerHTML=shopPic(g,i);
+  ghost.style.cssText=`left:${from.left-area.left}px;top:${from.top-area.top}px;width:${size}px;height:${size}px`;
+  root.append(ghost);
+  const dx=rect.x+rect.width*.5-from.left-size/2,dy=rect.y+rect.height*.36-from.top-size/2;
+  const anim=ghost.animate([{transform:'scale(1)'},{transform:`translate(${dx*.5}px,${dy*.6-16}px) rotate(-8deg) scale(1.04)`,offset:.46},
+    {transform:`translate(${dx}px,${dy}px) scale(.38)`,opacity:0}],{duration:310,easing:'ease-out'});
+  anim.onfinish=anim.oncancel=()=>ghost.remove()
+ }
+ function shopAction(g,i,button,from){
+  const action=button?.dataset.a||'movePiece';
+  if(g.drag||!g.order.includes(i))return;
+  if(action==='shopPay'&&g.phase==='pay'){
+   g.phase='pack';g.placed.clear();g.last=null
+  }else if(action==='shopWrap'&&g.phase==='wrap'){
+   g.phase='done';g.ribbon=i
+  }else if(action==='movePiece'&&['scan','pack'].includes(g.phase)&&!g.placed.has(i)){
+   from=from||button?.getBoundingClientRect?.();
+   g.last=i;g.placed.add(i);
+   if(g.placed.size===3)g.phase=g.phase==='scan'?'pay':'wrap'
+  }else return;
+  render(g);
+  if(from)flyToShop(g,i,from)
+ }
+
  function render(g){
   const root=modal.querySelector('.bonusStage');
   if(!root||g!==state)return;
+  if(g.shop)return drawShop(g,root);
   const done=g.phase==='done',waiting=g.phase==='cook',count=g.pieces.length;
   const instructions={build:'來拼'+g.title+'吧！',fill:'把食物放進烤箱吧！',cook:'香噴噴，快烤好囉！',feed:'烤好了！餵小松鼠吃一口。',done:g.bake?'吃飽了，謝謝你！':g.title+'完成了！'};
   root.innerHTML=`<h3 role="status">${instructions[g.phase]}</h3>
@@ -2076,7 +2182,7 @@ const workshop=(()=>{
  }
  function bind(g,b){
   b.onpointerdown=e=>{
-   if(g!==state||g.drag||e.button!==0)return;
+   if(g!==state||g.drag||e.button!==0||e.isPrimary===false)return;
    const rect=b.getBoundingClientRect();
    g.block=null;g.drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx:rect.x+rect.width/2,cy:rect.y+rect.height/2};
    b.setPointerCapture(e.pointerId)
@@ -2086,23 +2192,33 @@ const workshop=(()=>{
    const dx=e.clientX-d.x,dy=e.clientY-d.y;
    if(Math.hypot(dx,dy)>7)d.moving=true;
    if(d.moving){
+    if(g.shop){
+     const board=modal.querySelector('.bonusBoard'),bounds=board.getBoundingClientRect();
+     board.classList.toggle('dropReady',e.clientX>=bounds.left-14&&e.clientX<=bounds.right+14&&e.clientY>=bounds.top-14&&e.clientY<=bounds.bottom+14)
+    }
     b.classList.add('moving');b.style.transform=`translate(${dx}px,${dy}px) scale(1.12)`
    }
   };
   const release=e=>{
    const d=g.drag;if(!d||d.id!==e.pointerId)return;
-   g.drag=null;b.style.transform='';b.classList.remove('moving');
+   g.drag=null;
+   if(g.shop)modal.querySelector('.bonusBoard')?.classList.remove('dropReady');
+   const from=g.shop&&d.moving?b.getBoundingClientRect():null;
+   b.style.transform='';b.classList.remove('moving');
    if(e.type!=='pointerup'||!d.moving)return;
    g.block=b;
    const target=modal.querySelector('.bonusBoard').getBoundingClientRect();
    const x=d.cx+e.clientX-d.x,y=d.cy+e.clientY-d.y;
-   if(x>=target.left-14&&x<=target.right+14&&y>=target.top-14&&y<=target.bottom+14)take(+b.dataset.v)
+   const inside=(x,y)=>x>=target.left-14&&x<=target.right+14&&y>=target.top-14&&y<=target.bottom+14;
+   if(inside(x,y)||g.shop&&inside(e.clientX,e.clientY))take(+b.dataset.v,null,from)
   };
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
  }
- function take(i,button){
+ function take(i,button,from){
   const g=state;
-  if(!g||button&&button===g.block||!['fill','build','feed'].includes(g.phase)||!g.order.includes(i)||g.placed.has(i))return;
+  if(!g||button&&button===g.block)return;
+  if(g.shop)return shopAction(g,i,button,from);
+  if(!['fill','build','feed'].includes(g.phase)||!g.order.includes(i)||g.placed.has(i))return;
   g.placed.add(i);
   if(g.placed.size===g.pieces.length){
    clearTimeout(g.timer);
@@ -2122,12 +2238,14 @@ const workshop=(()=>{
  return {open,take,leave}
 })();
 function bonusKind(r,q){
+ if(q.topic==='find3'&&['solo','repeat','help'].includes(q.outcome)&&q.selected?.length===3)return 'find3';
  if(q.topic==='bake4'&&q.outcome!=='learn')return 'bake4';
  if(q.topic==='tile4'&&r.i===r.qs.length-1)return 'tile4';
  return ''
 }
 function collectLabel(r,q){
  const kind=bonusKind(r,q);
+ if(kind==='find3')return '收下橡實，去結帳';
  if(kind)return kind==='tile4'?'收下橡實，玩磁力片':'收下橡實，來烤一烤';
  return r.i+1===r.qs.length?'收下橡實，查看成果':q.m===3?'收下橡實，下一幕':'收下橡實，下一題'
 }
@@ -2395,7 +2513,7 @@ function answerChoice(key,mode,train){
   mode==='2'?'先聽線索，再直接說出答案。需要幫忙時可以看圖。':mode==='auto'?'從每組 1 題開始，全對就多練 1 題，需要幫忙就減 1 題。':'先看圖卡，再聽線索，選出答案。';
  return field('回答方式','<div class="responseMode">'+chooser(key,values,mode)+'</div><p class="hint modeTip">'+text+'</p>')
 }
-const openTrain=q=>(q?.m===2||fourTask(q))&&q.trainMode==='open'||q?.topic==='find3';
+const openTrain=q=>q?.topic==='find3'?q.trainMode!=='closed':(q?.m===2||fourTask(q))&&q.trainMode==='open';
 const waitingForWords=q=>openTrain(q)&&!q.cardsReady;
 const trainCategory=c=>categories.includes(c)||c==='我的題目'?c:'全部';
 const trainLabel=c=>trainCategory(c)==='全部'?'混合練習':c;
@@ -3563,7 +3681,7 @@ if(q.m===6)return listeningChoices(q);
 const memory=q.m===2||q.topic==='find3';
 const rail=memory?`<div class="rail"><span class="chip" role="status">已選 ${q.selected.length} / ${q.answer.length} 張</span>${q.answer.map((_,i)=>`<div class="slot" aria-hidden="true">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):''}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
 const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）','subtle'):'';
-return rail+`<div class="choices n${q.opts.length}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(q.topic==='unit'?n.slice(2):n)}</span>`:''),'choice',i,`aria-label="${esc(q.topic==='unit'?n.slice(2):n)}" ${!q.plays||q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
+return rail+`<div class="choices n${q.opts.length}${q.topic==='find3'?' threeGrid':''}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(q.topic==='unit'?n.slice(2):n)}</span>`:''),'choice',i,`aria-label="${esc(q.topic==='unit'?n.slice(2):n)}" ${!q.plays||q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
 }
 function oralUI(q){
 if(q.m===5)return `<div class="speakingBox"><p>請孩子說出可能的結果，說得通就可以。</p><div class="row">${btn('right','接得合理','primary')}${btn('assistRight','提示後說出','secondary')}${btn('wrong','再試一次','secondary')}</div></div>`;
@@ -3620,6 +3738,7 @@ const q=qnow(),w=questionWord(q);q.hints++;q.extra=w.clues.find(c=>!family.shown
 }
 function choose(i){
 if(!qnow()?.plays||waitingForWords(qnow()))return;
+if(qnow()?.topic==='find3'&&(speaking||voiceWait||modal.open))return;
 if(speaking&&qnow()?.m===6)return toast('先聽完這句話。');
 if(speaking&&qnow()?.m===2)return toast('先聽完所有詞，再開始點圖。');
 stop();const q=qnow();
@@ -3685,11 +3804,12 @@ let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,
 if(speakingWord(q))k+=':talk';
 if(fourTask(q)&&q.trainMode==='open')k+=':open';
 if(fourTask(q)&&/雞腿|噴一噴/.test(name))k+=':v2';
+if(q.topic==='find3'&&q.trainMode==='closed')k+=':closed';
 if(q.topic==='find3'&&q.audioVersion===2)k+=':distance';
 if(q.topic==='find3'&&q.audioVersion===3)k+=q.noInterview?':dry':':device';
 if(q.topic==='sort'&&q.object?.question)k+=':'+q.object.name;
 if(q.m===6&&/南瓜|煮一煮/.test(name))k+=':'+name;
-const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
 if(withPrize)rewards.earn(x);
 const bonus=withPrize&&bonusKind(r,q);
 db.log.push(x);sync.newLog(x);
@@ -3933,10 +4053,10 @@ case 'switchThree':{
  const voice=q.threeVoice==='fixed'?'system':'fixed';
  for(const item of db.run.qs.slice(db.run.i))if(item.topic==='find3')item.threeVoice=voice;
  db.run.config.threeVoice=voice;
- q.cardsReady=false;q.manual=false;q.currentReader='';q.noInterview=false;q.interviewError=false;
+ q.cardsReady=!openTrain(q);q.manual=false;q.currentReader='';q.noInterview=false;q.interviewError=false;
  stop();save();play();return queueVoice(()=>hear())
 }
-case 'movePiece':return workshop.take(+v,b);
+case 'shopPay':case 'shopWrap':case 'movePiece':return workshop.take(+v,b);
 case 'interview':return queueVoice(()=>babble.room(),'播放訪談');
 case 'stopInterview':stop();if($('#audioStatus'))$('#audioStatus').textContent='已停止播放。';return;
 case 'history':return lessonBook();
@@ -3984,7 +4104,7 @@ case 'slow':if(leadIn)return;
  if(q&&openTrain(q)&&q.cardsReady&&winterDeck(q)){q.cardsReady=false;save();play()}
  return queueVoice(()=>hear(true));
 case 'choose':return choose(+v);
-case 'undoSel':q.selected.pop();save();return play();
+case 'undoSel':if(q?.topic==='find3'&&(speaking||voiceWait))return;q.selected.pop();save();return play();
 case 'hint':return extra();
 case 'picture':q.picture=true;q.hints++;save();return play();
 case 'parent':return parent();
