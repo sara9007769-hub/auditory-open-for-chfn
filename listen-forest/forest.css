@@ -721,3 +721,89 @@ dialog .voiceWait{bottom:max(25px,env(safe-area-inset-bottom))}
 .sentenceCards .row{margin:0}
 .sentenceCards .row button{font-size:1rem;padding:9px 12px}
 @media(max-width:430px){.sentenceDemo{gap:7px;font-size:1rem}.sentenceCards .row button{padding:8px;font-size:.94rem}}
+
+
+/* Weather, listening, places in line and four-part instructions */
+.art-weather{background-image:url(weather.webp)}
+.lobby .winterPreview{align-self:center;margin:9px auto 0;display:flex;gap:7px;border:2px solid white;border-radius:24px;color:#115640;background:#fff9dc;padding:8px 18px;box-shadow:0 3px 0 #18463130;min-height:44px;font-size:1.02rem}
+.weekPic .picture:not(.artSheet){font-size:clamp(39px,5vw,61px)}
+.winterLinks:not(:empty){display:grid;gap:10px;margin:0 auto 16px}
+.winterLink,.winterIntro{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:9px 15px;background:#f1f8ec;border-radius:19px;text-align:left;color:#17483e;border:2px solid #cbe1c4;min-width:0;line-height:1.4}
+.winterLink{box-shadow:0 3px 0 #c9dec9}
+.winterLink:nth-child(2){background:#fff6e3;border-color:#f3dbb0;box-shadow:0 3px 0 #f3dbb0}
+.winterLink:nth-child(3){background:#e9f7ff;border-color:#bedfea;box-shadow:0 3px 0 #bedfea}
+.winterLink:nth-child(4){background:#fff1ee;border-color:#fad1c9;box-shadow:0 3px 0 #fad1c9}
+.winterLink i{font:700 1.65rem/1 sans-serif;margin-left:auto;opacity:.75}
+.winterLink b{font-size:1.19rem}
+.winterLink small{display:block;color:#3d625e;font-weight:550;font-size:1rem}
+.winterLink .picture,.winterIntro .picture{font-size:46px;width:62px;flex-shrink:0}
+.winterIntro{background:var(--light);border:0;color:var(--accent);font-size:1.12rem}
+.winterNote{padding:12px 14px;background:#f0f7fe;border-radius:18px;text-align:left}
+.winterNote .row{margin:8px auto 0}
+.winterNote small{display:block;text-align:center}
+.linePark{background:linear-gradient(transparent 69%,#b6dc7e 70%,#e4f4bb 86%,#cce698),radial-gradient(ellipse at 23% 0%,#fff9d9,transparent 62%),#dff5ff;display:grid;grid-template-columns:.8fr repeat(3,1fr);max-width:745px;align-items:end;gap:clamp(5px,2vw,20px);margin:18px auto;padding:22px 12px 16px;border-radius:26px}
+.parkPal,.frontSign{display:flex;align-items:center;flex-direction:column;gap:5px;font-size:clamp(.98rem,2.6vw,1.3rem);font-weight:750}
+.frontSign span,.parkPal .picture{font-size:clamp(44px,10vw,105px);line-height:1.25}
+.parkPal b{background:#fff9;border-radius:21px;padding:3px 12px}
+.parkPal.asked b{background:#14533c;color:#fff}
+.parkPal.asked .picture{filter:drop-shadow(0 0 7px #fff)}
+.linePark+.talkSide{margin:auto;gap:0;max-width:100%}
+.linePark+.talkSide h3{font-size:clamp(1.14rem,2.6vw,1.6rem);margin:0}
+.tileBench{display:grid;margin:14px auto;width:min(830px,100%);grid-template-columns:4fr 5fr;gap:15px}
+.tileBench section,.tileBench .toolGroup{width:auto;display:block;min-width:0;background:#e6f5eb;padding:10px 14px 15px;border-radius:21px;font-size:1.12rem;margin:0}
+.tileBench .toolGroup{background:#fff1d6}
+.shapeSet,.toolSet{display:grid;gap:9px;margin-top:9px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.winterPick{min-width:0;min-height:46px;padding:5px 3px;position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;background:#fff;box-shadow:0 3px 0 #1c413423;border:3px solid transparent;border-radius:16px;font-size:clamp(.94rem,1.8vw,1.2rem);color:#19483c}
+.winterPick[aria-pressed=true]{border-color:#147554;background:#dbf7bf;box-shadow:0 3px 0 #147554}
+.task.preview .winterPick,.winterPick:disabled{opacity:1;filter:none}
+.tileBench .winterPick[aria-pressed=true]::after{content:'✓';background:#147554;color:white;position:absolute;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:1rem;right:-4px;top:-5px}
+.shapeSet .tileFace{width:clamp(42px,8svh,82px);max-width:100%}
+.tileBench .toolGroup .artSheet{width:min(12svh,100%,98px)}
+.toolSet{height:calc(100% - 38px);grid-template-columns:repeat(6,minmax(0,1fr))}
+.toolSet .winterPick{grid-column:span 2}
+.toolSet .winterPick:nth-child(4){grid-column:2/span 2}
+.bakeTray{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:760px;margin:14px auto;gap:14px}
+.treat{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:22px;background:#fff1d5;padding:11px 6px 14px;gap:4px}
+.treat:nth-child(2),.treat:nth-child(3){background:#e2f3ee}
+.treatPics,.winterDone>div{display:flex;align-items:center;justify-content:center}
+.treatPics .picture{font-size:clamp(34px,8vw,70px);line-height:1.12}
+.treat strong{font-size:1.08rem}
+.treat>div:last-child{display:flex;gap:clamp(3px,1.1vw,12px)}
+.treat .winterPick{width:clamp(44px,7vw,66px);font-size:1.36rem;line-height:1;border-radius:13px}
+.task .ovenRow{margin:0 auto 7px;padding:0;background:transparent}
+.task .ovenRow .artSheet{width:68px}
+.winterDone{display:flex;align-items:center;gap:14px;justify-content:center;margin:12px auto;flex-wrap:wrap}
+.winterDone>div{padding:9px;border-radius:22px;background:white}
+.winterDone .picture{font-size:clamp(48px,9vw,95px)}
+.winterDone .artSheet,.winterDone .tileFace{width:clamp(69px,14vw,130px)}
+.winterDone .picture:has(~.picture),.winterDone .picture~.picture{font-size:clamp(31px,6.6vw,66px)}
+@media(max-width:640px){
+ .winterLink,.winterIntro{gap:8px;padding:8px}
+ .winterLink .picture,.winterIntro .picture{font-size:36px;width:49px}
+ .winterLink small{font-size:.91rem}
+ .winterLink b{font-size:1.09rem}
+ .linePark{padding:18px 5px 12px;gap:3px}
+ .parkPal b{padding:3px 6px}
+ .tileBench{grid-template-columns:1fr;gap:10px}
+ .tileBench section,.tileBench .toolGroup{padding:5px 8px 10px;font-size:1rem}
+ .tileBench .tileFace{width:40px}
+ .tileBench .winterPick{padding:2px 0;border-radius:12px;font-size:.9rem}
+ .tileBench .toolGroup .artSheet{width:min(100%,64px)}
+ .shapeSet,.toolSet{margin-top:3px;gap:6px}
+ .toolSet{height:auto;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .toolSet .winterPick,.toolSet .winterPick:nth-child(4){grid-column:auto}
+ .bakeTray{gap:8px}
+ .treat{padding:9px 3px 12px}
+ .treat .winterPick{width:clamp(34px,11.8vw,49px)}
+ .treatPics .picture{font-size:clamp(31px,9vw,44px)}
+ .treat strong{font-size:.94rem}
+ .winterDone{gap:6px}
+ .winterDone>div{padding:6px}
+}
+
+
+.art-friends{background-image:url(friends.webp)}
+.linePark .art-friends{width:clamp(52px,15vw,149px);max-width:100%;font-size:inherit}
+.treatPics .art-friends{width:clamp(31px,9.6vw,78px)}
+.winterDone .art-friends{width:clamp(32px,10vw,87px)}
+
