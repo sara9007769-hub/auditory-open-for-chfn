@@ -204,6 +204,7 @@ const qs=run.qs.filter(playableQuestion);
 if(index>=qs.length)return null;
 for(const q of qs.slice(index)){
  refreshPlaces(q);
+ if(q.topic==='find3'&&!q.outcome)q.threeVoice='fixed';
  if(fourTask(q)&&q.answer&&!q.outcome&&q.cues?.some(c=>/比薩|敲一敲/.test(c))){
   prepareWinter(q);q.plays=0;q.tries=0;q.selected=[];q.manual=q.miss=q.slow=false;q.hints=0;
   delete q.currentReader;delete q.heardBy;delete q.introduced
@@ -1097,20 +1098,13 @@ function winterMenu(part){
  const ids=part==='listening'?['find3','tile4','bake4']:Object.keys(winterDecks);
  popup(I('cards')+'1/4 – 1/10 · '+(part==='listening'?'聽能練習':'複習進度'),winterLinks(ids.map(k=>[k,winterDecks[k]]),true),'winterMenu')
 }
-function threePlan(q){
- if(q.threeVoice==='fixed'||q.threeVoice==='system')return null;
- return family.plan(q)
-}
 function soundSetup(mode){
- const mixed=mode==='mixed',twoMeters=mode==='split',fixed=cfg.threeVoice==='fixed';
- const names=[['system','系統語音'],['fixed',mixed?'內建合音':'內建指令']];
- if(db.settings.reader!=='system')names.push(['family','爸媽錄音優先']);
- const text=mixed?'同一台播放單人訪談和找東西的指令，模擬人聲 1 公尺、指令 2 公尺。':
-  '兩台都選「兩台裝置」。手機放在 1 公尺，按「播放訪談」並保持畫面開啟。iPad 放在'+(twoMeters?' 2 公尺，利用實際距離衰減，程式不再降低指令音量。':' 1 公尺，程式會降低指令音量來模擬距離。')+'只在 iPad 開始遊戲。';
- return field('人聲噪音 1 公尺 · 機器指令 2 公尺',chooser('playPlace',[['mixed','單機合播'],['dual','兩台裝置']],mixed?'mixed':'dual'))+
+ const mixed=mode==='mixed',twoMeters=mode==='split';
+ const text=mixed?'背景只有一位受訪者在聊種花。以訪談為基準，指令音量低 6 分貝。':
+  '兩台都選「兩台裝置」。手機放在 1 公尺，按「播放訪談」並保持畫面開啟。iPad 放在'+(twoMeters?' 2 公尺，利用實際距離衰減，程式不再降低指令音量。':' 1 公尺，程式會把指令降低 6 分貝來模擬距離。')+'只在 iPad 開始遊戲。';
+ return field('單人訪談 1 公尺 · 內建指令 2 公尺',chooser('playPlace',[['mixed','單機合播'],['dual','兩台裝置']],mixed?'mixed':'dual'))+
  (!mixed?field('iPad 到孩子的距離',chooser('soundPlace',[['split','2 公尺（實際距離）'],['near','1 公尺（模擬 2 公尺）']],mode)):'')+
- field('指令聲音',chooser('threeVoice',names,cfg.threeVoice||'system'))+
- `<div class="winterNote"><b>${fixed?(twoMeters?'實際距離 · 兩端同一音量基準':'模擬距離 · 指令 −6.02 dB'):cfg.threeVoice==='family'?'有錄音就用，缺少時由系統讀題':'系統華語讀題，不用錄音'}</b>
+ `<div class="winterNote"><b>${mixed?'內建合音 · 指令 −6 dB':twoMeters?'實際距離 · 兩台先比對音量':'模擬距離 · 指令 −6 dB'}</b>
  <p>${text}</p>
  <div class="row">${mixed?'':btn('interview',I('sound')+'播放訪談（手機）','secondary')}${btn('testThree',I('sound')+(mixed?'試聽合播':'試聽指令（iPad）'),'secondary')}${mixed?btn('levelRef','只聽訪談','secondary')+btn('testDry','只聽指令','secondary'):''}${btn('stopInterview','停止播放','subtle')}</div>
  ${mixed?'':`<details class="levelCheck" ${cfg.trimOpen?'open':''}><summary>第一次使用，先比對兩台音量</summary>
@@ -1119,7 +1113,7 @@ function soundSetup(mode){
  ${selectField('speakerCut','這台裝置降低多少？（只套用於幫我找三樣）',idsBelow(19).map(n=>[n,n?'降低 '+n+' dB':'維持原音量']),db.settings.speakerCut||0)}
  <p>例如手機比 iPad 大聲 3 dB，就在手機選「降低 3 dB」。調好後再依上方距離擺放。更換喇叭或音量時請重新比對。</p></details>`}
  <small id="audioStatus" role="status"></small>
- <small>${fixed?'音檔已比對平均音量，實際聽到的音量仍受裝置和房間影響。':'系統語音的音量依裝置而異。'+(mixed?'若只聽到一種聲音，請選「內建合音」，指令比訪談低約 6 分貝。':'若要比對音量，請選「內建指令」。')}</small></div>`
+ <small>音檔已比對平均音量，實際聽到的音量仍受裝置和房間影響。</small></div>`
 }
 const fourTask=q=>q?.topic==='tile4'||q?.topic==='bake4';
 function workshopLine(q){
@@ -1132,14 +1126,14 @@ function firstScene(q){
 }
 function modelThree(onlyVoice=false){
  const q=winterSpec('find3',cfg.focus>=0?cfg.focus:Math.max(0,errands.findIndex(t=>t.group===cfg.group)));
- prepareWinter(q);q.soundPlace=onlyVoice?'near':cfg.soundPlace;q.threeVoice=cfg.threeVoice;
- queueVoice(()=>babble.three(q,false,true),'播放試聽')
+ prepareWinter(q);q.soundPlace=onlyVoice?'near':cfg.soundPlace;
+ queueVoice(()=>babble.three(q,false,onlyVoice?'dry':'preview'),'播放試聽')
 }
 
 function winterSetup(value){
  if(value){
   const [topic,weekly]=value.split('|'),d=winterDecks[topic];
-  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'system',trainMode:topic==='find3'?'open':'closed',skillMode:'both',planId:weekly?winterStart:undefined}
+  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'fixed',trainMode:topic==='find3'?'open':'closed',skillMode:'both',planId:weekly?winterStart:undefined}
  }
  const {topic,count,focus,group,skillMode,soundPlace}=cfg,d=winterDecks[topic];
  let h=cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
@@ -1156,7 +1150,7 @@ function winterSetup(value){
  }
  if(topic==='find3'){
   h+=field('回答方式',chooser('trainMode',[['open','開放式 · 先聽完'],['closed','閉鎖式 · 先看圖']],cfg.trainMode))+
-   '<p class="hint modeTip">'+(cfg.trainMode==='closed'?'先看七張圖，再聽指令。':'聽完指令，才會看到七張圖。')+'找對三樣，順序不限。答對就能幫小松鼠結帳、裝袋！</p>';
+   '<p class="hint modeTip">'+(cfg.trainMode==='closed'?'先看七張圖，再聽指令。':'聽完指令，才會看到七張圖。')+'找對三樣，順序不限。答對就自動進入小松鼠的結帳台！</p>';
   h+=field('物品類別',chooser('group',[['all','輪流練習'],...threePools.map(p=>[p[0].cat,p[0].cat])],group));
   h+=soundSetup(soundPlace);
   guide=soundPlace==='mixed'?'先試聽合播，聽得到訪談和指令就可以開始。':'手機播放訪談，iPad 開始遊戲後只會讀題。'
@@ -1203,7 +1197,7 @@ function winterRound(c){
  }
  const first=ids.slice(0,count);
  const rows=first.map(idx=>winterSpec(topic,idx,topic==='weather'&&skillMode==='talk'));
- if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.threeVoice=c.threeVoice||'system';q.trainMode=c.trainMode==='closed'?'closed':'open'}
+ if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.trainMode=c.trainMode==='closed'?'closed':'open'}
  if(fourTask(c))for(const q of rows)q.trainMode=c.trainMode||'closed';
  // Let the child name the scene before hearing the target word in comprehension.
  return topic==='weather'&&skillMode==='both'?first.map(i=>winterSpec(topic,i,true)).concat(rows):rows
@@ -1226,7 +1220,7 @@ function prepareWinter(q){
  if(topic==='find3'){
   // Previously saved questions without a mode were always audio first.
   q.trainMode=q.trainMode==='closed'?'closed':'open';
-  q.cardsReady=q.trainMode==='closed';q.soundPlace=q.soundPlace||'mixed';q.mixSeed??=Math.random();
+  q.cardsReady=q.trainMode==='closed';q.soundPlace=q.soundPlace||'mixed';q.threeVoice='fixed';
   q.answer=t.targets.map(o=>o.name);q.art=t.targets[0].art;
   const others=shuffle(words.filter(w=>w.cat===t.group&&!q.answer.includes(w.name))).slice(0,4);
   q.opts=shuffle([...t.targets,...others]).map(w=>[w.name,w.art]);
@@ -1248,7 +1242,7 @@ function prepareWinter(q){
 
 function winterMode(q){
  switch(q.topic){
- case 'find3':return (q.trainMode==='closed'?'閉鎖式':'開放式')+' · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.audioVersion===2?' −6 dB':''));
+ case 'find3':return (q.trainMode==='closed'?'閉鎖式':'開放式')+' · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.threeVoice==='fixed'?' −6 dB':''));
  case 'tile4':case 'bake4':return (q.trainMode==='open'?'開放式':'閉鎖式')+' · 四項記憶';
  default:return winterDeck(q).title+' · '+skillTitle(q)
  }
@@ -2021,7 +2015,7 @@ app.innerHTML=html+(volatile?'<div class="warning">此瀏覽器可能無法保�
 window.scrollTo(0,0);
 }
 let resumeAfterSettings=false;
-// A round reward is offered once, only after the earned acorn has been saved.
+// Checkout opens on a correct match. The other activities follow acorn collection.
 const workshop=(()=>{
  const plans=[
   ['小屋',[[1,0,1],[2,0,7],[1,1,3],[2,1,0],[1,2,6],[2,2,3]]],
@@ -2038,10 +2032,12 @@ const workshop=(()=>{
  }
  function open(q,next){
   if(q.topic==='find3'){
-   const pieces=q.selected.map(i=>q.opts[i]);
+   const picked=(q.selected||[]).map(i=>q.opts?.[i]);
+   const pieces=picked.length===3&&picked.every(t=>t&&q.answer.includes(t[0]))?picked:
+    q.answer.map(name=>q.opts?.find(o=>o[0]===name)||[name,findWord(name)?.art||'🎁']);
    const g=state={shop:true,pieces,order:idsBelow(3),toys:errands[q.idx].group==='動物',
     phase:'scan',placed:new Set(),next,drag:null};
-   popup('小松鼠的結帳台','<div class="bonusStage"></div>','workshopRoom checkoutRoom');
+   popup('答對了！小松鼠的結帳台','<div class="bonusStage"></div>','workshopRoom checkoutRoom');
    return render(g)
   }
   const bake=q.topic==='bake4';
@@ -2131,7 +2127,7 @@ const workshop=(()=>{
    <div class="bonusBoard checkoutScene ${p}">${counter?till(g):paperBag(g)}</div>
    ${p==='wrap'?'<div class="ribbonTray">'+buttons+'</div>':shopTray(g)}
    ${scan||pack?'<p class="hint">'+(scan?'從購物車拖到收銀機':'從櫃檯拖到袋子')+'，或點一下物品。</p>':''}
-   <div class="row">${btn('close',done?'完成，繼續':'略過小遊戲',done?'primary':'subtle')}</div>`;
+   <div class="row">${btn('close',done?'完成，看答案':'略過小遊戲',done?'primary':'subtle')}</div>`;
   for(const b of root.querySelectorAll('.shopPick'))bind(g,b)
  }
  function flyToShop(g,i,from){
@@ -2237,15 +2233,18 @@ const workshop=(()=>{
  }
  return {open,take,leave}
 })();
+function canCheckout(q){
+ return q.topic==='find3'&&['solo','repeat','help'].includes(q.outcome)
+}
 function bonusKind(r,q){
- if(q.topic==='find3'&&['solo','repeat','help'].includes(q.outcome)&&q.selected?.length===3)return 'find3';
+ if(canCheckout(q)&&!q.shopDone)return 'find3';
  if(q.topic==='bake4'&&q.outcome!=='learn')return 'bake4';
  if(q.topic==='tile4'&&r.i===r.qs.length-1)return 'tile4';
  return ''
 }
 function collectLabel(r,q){
  const kind=bonusKind(r,q);
- if(kind==='find3')return '收下橡實，去結帳';
+ if(kind==='find3')return '去結帳';
  if(kind)return kind==='tile4'?'收下橡實，玩磁力片':'收下橡實，來烤一烤';
  return r.i+1===r.qs.length?'收下橡實，查看成果':q.m===3?'收下橡實，下一幕':'收下橡實，下一題'
 }
@@ -2267,7 +2266,7 @@ stop();modal.className=extra;modal.innerHTML=`<div class="modalHead"><h2>${title
 if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()});
-modal.addEventListener('click',e=>{if(e.target===modal&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))close()});
+modal.addEventListener('click',e=>{if(e.target===modal&&!modal.className.includes('checkoutRoom')&&!(e.clientX>=modal.getBoundingClientRect().left&&e.clientX<=modal.getBoundingClientRect().right&&e.clientY>=modal.getBoundingClientRect().top&&e.clientY<=modal.getBoundingClientRect().bottom))close()});
 function home(){
 close();
 const r=db.run,review=reviews().length;
@@ -2720,7 +2719,7 @@ if(config.recorded){
 db.settings.reader=config.reader;
 qs=m===1&&config.soundMode?soundRound(config):config.recorded.map(x=>({...x}));
 }else if(rs){
-qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,threeVoice:r.threeVoice,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
+qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
 }else if(m===0){
 if(config.quick){
 qs=guessRound(config,2,2);
@@ -2792,8 +2791,7 @@ r.qs.push(...guessRound(r.config,n,1))
 }
 function questionWord(q){return q.frozen||findWord(q.word)}
 function qnow(){return db.run?.qs[db.run.i]}
-// Fixed-level practice uses a single mixed signal. The device voice is a separate,
-// uncalibrated channel for the three-object exercise.
+// Fixed-level listening practice and built-in audio playback.
 const babble=(()=>{
  let ctx,node,local=null,version=0;
  const cache=new Map();
@@ -2810,19 +2808,12 @@ const babble=(()=>{
    silent.buffer=c.createBuffer(1,1,c.sampleRate);silent.connect(c.destination);silent.start()
   }catch{}
  }
- // Free field sound pressure is proportional to 1/r. Split playback at 2 m
- // already has that physical path. Use the extra factor only for simulation.
- const pressureRatio=1/2,referenceRms=.04;
- function deviceLevel(){
+ const distanceGain=10**(-6/20);
+ function deviceGain(){
   const dbCut=Number(db.settings.speakerCut);
-  return referenceRms*10**(-(Number.isInteger(dbCut)&&dbCut>=0&&dbCut<=18?dbCut:0)/20)
+  return 10**(-(Number.isInteger(dbCut)&&dbCut>=0&&dbCut<=18?dbCut:0)/20)
  }
- function distanceAudio(signal,room,rate,mode,seed){
-  const mixed=mode==='mixed';
-  if(mixed&&!room)throw Error('無法載入訪談。');
-  const factor=mode==='split'?1:pressureRatio;
-  return mix(signal,mixed?room:null,rate,seed,factor,mixed?referenceRms:deviceLevel())
- }
+ const find3Url=name=>'find3/'+name+'.mp3?v=solo6-1';
  function speakBuffer(samples,loop,complete){
   const b=ctx.createBuffer(1,samples.length,ctx.sampleRate);
   b.getChannelData(0).set(samples);
@@ -2880,7 +2871,7 @@ const babble=(()=>{
     stopPlayer();complete()
    };
    try{
-    a.src='find3/'+name+'.mp3';a.loop=loop;a.preservesPitch=true;
+    a.src=find3Url(name);a.loop=loop;a.preservesPitch=true;
     a.defaultPlaybackRate=speed;a.playbackRate=speed;
     a.volume=Math.min(1,gain);
     if(Math.abs(a.volume-gain)>.02)throw Error('裝置無法調整音量');
@@ -2899,171 +2890,60 @@ const babble=(()=>{
   if(c.state!=='running')throw Error('audio suspended');
   return c
  }
- async function room(reference=false){
+ // Each exercise plays a single file, including on retry. Never overlay
+ // speechSynthesis or an additional interview onto the pre-mixed audio.
+ async function playFind3(name,loop,speed,gain,active,done,failed){
+  let retried=false;
+  const retry=async()=>{
+   if(!active()||retried)return;
+   retried=true;halt();
+   try{
+    const [c,samples]=await limit(Promise.all([running(),load('find3/'+name)]),6000);
+    if(!active())return;
+    if(c.state!=='running')throw Error('audio suspended');
+    const signal=pace(samples,c.sampleRate,1/speed);
+    speakBuffer(gain===1?signal:signal.map(x=>x*gain),loop,done)
+   }catch{if(active())failed()}
+  };
+  if(!window.Audio)return retry();
+  try{await fileAudio(name,loop,speed,gain,done,retry)}catch{return retry()}
+ }
+ function room(reference=false){
   const ticket=token,active=()=>ticket===token&&modal.open&&!document.hidden;
   const done=()=>{if(active())notice('試聽完畢。')};
-  const msg=reference?'播放相同的 5 秒參考音…':'正在循環播放單人訪談，關閉視窗就會停止。';
   const error=()=>{if(active())notice('訪談未載入，請檢查連線再試一次。')};
-  try{
-   if(!window.Audio)throw Error();
-   await fileAudio(reference?'reference':'room',!reference,1,deviceLevel()/referenceRms,done,error);
-   if(active())notice(msg)
-  }catch{
-   if(!active())return;
-   try{
-    const [c,v]=await limit(Promise.all([running(),load('crowd')]),5000);
-    if(!active())return;
-    const clip=v.slice(0,reference?Math.round(5*c.sampleRate):v.length),fade=Math.round(c.sampleRate*.05);
-    for(let j=0;j<fade;j++){clip[j]*=j/fade;clip[clip.length-1-j]*=j/fade}
-    speakBuffer(mix(clip,null,c.sampleRate,0,1,deviceLevel()),!reference,done);
-    notice(msg)
-   }catch{error()}
-  }
+  const gain=cfg.soundPlace==='mixed'?1:deviceGain();
+  notice(reference?'播放 5 秒單人訪談…':'正在循環播放單人訪談，關閉視窗就會停止。');
+  return playFind3(reference?'reference':'room',!reference,1,gain,active,done,error)
  }
- async function three(q,slow=false,demo=false){
+ function three(q,slow=false,purpose='question'){
   const ticket=token,mode=q.soundPlace||'mixed',mixed=mode==='mixed';
-  const focused=()=>ticket===token&&!document.hidden&&(demo?modal.open:q===qnow()&&screen==='inner'&&!modal.open&&!q.outcome);
-  let settled=false,timer,attempt=0;
-  const active=()=>!settled&&focused();
-  const plan=threePlan(q);
-  const voice=preferredVoice(),system=!!(voice&&synth&&window.SpeechSynthesisUtterance);
-  const gain=mixed?1:deviceLevel()/referenceRms,level=gain*(mode==='split'?1:pressureRatio);
+  const preview=purpose==='preview'||purpose==='dry',sample=purpose==='sample';
+  let settled=false;
+  const active=()=>!settled&&ticket===token&&!document.hidden&&
+   (preview?modal.open:q===qnow()&&screen==='inner'&&!modal.open&&!!q.outcome===sample);
+  // mN already contains the -6 dB voice. For two speakers use the
+  // physical distance OR the simulated gain, never both.
+  const gain=mixed?1:purpose==='dry'?distanceGain:deviceGain()*(mode==='near'?distanceGain:1);
   const speed=Math.min(1.25,Math.max(.8,db.settings.rate/.82))*(slow ? .76 : 1);
-  const status=s=>{
+  const reader=mixed?'內建合音':'內建指令';
+  const finish=ok=>{
+   clearTimeout(timer);
    if(!active())return;
-   if(demo)return notice(s);
-   const label=$('#listenLabel');if(label)label.textContent=s
-  };
-  const reset=()=>{
-   clearTimeout(timer);attempt++;halt();
-   if(activeSpeech){activeSpeech=null;try{synth.cancel()}catch{}}
-  };
-  const finish=(reader,missing=false)=>{
-   if(!active())return;
-   settled=true;reset();speaking=false;document.body.classList.remove('talking');
-   if(!reader){
-    if(demo)return notice('未能播放，請換一種指令聲音再試。');
+   settled=true;halt();speaking=false;document.body.classList.remove('talking');
+   if(preview||sample)return notice(ok?(preview?'試聽完畢。':''):'播放失敗，請檢查連線再試一次。');
+   if(!ok){
     q.interviewError=true;q.manual=true;save();return play()
    }
-   if(demo)return notice(missing?'只播出了指令，請選「內建合音」再試。':'試聽完畢。'+reader+(mixed?' ＋ 單人訪談':' · 指令端'));
    q.cardsReady=true;q.plays++;q.slow||=slow;q.currentReader=reader;
-   q.noInterview=missing;q.audioVersion=reader==='系統語音'||missing?3:2;
+   q.threeVoice='fixed';q.noInterview=false;q.audioVersion=2;
    family.remember(q,reader);play()
   };
-  // No permission to record, syllable downloads or Web Audio decoding are
-  // required for this path. Use the device's Mandarin voice and one interview.
-  async function native(dry=false){
-   reset();const n=attempt,valid=()=>active()&&n===attempt;
-   let missing=dry,mediaRoom=false;
-   if(mixed&&!dry){
-    try{
-     if(!window.Audio)throw Error();
-     await fileAudio('room',true,1,1,()=>{},()=>{missing=true});
-     mediaRoom=true
-    }catch{
-     if(!valid())return;
-     try{
-      const [c,clip]=await limit(Promise.all([running(),load('crowd')]),1500);
-      if(!valid())return;
-      speakBuffer(mix(clip,null,c.sampleRate,0,1,referenceRms),true,()=>{missing=true})
-     }catch{missing=true}
-    }
-   }
-   if(!valid())return;
-   // Try the complete mix when neither interview player could start.
-   // If all files are unavailable, the device can still read the command.
-   if(missing&&!triedFile&&window.Audio){lostRoom=true;return direct()}
-   triedNative=true;
-   const fallback=()=>{
-    if(!valid())return;
-    status('改用內建語音…');
-    if(triedFile)return triedBank||lostRoom?finish(null):buffered();
-    return direct()
-   };
-   try{
-    if(synth.paused)synth.resume();
-    const u=activeSpeech=new SpeechSynthesisUtterance(q.cues[0]);
-    setMandarin(u,voice,db.settings.rate,db.settings.clearSpeech,false,slow);
-    u.volume=level;
-    const started=Date.now();
-    timer=setTimeout(fallback,2800);
-    u.onstart=()=>{
-     if(!valid())return;
-     clearTimeout(timer);timer=setTimeout(fallback,Math.max(8500,900*u.text.length/u.rate));
-     status(mixed&&!missing?'聽訪談和指令…':'聽指令…')
-    };
-    u.onerror=fallback;
-    u.onend=e=>{
-     if(!valid())return;
-     if(e?.isTrusted&&Date.now()-started<500)return fallback();
-     activeSpeech=null;primed=true;
-     if(mediaRoom&&player.paused)missing=true;
-     finish('系統語音',missing)
-    };
-    synth.speak(u)
-   }catch{fallback()}
-  }
-  // The fixed mixes are already rendered at the requested relative level.
-  // Standalone files keep playing even if the multi-part voice bank is down.
-  let triedFile=false,triedBank=false,triedNative=false,lostRoom=false;
-  async function direct(){
-   reset();triedFile=true;const n=attempt;
-   const backup=()=>{
-    if(!active()||n!==attempt)return;
-    if(lostRoom)return native(true);
-    if(!triedBank)return buffered();
-    if(system&&!triedNative)return native();
-    return finish(null)
-   };
-   if(!window.Audio)return backup();
-   status(mixed?'播放內建合音…':'播放內建指令…');
-   try{
-    timer=setTimeout(backup,18500);
-    await fileAudio((mixed?'m':'d')+q.idx,false,speed,mixed?1:level,()=>finish('內建真人語音'),backup)
-   }catch{backup()}
-  }
-  // Decode family recordings locally and match levels
-  // before mixing. An absent or unusable recording never blocks a question.
-  async function buffered(parent=null){
-   reset();const n=attempt;
-   if(!parent)triedBank=true;
-   const backup=()=>{
-    if(!active()||n!==attempt)return;
-    if(parent&&system)return native();
-    if(!triedFile)return direct();
-    if(!triedBank)return buffered();
-    if(system&&!triedNative)return native();
-    return finish(null)
-   };
-   try{
-    const c=await limit(running(),1600);
-    if(!active()||n!==attempt)return;
-    const rate=c.sampleRate;
-    const cue=async()=>{
-     if(parent){
-      const recording=await family.readClip(parent.keys[0]);
-      const clip=trim(await decode(recording.bytes),rate);
-      if(rms(clip)<.00001)throw Error('錄音無聲');
-      return slow?pace(clip,rate,1.18):clip
-     }
-     const parts=window.ForestReadings?.plan(q.cues[0]);
-     if(!parts)throw Error('缺少題音');
-     return trim(await assemble(parts,rate,slow,false),rate)
-    };
-    const [signal,ambient]=await limit(Promise.all([cue(),mixed?load('crowd'):null]),parent?4000:6500);
-    if(!active()||n!==attempt)return;
-    if(c.state!=='running')return backup();
-    const out=distanceAudio(signal,ambient,rate,mode,q.mixSeed??Math.random());
-    const reader=parent?(parent.person==='dad'?'爸爸':'媽媽'):'內建真人語音';
-    timer=setTimeout(backup,4000+out.length*1000/rate);
-    speakBuffer(out,false,()=>finish(reader))
-   }catch{backup()}
-  }
+  if(!active())return;
   speaking=true;document.body.classList.add('talking');
-  status(mixed?'聽訪談和指令…':'聽指令…');
-  if(plan)return buffered(plan);
-  if(q.threeVoice!=='fixed'&&system)return native();
-  return direct()
+  if(preview)notice(mixed?'正在播放內建合音…':'正在播放內建指令…');
+  const timer=setTimeout(()=>finish(false),23000);
+  return playFind3((mixed?'m':'d')+q.idx,false,speed,gain,active,()=>finish(true),()=>finish(false))
  }
 
  function halt(){
@@ -3088,7 +2968,7 @@ const babble=(()=>{
  }
  function load(name){
   if(!cache.has(name)){
-   const p=fetch(name+'.mp3'+(name==='crowd'?'?v=interview-1':name==='topics'?'?v=20261230f':name==='bravo'?'?v=20261230j':''),{credentials:'omit'}).then(res=>{
+   const p=fetch(name.startsWith('find3/')?find3Url(name.slice(6)):name+'.mp3'+(name==='crowd'?'?v=interview-1':name==='topics'?'?v=20261230f':name==='bravo'?'?v=20261230j':''),{credentials:'omit'}).then(res=>{
     if(!res.ok)throw Error('音檔還沒載入，請檢查連線再試一次。');
     return res.arrayBuffer()
    }).then(decode).catch(e=>{cache.delete(name);throw e});
@@ -3527,7 +3407,7 @@ if(q.m===0)return '閉鎖式 · '+info;
 if(q.m===2)return (openTrain(q)?'開放式':'閉鎖式')+' · '+trainLabel(q.trainCat)+' · '+n+' 個詞';
 return q.m===4?topics[q.topic]+' · 理解 · '+info:info
 }
-let leadIn=null,resumePreview=null;
+let leadIn=null,resumePreview=null,shopArt;
 function visualQuestion(q){return !openTrain(q)&&(q.m===3||!asksOral(q))}
 function storyPrompt(q){return q.order?4:[1,2].find(n=>!q.parts||q.parts.includes(n))}
 function currentPreview(w){
@@ -3595,7 +3475,10 @@ Promise.all(w.images.map(img=>img.decode?img.decode():new Promise((resolve,rejec
 }
 function enterQuestion(auto=db.settings.autoPlay){
 if(qnow()){babble.unlock();rewards.warm()}
-if(qnow()?.topic==='find3'&&!qnow().outcome)babble.primePlayer();
+if(qnow()?.topic==='find3'&&!qnow().outcome){
+ babble.primePlayer();
+ if(window.Image&&!shopArt){shopArt=new Image();shopArt.src='checkout.webp'}
+}
 if(qnow()&&!qnow().answer)return prepare();
 play();
 const q=qnow();
@@ -3648,6 +3531,7 @@ return true
 }
 function play(){
 const r=db.run,q=qnow();
+if(modal.open&&modal.classList.contains('checkoutRoom'))return;
 if(!leadIn||leadIn.q!==q||q.plays||q.outcome||modal.open)close();
 if(!r)return home();const m=q.m;
 const gameTitle=winterDeck(q)?winterDeck(q).title:m===3?books[bookOf(q.scene)].title:modes[gameOf(q)];family.prime(q);
@@ -3664,13 +3548,23 @@ const showTask=!waiting&&(q.plays||preview);
 h=`<div class="task${preview?' preview':''}">${family.label(q)}${fourTask(q)?'<p class="sceneCue">'+workshopLine(q)+'</p>':''}<h1 id="questionTitle">${msg}</h1>
 <div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${(showTask||openTrain(q)&&q.plays)&&m!==6?btn('slow','<span class="slowTurtle" aria-hidden="true">🐢</span>慢慢說','secondary'):''}</div>
 ${m===5?speechStatus:''}
-${q.interviewError?'<p class="hint">聲音未能播放。請檢查音量和網路，再按「聽題目」或切換聲音。</p>':q.noInterview&&q.currentReader!=='家長代讀'?'<p class="hint" role="status">訪談未能播放，這次只聽到指令。可改用內建合音重聽。</p>':q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
+${q.interviewError?'<p class="hint" role="status">聲音未能播放。請檢查音量和網路，再按「聽題目」。</p>':q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
 ${showTask?weekLead(q):''}${showTask?(oral?oralUI(q):choices(q)):`<p class="intro">${q.topic==='find3'?'先聽完，再從七張圖中找出三樣。':fourTask(q)?'聽完指令，圖卡就會出現。':['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，圖卡才會出現。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
-<div class="assist">${q.topic==='find3'?btn('switchThree',I('sound')+(q.threeVoice==='fixed'?'改用系統語音':q.soundPlace==='mixed'?'改用內建合音':'改用內建指令'),'subtle'):''}${m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
+<div class="assist">${q.topic==='find3'?'':m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
 ${q.plays&&q.m!==3?`<div class="effort">${[q.plays>1?'重聽 '+(q.plays-1)+' 次':'',q.slow?'已慢聽':'',q.hints?'有提示':'',q.tries?'再試 '+q.tries+' 次':''].filter(Boolean).join(' · ')}</div>`:''}</div>`;
 }
 showPage('inner',top+h+'</main>');
 if(leadIn)paintLeadIn();
+// This is a dialog within the game. Show it on the third correct selection,
+// including when resuming the previous answer. Never wait for a voice event.
+if(bonusKind(r,q)==='find3')openCheckout(q)
+}
+function openCheckout(q){
+ if(q!==qnow()||modal.open||!canCheckout(q))return;
+ workshop.open(q,()=>{
+  q.shopDone=true;
+  if(q===qnow()){save();play()}
+ })
 }
 function choices(q){
 if(winterDeck(q)&&q.oral)return winterSpeaking(q);
@@ -3776,7 +3670,9 @@ close();const q=qnow();
 q.outcome=q.m===3?'story':learn?'learn':q.hints||q.tries||q.picture?'help':q.plays>1||q.slow?'repeat':'solo';
 if(q.object)q.naming??='未觀察';
 q.expression??='未觀察';q.clear??='未觀察';save();play();
-if(!learn&&q.m!==3)praise();
+if(!learn&&q.topic==='find3'){
+ queueVoice(()=>babble.playShort('bravo',false,()=>document.body.classList.remove('talking')),'聽鼓勵')
+}else if(!learn&&q.m!==3)praise();
 }
 function feedback(q){
 let m=q.m,s=m===3;
@@ -3784,7 +3680,7 @@ const past=pastScene(q);
 let ans=winterDeck(q)?winterAnswer(q):past?`<p>${esc(q.answer[0])}</p>`:m===6?sceneResult(scenes[q.idx]):s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
 return `<section class="feedback">${q.outcome==='learn'?'':rewards.applause()}<h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):speakingWord(q)?(q.outcome==='learn'?'一起說說看！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
 ${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
-<div class="row"><b class="chip">${skillTitle(q)} · ${resultText(q)}</b>${past?'':btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
+<div class="row"><b class="chip">${skillTitle(q)} · ${resultText(q)}</b>${past?'':btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':q.topic==='find3'?(q.soundPlace==='mixed'?'再聽合音':'再聽指令'):s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
 ${m===5?speechStatus:''}
 ${q.order?`<ol class="bookLines">${orderText(q)}</ol>`:s?`<p>${tales[q.scene][3]}</p>`:''}
 <details class="observe" ${s||q.lv===2&&m===0||m===5||q.object||speakingWord(q)?'open':''}><summary>家長觀察 <span>選填</span></summary>
@@ -3794,11 +3690,11 @@ ${field('說得清楚嗎？',chooser('clear',['未觀察','清楚','部分清楚
 <input id="memo" maxlength="90" value="${esc(q.note)}" aria-label="觀察筆記" placeholder="記下孩子的原話或需要幫忙的地方">
 </details>
 ${rewards.forecast()}
-<div class="row foot">${past?'':!s?btn('revert','重新作答','subtle'):btn('revisit','回到圖片','subtle')}${btn('next',acorn+collectLabel(db.run,q),'primary')}</div></section>`
+<div class="row foot">${past?'':!s?btn('revert','重新作答','subtle')+(canCheckout(q)&&q.shopDone?btn('checkout','再玩結帳','secondary'):''):btn('revisit','回到圖片','subtle')}${btn('next',acorn+collectLabel(db.run,q),'primary')}</div></section>`
 }
 function record(withPrize=false,after=null){
 stop();
-const r=db.run,q=qnow();if(!q?.outcome)return;
+const r=db.run,q=qnow();if(!q?.outcome||q.topic==='find3'&&modal.open)return;
 let name=q.m===5?q.modelLine:q.recordLabel|| (q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、'));
 let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,q.item].join(':'):q.m+':'+name;
 if(speakingWord(q))k+=':talk';
@@ -3811,7 +3707,7 @@ if(q.topic==='sort'&&q.object?.question)k+=':'+q.object.name;
 if(q.m===6&&/南瓜|煮一煮/.test(name))k+=':'+name;
 const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
 if(withPrize)rewards.earn(x);
-const bonus=withPrize&&bonusKind(r,q);
+const bonus=withPrize&&q.topic!=='find3'&&bonusKind(r,q);
 db.log.push(x);sync.newLog(x);
 sketches.delete(q);
 practiceMore(r,q);
@@ -4026,9 +3922,10 @@ if(el.id==='memo'&&qnow()){qnow().note=el.value;save()}
 document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
-if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|switchThree|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
-if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview|switchThree)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume)$/.test(a)))babble.primePlayer();
-if(e.isTrusted&&!primed&&/^(?:compareSentences|testThree|testDry|switchThree|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
+if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
+if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume|sample)$/.test(a)))babble.primePlayer();
+const fixedAudio=q?.topic==='find3'||(cfg?.topic==='find3'&&['go','again','replace'].includes(a));
+if(e.isTrusted&&!fixedAudio&&!primed&&/^(?:compareSentences|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
 if(sync.click(a,v)||family.click(a,v))return;
 if(a.startsWith('order'))return arrange(q,a,v);
 if(winterDeck(q)&&!q.plays&&['right','wrong','assistRight','reveal'].includes(a))return;
@@ -4048,14 +3945,6 @@ case 'winterCheck':return checkWinter(q);
 case 'levelRef':return queueVoice(()=>babble.room(true),'播放參考音');
 case 'testThree':return modelThree();
 case 'testDry':return modelThree(true);
-case 'switchThree':{
- if(q?.topic!=='find3'||q.outcome)return;
- const voice=q.threeVoice==='fixed'?'system':'fixed';
- for(const item of db.run.qs.slice(db.run.i))if(item.topic==='find3')item.threeVoice=voice;
- db.run.config.threeVoice=voice;
- q.cardsReady=!openTrain(q);q.manual=false;q.currentReader='';q.noInterview=false;q.interviewError=false;
- stop();save();play();return queueVoice(()=>hear())
-}
 case 'shopPay':case 'shopWrap':case 'movePiece':return workshop.take(+v,b);
 case 'interview':return queueVoice(()=>babble.room(),'播放訪談');
 case 'stopInterview':stop();if($('#audioStatus'))$('#audioStatus').textContent='已停止播放。';return;
@@ -4108,7 +3997,7 @@ case 'undoSel':if(q?.topic==='find3'&&(speaking||voiceWait))return;q.selected.po
 case 'hint':return extra();
 case 'picture':q.picture=true;q.hints++;save();return play();
 case 'parent':return parent();
-case 'read':q.interviewError=false;if(q.topic==='find3'){q.noInterview=q.soundPlace==='mixed';q.audioVersion=0}
+case 'read':q.interviewError=false;
  if(openTrain(q))q.cardsReady=true;q.plays++;q.manual=false;q.currentReader='家長代讀';family.remember(q,'家長代讀');save();return play();
 case 'judge':return judge();
 case 'right':return finish();
@@ -4119,14 +4008,16 @@ case 'mic':return mic();
 case 'prompt':if(leadIn)return;return queueVoice(()=>{q.hints++;save();family.storyVoice(q,+v)});
 case 'example':if(leadIn)return;q.model=true;q.hints++;save();play();return queueVoice(()=>family.storyVoice(q,3));
 case 'storyDone':if(q?.order&&!q.solved)return;return finish();
-case 'sample':return queueVoice(()=>q.m===6?babble.start(q,true):q.order?narrate(q):family.answer(q));
-case 'next':return record(true);
+case 'sample':return queueVoice(()=>q.topic==='find3'?babble.three(q,false,'sample'):q.m===6?babble.start(q,true):q.order?narrate(q):family.answer(q));
+case 'checkout':return openCheckout(q);
+case 'next':if(q?.topic==='find3'&&bonusKind(db.run,q)==='find3')return openCheckout(q);
+ return record(true);
 case 'prizes':return rewards.hub();
 case 'medalPage':return rewards.turnPage(+v);
 case 'arcadeStart':return rewards.start(+v);
 case 'arcadePlay':return rewards.playFilm(+v);
 case 'arcadeTap':return rewards.tap(v);
-case 'revert':if(openTrain(q))q.cardsReady=false;q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
+case 'revert':if(q.topic==='find3')delete q.shopDone;if(openTrain(q))q.cardsReady=false;q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
 case 'revisit':q.outcome=null;save();return play();
 case 'settings':return settings();
 case 'backupTest':return testBackup();
@@ -4249,7 +4140,7 @@ if(!q.heardBy.includes(name))q.heardBy.push(name);
 save();
 }
 function label(q){
-if(q.topic==='find3')return '<span class="voiceTag">'+I('sound')+esc(q.currentReader||titles[threePlan(q)?.person]||(q.threeVoice==='fixed'?'內建真人語音':'系統語音'))+(q.noInterview?' · 僅指令':q.soundPlace==='mixed'?' ＋ 單人訪談':' · 指令端')+'</span>';
+if(q.topic==='find3')return '<span class="voiceTag">'+I('sound')+(q.soundPlace==='mixed'?'內建合音 · 單人訪談＋指令':'內建指令 · iPad')+'</span>';
 if(q.m===6)return '<span class="voiceTag">'+I('sound')+(titles[plan(q)?.person]||'內建華語')+' ＋ 背景人聲</span>';
 if(source()==='system')return '';
 const p=plan(q),s=q.m===3?(source()==='both'?'爸媽輪流':titles[source()]+'優先'):p?titles[p.person]+'的錄音':'這題用系統朗讀';
