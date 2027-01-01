@@ -1058,16 +1058,3 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
  .weekMenu .weekCard b{font-size:1.1rem}
  .weekMenu .weekCard small{font-size:.92rem}
 }
-
-.home .soundCheckBtn{padding:7px 13px;justify-content:center;white-space:nowrap}
-@media(max-width:780px){
- .home header .navRight{gap:4px}
- .home .soundCheckBtn{width:43px;min-height:41px;flex-direction:column;gap:0;padding:2px;font-size:.73rem;line-height:1.1}
- .home .soundCheckBtn .ic{width:18px;height:18px}
- .home header .nuts{padding-inline:6px}
-}
-@media(max-width:362px){
- .home header .brand .logo{display:none}
- .home header .brand{font-size:16px;white-space:nowrap}
- .home header .nuts{gap:2px;padding-inline:3px;font-size:.94rem}
-}
