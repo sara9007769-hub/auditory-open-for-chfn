@@ -1,5 +1,6 @@
 (()=>{
 'use strict';
+const lessonAudio=window.LessonAudio;
 const lexicon=`
 #餐具
 湯匙 🥄 他是一種餐具。 他常放在桌上。 他前面圓圓的。 他可以舀湯喝。
@@ -2958,6 +2959,7 @@ const babble=(()=>{
  let ctx,node,local=null,version=0;
  const cache=new Map();
  function wake(){
+  lessonAudio?.playback();
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)throw Error('請改用支援網頁音訊的瀏覽器。');
   if(!ctx||ctx.state==='closed'){ctx=new Audio();cache.clear()}
@@ -2965,6 +2967,7 @@ const babble=(()=>{
   return ctx
  }
  function unlock(){
+  lessonAudio?.prime();
   try{
    const c=wake(),silent=c.createBufferSource();
    silent.buffer=c.createBuffer(1,1,c.sampleRate);silent.connect(c.destination);silent.start()
@@ -2982,6 +2985,7 @@ const babble=(()=>{
   const src=node=ctx.createBufferSource();
   src.buffer=b;src.loop=loop;src.connect(ctx.destination);
   src.onended=()=>{if(node!==src)return;node=null;src.disconnect();complete()};
+  lessonAudio?.follow(src);
   src.start()
  }
  // Keep a media element unlocked on iOS. The first tap plays only a short
@@ -3033,6 +3037,7 @@ const babble=(()=>{
     stopPlayer();complete()
    };
    try{
+    lessonAudio?.playback();
     a.src=find3Url(name);a.loop=loop;a.preservesPitch=true;
     a.defaultPlaybackRate=speed;a.playbackRate=speed;
     a.volume=Math.min(1,gain);
@@ -3109,6 +3114,7 @@ const babble=(()=>{
  }
 
  function halt(){
+  lessonAudio?.stop();
   stopPlayer();
   if(node){node.onended=null;try{node.stop()}catch{}node.disconnect();node=null}
  }
@@ -3227,7 +3233,7 @@ const babble=(()=>{
    const source=node=c.createBufferSource();source.buffer=buffer;
    if(slow)source.playbackRate.value=.88;
    source.connect(c.destination);source.onended=()=>finish(true);
-   clearTimeout(timer);source.start();input.onPlay?.();document.body.classList.add('talking');
+   clearTimeout(timer);lessonAudio?.follow(source);source.start();input.onPlay?.();document.body.classList.add('talking');
    const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
   }catch{finish(false)}
  }
@@ -3339,7 +3345,7 @@ const babble=(()=>{
     if(!unlockPictures(q))play();
     else if(label)label.textContent='再聽一次'
    };
-   source.start();
+   lessonAudio?.follow(source);source.start();
    document.body.classList.add('talking');
    if(test)notice(clean?'正在播放原句':'正在播放等音量示範');
    else if(!clean&&label)label.textContent='仔細聽…'
@@ -3411,6 +3417,7 @@ function primeSpeech(){
   setMandarin(u,preferredVoice(),db.settings.rate,false,false);u.volume=0;
   u.onend=()=>{if(priming===u){primed=true;priming=null}};
   u.onerror=()=>{if(priming===u)priming=null};
+  lessonAudio?.prime();
   synth.speak(u);
   setTimeout(()=>{if(priming===u){priming=null;if(!activeSpeech)synth.cancel()}},450)
  }catch{priming=null}
@@ -3448,7 +3455,7 @@ function stop(){
 cancelVoiceWait();
 babble.halt();
 cancelLeadIn();
-family.halt();token++;clearTimeout(micTimer);if(rec){let r=rec;rec=null;r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}}
+family.halt();token++;clearTimeout(micTimer);if(rec){let r=rec;rec=null;r.onresult=r.onerror=r.onend=null;try{r.abort()}catch{}lessonAudio?.endInput(r)}
 if(activeSpeech){activeSpeech=null;try{synth?.cancel()}catch{}}
 speaking=false;document.body.classList.remove('talking');
 const b=$('#listenLabel');if(b)b.textContent=qnow()?.plays?'再聽一次':'聽題目';
@@ -3507,10 +3514,10 @@ const next=()=>{
  const sourceName='系統朗讀 · '+voice.name;
  function speakLine(retried=false){
  if(t!==token)return;
- let u,settled=false,deadline,began=false,started=Date.now();
+ let u,release,settled=false,deadline,began=false,started=Date.now();
  function finish(ok,error=''){
   if(settled||t!==token)return;
-  settled=true;clearTimeout(deadline);activeSpeech=null;
+  settled=true;clearTimeout(deadline);release?.();activeSpeech=null;
   if(ok){
    primed=true;unavailableVoice=null;showSource(index,text,sourceName);
    return more(true)
@@ -3544,6 +3551,7 @@ const next=()=>{
   };
   u.onend=e=>finish(!(e?.isTrusted&&Date.now()-started<70));
   u.onerror=e=>finish(false,e?.error);
+  release=lessonAudio?.follow(u);
   synth.speak(u)
  }catch{finish(false)}
  }
@@ -3760,6 +3768,7 @@ rec.onresult=e=>{let x=e.results[0][0].transcript;let raw=x.replace(/[。！？ 
 result('聽到「'+x+'」'+(raw===qnow().word?'，文字相符，請家長確認。':'，請家長確認意思。'))};
 rec.onerror=()=>result('這次沒聽清楚，請改由家長確認。');
 rec.onend=()=>result('沒有聽到答案，可以再試一次。');
+lessonAudio?.beginInput(rec);
 rec.start();micTimer=setTimeout(()=>result('收音已結束，請家長確認。'),12000)
 }catch{result('無法開啟麥克風，請家長確認。')}
 }
@@ -3944,7 +3953,7 @@ return `<div class="field"><h3>系統朗讀聲音</h3>
 <select aria-label="朗讀聲音" id="voice">${systemVoiceOptions()}</select>
 <p class="hint" id="voiceHint" role="status">${esc(voiceHint())}</p>
 <div class="row">${voiceComparison()}${btn('backupTest',I('sound')+'改用真人備援並試聽','secondary')}</div>${speechStatus}
-<p class="hint">如果聽能有聲音、其他題目沒聲音，請按上方按鈕。會先停頓，再播放「小松鼠在樹上」。備援以真人單音逐字拼讀。</p>
+<p class="hint">靜音模式下，請確認媒體音量已開啟。若只有系統朗讀沒聲音，可按「改用真人備援並試聽」，聽聽「小松鼠在樹上」。</p>
 <div role="group" aria-label="朗讀方式">${chooser('clearSpeech',[[1,'清晰朗讀'],[0,'一般朗讀']],+s.clearSpeech)}</div>
 <label class="slider">語速 <input id="rate" type="range" min=".6" max="1.2" step=".02" value="${s.rate}"><b id="rateText">${s.rate.toFixed(2)} 倍</b></label>
 ${field('相似音挑戰・單音長度',chooser('longTone',[[1,'拉長單音'],[0,'原來長度']],+s.longTone))}
@@ -4393,6 +4402,7 @@ const blocked=error=>{
   if(ticket===sequence){if(ok)ended();else fail(error)}
  })
 };
+lessonAudio?.playback();
 try{const promise=media.play();promise?.catch(blocked)}catch(error){blocked(error)}
 }
 if(clip.url)start(clip.url);else clip.pending.then(start)
@@ -4498,7 +4508,8 @@ if(job.recorder){
 job.recorder.ondataavailable=job.recorder.onerror=job.recorder.onstop=null;
 try{if(job.recorder.state!=='inactive')job.recorder.stop()}catch{}
 }
-for(const t of job.stream?.getTracks()||[])if(t.readyState!=='ended')t.stop()
+for(const t of job.stream?.getTracks()||[])if(t.readyState!=='ended')t.stop();
+lessonAudio?.endInput(job)
 }
 function togglePreview(){
  const el=preview,control=$('#clipPlay');
@@ -4509,6 +4520,7 @@ function togglePreview(){
   if(el.ended)el.currentTime=0;
   control.textContent='暫停';
   const current=token;
+  lessonAudio?.playback();
   el.play().catch(error=>{
    if(el!==preview||current!==token)return;
    const finish=ok=>{
@@ -4644,6 +4656,7 @@ stop();endPreview();disableOther(true);status('');
 const job=session={chunks:[]},area=$('#recordArea');
 area.innerHTML='<div class="row">等待麥克風權限…'+btn('familyCancel','取消','secondary')+'</div>';
 try{
+lessonAudio?.beginInput(job);
 const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
 if(job!==session){stream.getTracks().forEach(t=>t.stop());return}
 job.stream=stream;

@@ -1650,7 +1650,7 @@
           <div style="font-weight:900; margin-bottom:3px;">📱 iPad / iPhone Safari 小提醒</div>
           1. 請透過正式 <b>https://</b> 網址用 <b>Safari</b> 打開（預覽框或本機檔案可能擋住麥克風）。<br/>
           2. 首次點擊麥克風請選擇「<b>允許</b>」。<br/>
-          3. 確認側邊靜音鍵沒有開啟、媒體音量夠大。<br/>
+          3. 可保留靜音模式。試聽時請確認媒體音量已開啟。<br/>
           4. 若 Safari 自動開啟麥克風被擋，只要請小朋友點一下畫面上的大麥克風即可！
         </div>
 
@@ -1720,7 +1720,9 @@
     </div>
   </div>
 
+  <script src="./listen-forest/lesson-audio.js?v=20270104j"></script>
   <script>
+    const lessonAudio = window.LessonAudio;
     // =========================================================================
     // 一、定稿類別與完整 74 題逐字題庫（id 1~74，100% 照錄）
     // =========================================================================
@@ -2288,13 +2290,15 @@
     }
 
     function unlockAudio() {
+      lessonAudio?.prime();
       try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!audioCtx || audioCtx.state === 'closed') audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       } catch (e) {}
     }
     function tone(freq, dur = 0.14, gain = 0.08, delay = 0) {
-      if (!audioCtx) return;
+      if (audioCtx && audioCtx.state !== 'running') unlockAudio();
+      if (!audioCtx || audioCtx.state === 'closed') return;
       const now = audioCtx.currentTime + delay;
       const osc = audioCtx.createOscillator();
       const g = audioCtx.createGain();
@@ -2304,6 +2308,7 @@
       g.gain.exponentialRampToValueAtTime(gain, now + 0.02);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(g); g.connect(audioCtx.destination);
+      lessonAudio?.follow(osc);
       osc.start(now); osc.stop(now + dur + 0.02);
     }
     const sfxHorn = () => { tone(587, 0.09, 0.09, 0); tone(784, 0.12, 0.09, 0.1); };
@@ -2390,6 +2395,7 @@
       clearInterval(micTickTimer);
       if (micRec) {
         try { micRec.onstart = null; micRec.onresult = null; micRec.onerror = null; micRec.onend = null; micRec.abort(); } catch (e) {}
+        lessonAudio?.endInput(micRec);
         micRec = null;
       }
       const btn = document.getElementById('bigMicBtn');
@@ -2523,7 +2529,9 @@
             }
           };
 
+          const listening = micRec;
           micRec.onend = () => {
+            lessonAudio?.endInput(listening);
             micActive = false;
             clearTimeout(micStartGuardTimer);
             if (!micManualStop && !micPermDenied && !revealed && !inRescue && Date.now() < micDeadline - 350) {
@@ -2531,6 +2539,7 @@
             }
           };
 
+          lessonAudio?.beginInput(micRec);
           micRec.start();
         } catch (err) {
           clearTimeout(micStartGuardTimer);
@@ -2550,6 +2559,7 @@
       clearTimeout(fallbackTimer);
       isSpeaking = false;
       stopMic();
+      lessonAudio?.stop();
       if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
     }
 
@@ -2560,8 +2570,8 @@
         fallbackTimer = setTimeout(() => { if (tok === playToken) cb(); }, 800);
         return;
       }
-      let done = false;
-      const fin = () => { if (!done && tok === playToken) { done = true; clearTimeout(fallbackTimer); cb(); } };
+      let done = false, release;
+      const fin = () => { if (!done && tok === playToken) { done = true; clearTimeout(fallbackTimer); release?.(); cb(); } };
       try {
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'zh-TW';
@@ -2570,6 +2580,7 @@
         if (v) u.voice = v;
         u.onend = fin;
         u.onerror = fin;
+        release = lessonAudio?.follow(u);
         window.speechSynthesis.speak(u);
         fallbackTimer = setTimeout(fin, Math.max(1500, (text.length * 460) / Math.max(0.4, rate) + 900));
       } catch (e) { fin(); }
@@ -3071,13 +3082,22 @@
       document.getElementById('historyModal').classList.remove('hidden');
     }
 
+    function endMicTest() {
+      clearTimeout(micTestTimer);
+      const current = micTestRec;
+      micTestRec = null;
+      if (!current) return;
+      current.onresult = current.onerror = current.onend = null;
+      try { current.abort(); } catch (e) {}
+      lessonAudio?.endInput(current);
+    }
+
     function testMic5s() {
       if (!SpeechRec) {
         document.getElementById('testMicResult').textContent = '此瀏覽器不支援 SpeechRecognition，請改用 Safari/Chrome。';
         return;
       }
-      if (micTestRec) try { micTestRec.abort(); } catch (e) {}
-      clearTimeout(micTestTimer);
+      endMicTest();
       const resEl = document.getElementById('testMicResult');
       resEl.textContent = '🎤 正在收音 5 秒… 請對著麥克風說「湯匙」或「消防車」';
       try {
@@ -3091,12 +3111,18 @@
         micTestRec.onerror = (err) => {
           resEl.textContent = `⚠️ 收音錯誤：${err.error}（請確認允許麥克風權限）`;
         };
-        micTestRec.start();
+        const test = micTestRec;
+        test.onend = () => lessonAudio?.endInput(test);
+        lessonAudio?.beginInput(test);
+        test.start();
         micTestTimer = setTimeout(() => {
-          if (micTestRec) try { micTestRec.stop(); } catch (e) {}
+          if (micTestRec !== test) return;
+          try { test.stop(); } catch (e) {}
+          lessonAudio?.endInput(test);
           if (resEl.textContent.startsWith('🎤')) resEl.textContent = '測試結束（未偵測到明顯語音）';
         }, 5000);
       } catch (e) {
+        endMicTest();
         resEl.textContent = '無法啟動麥克風，請確認為 https:// 正式網址。';
       }
     }
@@ -3104,6 +3130,7 @@
     // =========================================================================
     // 八、初始化與事件綁定
     // =========================================================================
+    window.addEventListener('pagehide', () => { endMicTest(); cancelSpeech(); });
     window.addEventListener('load', () => {
       loadState();
       renderHome();
@@ -3211,8 +3238,7 @@
       document.getElementById('homeVoiceBtn').addEventListener('click', openVoice);
       document.getElementById('adultVoiceBtn').addEventListener('click', openVoice);
       document.getElementById('closeVoiceModalBtn').addEventListener('click', () => {
-        if (micTestRec) try { micTestRec.abort(); } catch (e) {}
-        clearTimeout(micTestTimer);
+        endMicTest();
         document.getElementById('voiceModal').classList.add('hidden');
       });
       document.getElementById('testMic5sBtn').addEventListener('click', testMic5s);
