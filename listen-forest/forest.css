@@ -1058,3 +1058,116 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
  .weekMenu .weekCard b{font-size:1.1rem}
  .weekMenu .weekCard small{font-size:.92rem}
 }
+
+/* Parent and child activities */
+.familyBar,.pairPath,.pairTray,.pairSlot,.pairUndo,.swapRow,.extraControls,.propPair,.jHead,.jState,.clueTags,.recallPics,.storyWords{display:flex;align-items:center;justify-content:center;gap:12px}
+.familyBar{margin:18px auto 12px}
+.familyBar .glass{font-size:1.06rem;background:#fffdf1;padding:10px 23px}
+.familyBar .glass:first-child{background:#fff1c9;color:#774306}
+.familyBar .glass:last-child{background:#e5fcf4;color:#125744}
+.plusMenu{width:min(790px,96vw)}
+.plusGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.plusTile{background:var(--light);border:2px solid white;border-radius:22px;box-shadow:0 4px 0 var(--rim);gap:12px;text-align:left;padding:14px;justify-content:flex-start;line-height:1.55}
+.plusTile>.sprite{flex:none;width:76px;height:76px}
+.plusTile :is(b,em,small){display:block}
+.plusTile b{font-size:1.25rem;color:var(--accent)}
+.plusTile em,.plusTile small{font-weight:600;font-size:.9rem;font-style:normal}
+.bonusLink{margin:14px auto}
+.pairPath{list-style:none;padding:0;max-width:580px;margin:10px auto 15px;gap:5px;color:#4b6466}
+.pairPath li{display:flex;align-items:center;justify-content:center;gap:5px;background:#eaf0f1;flex:1;padding:6px 2px;border-radius:14px;font-weight:800}
+.pairPath b,.pairSlot>b{background:white;display:grid;place-items:center;border-radius:50%;width:1.6em;height:1.6em;font-size:.88em}
+.pairPath li.done{background:#dbf6e8;color:#14604e}
+.pairPath li[aria-current]{color:white;background:#165f58}
+.pairPath li[aria-current] b{color:#155949}
+.pairTray{margin:auto;max-width:540px;gap:8px}
+.pairSlot{border:2px solid #b2d9ca;border-radius:18px;flex:1;background:#ecf8f2;padding:5px 8px;gap:7px}
+.pairSlot.now{color:#78420e;background:#fff3d7;border-color:#efb440}
+.pairSlot i{font-style:normal}
+.pairSlot>span{display:grid;place-items:center;font-weight:700;width:clamp(45px,8svh,68px);height:clamp(45px,8svh,68px);background:white;border-radius:13px}
+.pairSlot .blank{border:1px dashed #a69d7e;font-size:.93rem}
+.pairSlot span.artSheet{width:94%;height:auto}
+.pairGroups .choices.listenGrid .choice[aria-pressed=true]::after{content:attr(data-no)}
+.pairGroups .currentPick .rowMeter{color:white;background:var(--color);border-radius:20px;padding:4px 12px}
+.pairGroups .choices.listenGrid .choice .artSheet{width:min(91%,10svh,104px)}
+.pairUndo small,.journalBox small{color:#47625a;font-size:.94rem}
+.seekRepeat{margin:8px 0}
+.seekRepeat .secondary{background:#f5f8ff;color:#385185;border-color:#d0def3;min-height:44px;padding:8px 15px;font-size:1rem}
+.promptNest,.extraGame{background:linear-gradient(150deg,#effaf3,#edf7ff);border-radius:25px;padding:clamp(16px,3vw,32px);margin:18px auto}
+.promptNest>.ic,.coveredBook .ic{width:60px;height:60px;color:var(--accent)}
+.promptNest h1,.extraGame h1{margin:15px auto;font-size:clamp(1.35rem,4.7vw,2rem);line-height:1.5;overflow-wrap:anywhere}
+.spokenStep .primary{margin-top:13px}
+.oralJudge{display:grid;gap:12px;text-align:center}
+.oralJudge h2{padding:18px;border-radius:20px;background:#e9f7f4}
+.extraResult,.sortTrail,.extraClue{background:#e7f6ef;border-radius:16px;padding:12px 16px;font-weight:700;color:#235141;line-height:1.8;margin:15px auto;overflow-wrap:anywhere}
+.extraGame .chip{margin-bottom:15px}
+.extraGame p{font-size:1.13rem;font-weight:650;line-height:1.65}
+.extraControls,.clueTags,.storyWords,.recallPics{flex-wrap:wrap;margin:17px auto}
+.extraControls{flex-direction:column}
+.extraControls .row{margin-top:0}
+.extraArt{max-width:180px;width:44%;margin:10px auto}
+.extraArt .picture.artSheet,.extraArt .artSheet{width:100%;max-width:170px}
+.extraArt .picture:not(.artSheet){font-size:clamp(78px,16vw,115px)}
+.extraClue{background:#fff9df}
+.clueTags [aria-pressed=true]{background:#176952;color:white}
+.clueTags [aria-pressed=true]::before{content:'✓'}
+.storyWords b{color:#5a4778;background:#fff;border-radius:14px;padding:7px 12px}
+.recallPics .story{width:28%;max-width:146px}
+.swapRow{gap:7px;margin:16px auto;padding:12px;border-radius:19px;background:#fff}
+.swapRow small{writing-mode:vertical-rl;color:#964c06;font-weight:800;letter-spacing:3px}
+.swapRow div{padding:6px;flex:1;min-width:0;display:grid;justify-items:center;gap:4px}
+.swapRow .picture,.swapRow .picture.artSheet{font-size:clamp(30px,8vw,76px);width:min(100%,125px)}
+.swapRow .focus{background:#ffefc1;border-radius:18px;outline:2px solid #ffbc38}
+.swapRow b{font-size:clamp(.9rem,3.6vw,1.28rem)}
+.journalPanel{width:min(745px,96vw)}
+.journalBox{font-size:1rem;text-align:left}
+.jHead,.jState{justify-content:space-between;gap:7px}
+.jHead select{border:2px solid #accfc2;border-radius:14px;padding:10px;background:white;font-weight:700;width:100%;min-width:0;font-size:1rem}
+.jHead button{padding:0;font-size:2rem;min-width:44px;min-height:46px}
+.jState span{font-size:.9rem;font-weight:700;color:#1f735c;flex:1}
+.jState .issue{color:#9b310f}
+.journalBox .journalPrivacy{font-size:.91rem;color:#704717;padding:10px 15px;background:#fff3da;border-radius:15px;margin:0}
+.jSummary{padding:15px;background:#eaf7f2;border-radius:15px;margin:12px 0}
+.jSummary small{display:block}
+.jSummary details>p{white-space:pre-line}
+.journalBox h3{font-weight:850;color:#17644e;margin:22px 0 12px;font-size:1.25rem}
+.jField,#jPreview label{display:block;margin:14px 0;font-weight:750}
+.journalBox textarea{display:block;font-weight:450;font-size:1rem;line-height:1.6;padding:12px 14px;width:100%;resize:vertical;color:#17483e;background:#fff;border:2px solid #c4dace;border-radius:15px;margin-top:5px}
+.journalBox textarea:focus{outline:2px solid #1b7e60;outline-offset:1px}
+.jInclude{display:flex;align-items:center;gap:7px}
+.jInclude input{width:21px;height:21px}
+@media(max-width:680px){
+ .plusGrid{gap:12px 8px}
+ .plusTile{flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:8px 4px;text-align:center;border-radius:18px}
+ .plusTile>.sprite{width:62px;height:62px}
+ .plusTile b{font-size:1.02rem}
+ .plusTile em,.plusTile small{font-size:.8rem}
+ .familyBar{gap:7px;margin:14px 0 7px}
+ .familyBar .glass{border-radius:17px;font-size:clamp(.85rem,3.85vw,1.03rem);padding:8px 5px;min-height:48px;gap:4px}
+ .familyBar .glass:first-child{flex:4}
+ .familyBar .glass:last-child{flex:5}
+ .pairPath{gap:3px;margin-bottom:10px}
+ .pairPath li{font-size:clamp(.77rem,3.5vw,1rem);gap:2px}
+ .pairSlot{gap:3px;padding:4px}
+ .pairSlot>span{width:clamp(36px,12vw,55px);height:clamp(36px,12vw,55px)}
+ .pairSlot .blank{font-size:.84rem}
+ .pairTray{gap:5px}
+ .pairGroups{gap:9px}
+ .pairGroups .hearTitle{margin-bottom:4px}
+ .task:has(.pairPath) .listenRow{margin:9px auto}
+ .task:has(.pairPath) .listen{min-height:48px;padding:8px 17px;font-size:1.1rem}
+ .task:has(.pairPath) h1{font-size:1.26rem}
+ .pairUndo{gap:7px}
+ .pairUndo small{font-size:.85rem}
+ .journalBox .jHead select{font-size:1rem;padding:10px 4px}
+ .extraGame{padding:14px 7px}
+ .extraGame .choices.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .extraGame .choices.n3 .choice{min-width:0;padding:6px 1px}
+ .extraGame .choices.n3 .choice .picture{font-size:clamp(35px,12vw,54px)}
+ .extraGame .choices.n3 .choice span:not(.picture){font-size:1rem}
+ .swapRow{padding:8px 3px;gap:4px}
+}
+@media(max-width:365px){
+ .familyBar .ic,.pairSlot>b{display:none}
+ .pairPath li{flex-direction:column}
+}
+

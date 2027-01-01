@@ -214,7 +214,10 @@ for(const q of qs.slice(index)){
   prepareWeekly(q);q.plays=0;q.selected=[];q.miss=false;q.manual=false;
   delete q.currentReader;delete q.heardBy
  }
- if(q.m===6&&q.answer)refreshFoodCards(q);
+ if(q.m===6&&q.answer&&!q.outcome&&((q.pairVersion!==1&&q.selected?.length>0)||q.stage>=3&&(!validPairing(q)||![scenes[q.idx].a,scenes[q.idx].b].includes(q.askId)))){
+  q.selected=[];q.pairVersion=1;resetExtras(q)
+ }
+if(q.m===6&&q.answer)refreshFoodCards(q);
  if(q.m===6&&q.answer&&q.opts?.length!==10){
   q.art=scenes[q.idx].art;q.opts=sceneCards(scenes[q.idx]);q.selected=[]
  }
@@ -993,42 +996,143 @@ function sceneRound(c){
 }
 const listenRows=['名詞','動詞'];
 
-const rowSelected=(q,g)=>q.selected.filter(i=>Math.floor(i/5)===g).length;
-const meterText=n=>'已選 '+n+' / 2 張';
+// Scene selection alternates actor and action. A pair may occur in either slot.
+function validPairing(q){
+ const pick=q.selected,t=scenes[q.idx];
+ if(!t||!q.opts||!pick||pick.length!==4||new Set(pick).size!==4)return false;
+ const words=pick.map(i=>q.opts[i]?.[0]);
+ return [t.a,t.b].every(id=>{
+  const {nouns,verbs}=topicOf(id);
+  return [0,2].some(j=>words[j]===nouns[nounOf(id)]&&words[j+1]===verbs[verbOf(id)])
+ })
+}
+function pairStep(q){
+ return !q.plays?1:q.stage===4?4:q.stage===3?3:2
+}
+function pairPath(q){
+ const stage=pairStep(q);
+ return '<ol class="pairPath" aria-label="練習步驟">'+['聽句子','配成對','答問題','說整句'].map((v,i)=>
+  `<li class="${i+1<stage?'done':''}" ${i+1===stage?'aria-current="step"':''}><b>${i+1<stage?'✓':i+1}</b>${v}</li>`).join('')+'</ol>'
+}
+function pairTitleLine(q){
+ const group=topicOf(scenes[q.idx].a);
+ if(!q.plays)return group.prompt;
+ if(q.miss)return '再想想，哪一組配在一起？';
+ return (q.selected.length<2?'第一組':'第二組')+' · '+group.hints[q.selected.length%2]
+}
 function listeningChoices(q){
- return '<div class="hearGroups">'+listenRows.map((title,g)=>{
-  const hint=topicOf(scenes[q.idx].a).hints[g];
-  const n=rowSelected(q,g);
+ const sel=q.selected,group=topicOf(scenes[q.idx].a);
+ const slot=j=>sel[j]==null?'<span class="blank">'+listenRows[j%2]+'</span>':
+  '<span aria-label="'+esc(q.opts[sel[j]][0])+'">'+pic(q.opts[sel[j]][1])+'</span>';
+ const tray=[0,2].map(j=>`<div class="pairSlot ${(sel.length>>1)*2===j?'now':''}"><b>${j/2+1}</b>${slot(j)}<i>→</i>${slot(j+1)}</div>`).join('');
+ return `<div class="pairTray" aria-live="polite">${tray}</div><div class="hearGroups pairGroups">`+listenRows.map((title,g)=>{
   const cards=q.opts.slice(g*5,g*5+5).map(([word,art],offset)=>{
-   const i=g*5+offset;
+   const i=g*5+offset,n=sel.indexOf(i);
    return btn('choose',pic(art)+(db.settings.labels?'<span>'+esc(word)+'</span>':''),'choice',i,
-    `aria-label="${esc(word)}" aria-pressed="${q.selected.includes(i)}" ${!q.plays?'disabled':''}`)
+    `aria-label="${esc(word)}" aria-pressed="${n>=0}" data-no="${n<0?'':1+(n>>1)}" ${!q.plays?'disabled':''}`)
   }).join('');
-  return `<section class="hearGroup" role="group" aria-labelledby="hearTitle${g}">
-  <div class="hearTitle"><h3 id="hearTitle${g}"><span>${title}</span>${hint}</h3><span class="rowMeter" role="status" aria-atomic="true" aria-label="${title}">${meterText(n)}</span></div>
+  return `<section class="hearGroup ${sel.length%2===g?'currentPick':''}" aria-labelledby="hearTitle${g}">
+  <div class="hearTitle"><h3 id="hearTitle${g}"><span>${title}</span>${group.hints[g]}</h3><span class="rowMeter">${sel.length%2===g?'點這排':'已選 '+sel.filter(n=>Math.floor(n/5)===g).length+' / 2'}</span></div>
   <div class="choices listenGrid">${cards}</div></section>`
- }).join('')+'</div>'
+ }).join('')+'</div><div class="pairUndo">'+btn('pairBack',I('redo')+'退一張','subtle','',''+(sel.length?'':'disabled'))+'<small>先點名詞，再點它的動作。</small></div>'
+}
+function paintPair(q){
+ save();
+ const title=$('#questionTitle'),area=$('#pairBoard');
+ if(!title||!area)return play();
+ const focus=area.contains(document.activeElement)?document.activeElement?.dataset?.v:null;
+ title.textContent=questionTitle(q);
+ area.innerHTML=listeningChoices(q);
+ if(focus&&/^\d$/.test(focus))area.querySelector('[data-v="'+focus+'"]')?.focus({preventScroll:true})
 }
 function chooseListening(q,i){
- if(q.outcome||!Number.isInteger(i)||!q.opts[i])return;
- const g=Math.floor(i/5),pos=q.selected.indexOf(i);
- if(pos!==-1)q.selected.splice(pos,1);
- else if(rowSelected(q,g)===2)return toast(listenRows[g]+'已選 2 張，再點一次可以取消。');
+ if(!q.plays||q.outcome||q.stage>=3||!Number.isInteger(i)||!q.opts[i])return;
+ q.pairVersion=1;
+ const pos=q.selected.indexOf(i);
+ if(pos!==-1)q.selected.length=pos;
+ else if(Math.floor(i/5)!==q.selected.length%2)return toast(q.selected.length%2?'再點一個動作。':'先選一個名詞。');
  else q.selected.push(i);
  q.miss=false;
- if(q.selected.length===4){
-  const chosen=new Set(q.selected.map(j=>q.opts[j][0]));
-  if(sceneTargets(scenes[q.idx]).every(w=>chosen.has(w)))return finish();
-  return miss()
+ if(q.selected.length<4)return paintPair(q);
+ if(!validPairing(q)){
+  q.tries++;q.selected=[];q.miss=true;
+  return paintPair(q)
  }
- save();
- // Retain keyboard focus, scroll position and the cards themselves between taps.
- const board=$('.hearGroups');
- if(!board)return play();
- board.querySelector('[data-v="'+i+'"]').setAttribute('aria-pressed',String(pos===-1));
- board.querySelectorAll('.rowMeter')[g].textContent=meterText(rowSelected(q,g));
- $('#questionTitle').textContent=questionTitle(q)
+ q.paired=q.tries||q.hints?'再試後配對':q.plays>1?'重聽後配對':'首次配對';
+ q.stage=3;
+ const t=scenes[q.idx];
+ q.askId=t.name===listenTopics[0].example?t.a:(Math.random()<.5?t.a:t.b);
+ save();play();
+ if(db.settings.autoPlay)speakExtra(pairPrompt(q))
 }
+function pairPrompt(q){
+ if(q.stage===4)return '請把剛才聽到的話完整說一次。';
+ const id=q.askId,g=topicOf(id),verb=g.verbs[verbOf(id)];
+ if(g.key==='food')return '哪一種食物要'+verb+'？';
+ return (g.key==='ride'?'哪一輛車在':'誰在')+verb+'？'
+}
+function speakExtra(text){
+ queueVoice(()=>say([text],false,ok=>{if(!ok)toast('這次沒有播放，請家長讀出畫面上的問題。')},false,true,true))
+}
+function oralStep(q){
+ const stage=q.stage,who=stage===3;
+ return `<section class="task spokenStep">${pairPath(q)}
+ <div class="promptNest">${I(who?'sound':'mic')}<h1 id="questionTitle">${esc(pairPrompt(q))}</h1>
+ <p>${who?'直接說給大人聽。':'想一想，兩組都要說到喔！'}</p>
+ <div class="row">${btn('askAgain',I('sound')+'聽問題','secondary')}${btn('listen','重聽含背景的原題','subtle')}</div>
+ ${clarifyButton(q)}</div>
+ <p class="hint">說完再交給大人，這裡不會錄音。</p>
+ ${btn('pairJudge','說完了，家長確認','primary',stage)}</section>`
+}
+function judgeStep(q,v){
+ if(q.stage!==+v||!validPairing(q)||q.outcome)return;
+ const who=q.stage===3;
+ const target=who?topicOf(q.askId).nouns[nounOf(q.askId)]:scenes[q.idx].name;
+ popup(who?'第 3 步 · 回答問題':'第 4 步 · 完整複述',`<div class="oralJudge">
+ <p>${esc(pairPrompt(q))}</p><h2>${esc(target)}</h2>
+ <p>${who?'說對名詞或用完整句回答都可以。':'請確認兩個名詞和各自的動作都說對，並照原句順序說完。'}</p>
+ ${['自己說對','提示後說對','還要練習'].map((x,i)=>btn('pairResult',x,i?'secondary':'primary',v+'|'+i)).join('')}
+ ${btn('pairRetry','讓孩子再試一次','subtle',v)}</div>`,'pairDialog')
+}
+function completeStep(q,v){
+ const [step,mark]=v.split('|').map(Number);
+ if(!modal.open||!modal.classList.contains('pairDialog')||q.outcome||step!==q.stage||![3,4].includes(step)||![0,1,2].includes(mark)||!validPairing(q))return;
+ const field=step===3?'spokenWho':'spokenAll';
+ q[field]=['自己說對','提示後說對','還要練習'][mark];
+ if(q['retry'+step]&&!mark)q[field]='再試後說對';
+ if(mark===1)q.hints++;
+ if(step===3){
+  close();q.stage=4;save();play();if(db.settings.autoPlay)speakExtra(pairPrompt(q));return
+ }
+ if(!mark&&(!q.expression||q.expression==='未觀察'))q.expression='完整句';
+ finish(q.spokenWho==='還要練習'||q.spokenAll==='還要練習')
+}
+function clarifyButton(q){
+ const n=(q.asked||0)+(q.prompted||0);
+ return '<div class="seekRepeat">'+btn('clarify',I('sound')+'請再說一次'+(n?' · '+n:''),'secondary')+'</div>'
+}
+function askRepeat(){
+ const q=qnow();if(!q?.plays||q.outcome||speaking||voiceWait||leadIn)return toast('請先聽完題目。');
+ popup('再聽一次原題',`<p>這次是誰提出的呢？選好後會重播原題。</p>
+ <div class="row">${btn('requestAgain','孩子主動要求','primary','asked')}${btn('requestAgain','大人提醒後要求','secondary','prompted')}</div>`,'askDialog')
+}
+function requestAgain(q,v){
+ if(!q?.plays||q.outcome||!modal.classList.contains('askDialog')||!modal.open||!['asked','prompted'].includes(v))return;
+ close();q[v]=(q[v]||0)+1;if(v==='prompted')q.hints++;
+ save();
+ if(q.topic==='find3'&&openTrain(q)){q.cardsReady=false;play()}
+ queueVoice(()=>hear())
+}
+function detailText(q){
+ return [q.paired?'配對 · '+q.paired:'',q.spokenWho?pairPrompt({...q,stage:3})+' '+q.spokenWho:'',q.spokenAll?'完整複述 · '+q.spokenAll:'',
+ q.asked?'主動要求重說 '+q.asked+' 次':'',q.prompted?'提醒後要求重說 '+q.prompted+' 次':'',
+ q.inSentence?'句中聽辨 · '+q.cues[0]:'',q.plusResult].filter(Boolean).join(' ／ ')
+}
+function resetExtras(q){
+ for(const k of ['plus','plusResult','stage','askId','paired','spokenWho','spokenAll','retry3','retry4'])delete q[k];
+ if(q.m===6&&q.expression)q.expression='未觀察'
+}
+
 function clausePic(i){
  const prefix=topicOf(i).key+':';
  return '<span class="clausePic">'+pic(prefix+nounOf(i))+pic(prefix+(5+verbOf(i)))+'</span>'
@@ -1043,12 +1147,12 @@ function sceneSetup(c){
  if(available.length>1)categories.push(['mix','混合']);
  return `${field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
  ${c.listenTopic==='mix'?'<p class="hint">各類輪流出題，每題只聽一類。</p>':''}
- <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
+ <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>先選名詞，再配上動作，共兩組</small></div></div>
  <p class="hint">${babble.custom()?'背景會播放你選的音檔。':'背景只有一位受訪者在聊種花。'}請聽清楚題目裡的兩組名詞和動詞。</p>
  <div class="testMix">${btn('testMix',I('sound')+'試聽等音量','secondary')+btn('testClean',I('sound')+'只聽原句','subtle')}</div>
  <div class="mixInfo"><b>指令與背景人聲等音量</b><span>0 dB SNR</span></div>
  <p class="hint mixDistance">請將喇叭放在距離聆聽者 <strong>1 公尺</strong> 的地方。指令和背景人聲由同一個喇叭播放。指令播放期間，兩者的平均音量相同，分貝差為 0 dB。這是音檔的混音設定，耳邊的實際分貝會受裝置和環境影響，需在現場量測。</p>
- <p class="hint">先用較小音量試聽。聽完後，每排各選 2 張，順序不限。再點一次可取消，選滿 4 張就會對答案。</p>
+ <p class="hint">兩組都配對正確，才能進入口答。接著聽問題、回答誰在做什麼，最後完整說出原句。請大人確認兩次口答。</p>
  <div class="noiseInput"><b id="noiseSource">${babble.description()}</b>
  ${btn('importCrowd','選擇音檔','secondary')+btn('clearCrowd','改用內建','subtle','',babble.custom()?'':'hidden')}
  <input type="file" hidden id="crowdFile" accept="audio/*,.m4a,.mp3,.wav"></div>
@@ -1151,11 +1255,13 @@ function winterSetup(topicKey,seriesItem,plan){
  }
  if(fourTask(cfg)){
   h+='<p class="sceneCue">'+workshopLine(cfg)+'</p>'+field('回答方式',chooser('trainMode',[['closed','閉鎖式 · 先看圖'],['open','開放式 · 先聽完']],cfg.trainMode));
+  h+=orderOption(cfg);
   guide=(cfg.trainMode==='open'?'先聽完整句，圖卡才會出現。':'先看圖，再聽完整句。')+(topic==='tile4'?
    '選一片磁力片和兩個動作，順序不限。完成整個回合就能玩磁力片拼拼樂。':
    '在兩種食物下方各選一個數字。答對就能把食物放進烤箱，烤好再餵小松鼠。')
  }
  if(['tile4','bake4','find3'].includes(topic)){
+  if(fourTask(cfg)&&cfg.sequence==='ordered')guide=topic==='tile4'?'先選磁力片，再依序點兩個動作。':'按照指令先後，依序選好兩種食物的數量。';
   const pool=d.pool.map((_,i)=>i).filter(i=>topic!=='find3'||group==='all'||d.pool[i].group===group);
   const examples=pool.map(i=>{
    const q=winterSpec(topic,i);prepareWinter(q);
@@ -1192,7 +1298,7 @@ function winterRound(c){
  const first=ids.slice(0,count);
  const rows=first.map(idx=>winterSpec(topic,idx,topic==='weather'&&skillMode==='talk'));
  if(topic==='find3')for(const q of rows){q.soundPlace=c.soundPlace;q.trainMode=c.trainMode==='closed'?'closed':'open'}
- if(fourTask(c))for(const q of rows)q.trainMode=c.trainMode||'closed';
+ if(fourTask(c))for(const q of rows){q.trainMode=c.trainMode||'closed';if(c.sequence==='ordered')q.ordered=true}
  // Let the child name the scene before hearing the target word in comprehension.
  return topic==='weather'&&skillMode==='both'?first.map(i=>winterSpec(topic,i,true)).concat(rows):rows
 }
@@ -1237,7 +1343,7 @@ function prepareWinter(q){
 function winterMode(q){
  switch(q.topic){
  case 'find3':return (q.trainMode==='closed'?'閉鎖式':'開放式')+' · 七選三 · '+(q.noInterview?'僅指令':q.soundPlace==='split'?'雙機 2 公尺':(q.soundPlace==='near'?'雙機模擬':'單機合播')+(q.threeVoice==='fixed'?' −6 dB':''));
- case 'tile4':case 'bake4':return (q.trainMode==='open'?'開放式':'閉鎖式')+' · 四項記憶';
+ case 'tile4':case 'bake4':return (q.trainMode==='open'?'開放式':'閉鎖式')+(q.ordered?' · 四項記憶 · 照順序':' · 四項記憶');
  default:return winterDeck(q).title+' · '+skillTitle(q)
  }
 }
@@ -1288,12 +1394,19 @@ function winterPick(q,i){
  if(waitingForWords(q))return;
  if(speaking)return toast('先聽完，再選喔！');
  const selected=q.selected;
- if(selected.includes(i))selected.splice(selected.indexOf(i),1);
+ if(q.ordered&&selected.includes(i))selected.splice(selected.indexOf(i));
+ else if(q.ordered&&q.topic==='tile4'&&i>=9&&!selected.length)return toast('先選一片磁力片。');
+ else if(q.ordered&&q.topic==='tile4'&&i<9)q.selected=[i];
+ else if(selected.includes(i))selected.splice(selected.indexOf(i),1);
  else if(q.topic==='tile4'&&i>=0&&i<14){
   if(i<9)q.selected=selected.filter(k=>k>=9);
   else if(selected.filter(k=>k>=9).length>=2)return toast('已選兩個動作，先取消一個。');
   q.selected.push(i)
  }else if(q.topic==='bake4'&&i>0&&i<16&&i%4){
+  if(q.ordered&&selected.some(k=>Math.floor(k/4)===Math.floor(i/4))){
+   q.selected=selected.map(k=>Math.floor(k/4)===Math.floor(i/4)?i:k);
+   q.miss=false;save();return play()
+  }
   const prev=selected.filter(k=>Math.floor(k/4)!==Math.floor(i/4));
   if(prev.length>=2)return toast('只要兩種食物，再點一次數字就能取消。');
   q.selected=[...prev,i]
@@ -1305,7 +1418,7 @@ function checkWinter(q){
  const [a,b,c,d]=winterDeck(q).pool[q.idx];
  const expected=q.topic==='tile4'?[a*3+b,9+c,9+d]:[a*4+b,c*4+d];
  if(q.selected.length!==expected.length)return;
- if(expected.every(i=>q.selected.includes(i)))finish();else miss()
+ if(solvedSequence(q,expected))finish();else miss()
 }
 function winterAnswer(q){
  if(q.topic==='queue')return lineScene(q);
@@ -1638,7 +1751,7 @@ if(q.m===4&&isNewWord(q.topic))return prepareWord(q);
 if(q.m===6){
  const t=scenes[q.idx];
  q.answer=[t.name];q.art=t.art;q.modelLine=t.name+'。';q.cues=[q.modelLine];q.n=1;
- q.opts=sceneCards(t);q.mixSeed=Math.random();
+ q.opts=sceneCards(t);q.mixSeed=Math.random();q.pairVersion=1;
  return
 }
 if(q.topic==='unit'){
@@ -1676,7 +1789,7 @@ return ''
 function weekResult(q){
 if(winterDeck(q))return '<div class="weeklyResult"><b>'+esc(q.modelLine)+'</b></div>'+(q.oral?'<p class="hint">這是一種說法，用自己的話說也可以。</p>':'');
 if(pastScene(q))return '<p class="hint">這題已更新，這次仍保留原本的作答紀錄。</p>';
-if(q.m===6)return '<p class="hint">再聽一次沒有背景聲的句子，跟著說說看。</p>';
+if(q.m===6)return '<p class="hint">按「只聽原句」可以聽沒有背景聲的示範。</p>';
 if(q.topic==='unit')return '<p class="hint">換你說一次「'+esc(q.answer[0])+'」。</p>';
 if(q.m===5)return `<p class="sentenceStart">${q.modelLine===stems[q.idx].example?sentence(stems[q.idx],q.answer[0]+'。'):esc(q.modelLine)}</p>`;
 if(q.m!==4)return '';
@@ -2431,6 +2544,7 @@ showPage('home',`${nav(true)}<main class="lobby">
 <p>${r?`${r.title}・第 ${r.i+1} 題，共 ${r.qs.length} 題`:'跟著小松鼠，<span>一起收集橡實！</span>'}</p>
 <div class="quick">${r?btn('resume',I('play')+'繼續練習','gold')+btn('discard','結束這回合','textBtn'):btn('quick',I('play')+'今日挑戰 <small>5 題</small>','gold')}</div>${rewards.link()}</section>
 ${weeklyStrip()}
+<div class="familyBar">${btn('plusMenu',I('cards')+'親子延伸遊戲','glass')}${btn('journal',I('book')+'雅文課後練習紀錄','glass')}</div>
 ${libraryTiles()}
 <nav class="extras">${btn('studio',I('mic')+'爸媽錄音','glass studioBtn')}${btn('review',I('bag')+'複習背包 <b class="reviewTotal">'+review+'</b>','glass')}${btn('custom',I('cards')+'自訂題庫','glass')}${sync.badge()}</nav>
 <div class="localNotice"><span class="saveWhere">${sync.note()}</span><a href="../">${I('home')} 遊戲大廳</a></div>
@@ -2443,7 +2557,7 @@ const selectField=(key,label,choices,value)=>`<div class="field"><label for="ui-
 function soundGroupUI(i){
 return `<div class="soundDemo">${sidesOf(i).map(j=>{
 const w=pairs[i][j];return btn('testWord',pic(pairs[i][j+1])+'<b>'+esc(w)+'</b><small>'+esc(readings[w])+'</small><small>'+esc(meanings[w]||w)+'</small>','soundTile',w)
-}).join('')}</div><p class="hint">點一張圖試聽。練習時只念粗體的字詞。</p>`
+}).join('')}</div><p class="hint">點圖可以單獨試聽這個詞。</p>`
 }
 
 // The original four-scene versions keep their IDs, pictures and audio.
@@ -2489,7 +2603,7 @@ function bookShelf(){
  popup(sprite(3)+'看圖說故事',`<div class="bookTabs">${makeTab('read','看圖說故事','book')}${makeTab('sort','圖卡排排看','cards')}</div>
  <div class="bookTools"><div class="orderLevel" role="group" aria-label="圖卡數量">${levels}</div>
  ${btn('randomBook',I('redo')+'幫我挑','luckyBook')}</div>
- <p class="bookGuide">${guide}</p>
+ <p class="bookGuide">${guide} 說完或排好後，可以收起圖片再說一次。</p>
  <div class="bookGrid">${cards}</div>`,'purple bookShelf')
 }
 function openBook(i){
@@ -2569,7 +2683,7 @@ function orderPlay(q){
  <div class="row">${btn('orderTell',I('sound')+'聽完整故事','secondary') }${btn('orderRedo',I('redo')+'再排一次','subtle')}</div>
  ${q.model?'<ol class="bookLines">'+orderText(q)+'</ol>':''}
  ${rewards.forecast()}
- <div class="row">${btn('storyDone',I('check')+'我說完了','primary')}${db.run.config.recorded?'':btn('nextOrder',acorn+'收下橡實，換個故事','secondary')}</div></section>`;
+ <div class="row">${btn('plusStart','收起圖片再說一次','primary')}${btn('storyDone',I('check')+'我說完了','primary')}${db.run.config.recorded?'':btn('nextOrder',acorn+'收下橡實，換個故事','secondary')}</div></section>`;
  const advice=q.clue?'看看有星星的圖。':q.wrong!=null?'想一想，在這之前還發生了什麼事？':q.selected.length?'排對了！繼續點下一張。':'照故事順序點圖，把圖卡送到下面。';
  return `<section class="orderGame">
  <div class="orderTop"><h1 id="questionTitle">${stepQuestion(q)}</h1>${pause}${btn('orderListen',I('sound')+'聽題目','secondary')}</div>
@@ -2722,9 +2836,9 @@ function trainConfig(config){
  const notice=cat==='我的題目'?'<p class="hint">只念自訂的詞。圖卡不足時會從其他類別補圖。</p>':'';
  const rule=level==='auto'?'從 1 個詞、3 張圖開始。每多記 1 個詞，就多 2 張圖。':ruleText(n);
  return categoryChoice(cat)+notice+answerChoice('trainMode',trainMode,true)+
-  field('一次記幾個名詞？',chooser('level',levels,level))+
+  orderOption(config)+field('一次記幾個名詞？',chooser('level',levels,level))+
   field('每回合題數',chooser('count',[3,5,10].map(n=>[n,n+' 題']),count))+
-  '<div class="lessonRule">'+rule+'<small>先點哪張都可以，找齊就答對！</small></div>'
+  '<div class="lessonRule">'+rule+'<small>'+(config.sequence==='ordered'?'從第一個名詞開始，照聽到的順序點圖。':'先點哪張都可以，找齊就答對！')+'</small></div>'
 }
 function startRecordingPractice(config){
  if(config.m!==2||config.recorded?.some(winterDeck))return newRun(config);
@@ -2800,12 +2914,14 @@ if(m===4){
 if(m===1){
 const ids=[16,17,18,19,14,...pairIds.filter(i=>i>=20),...pairIds.filter(i=>i<16&&i!==14)].filter(i=>pairIds.includes(i));
 h+=selectField('pair','相似音組合',[[-1,'全部混合'],...ids.map(i=>[i,pairTitle(i)])],pair);
+h+=field('想聽什麼？',chooser('soundForm',[['word','單詞'],['line','句中聽辨'],['both','先單詞，再短句']],cfg.soundForm||'word'));
 if(pair>=0)h+=soundGroupUI(pair);
+if(cfg.soundForm&&cfg.soundForm!=='word')h+='<p class="hint">短句會用系統朗讀。聽完，選出句子裡的那個詞。</p>';
 h+=field('每組練幾題？',chooser('n',[3,5,10].map(n=>[n,n+' 題']),cfg.n));
 h+=field('練習幾組？',chooser('sets',[1,2,3].map(n=>[n,n+' 組']),sets));
 rule=pair<0?'兩個音就二選一，三個音就三選一。':`從 ${sidesOf(pair).length} 張圖卡中選 1 張。`;
-if(db.settings.longTone)h+='<p class="hint">單音會拉長播放，雙字詞維持原速。</p>';
-rule+=` 這回合共 ${cfg.n*sets} 題。<small>每題重新抽，可能連續聽到同一個音。想再確認，可以多按幾次「再聽一次」。</small>`
+if(db.settings.longTone&&cfg.soundForm!=='line')h+='<p class="hint">單音會拉長播放，雙字詞維持原速。</p>';
+rule+=` 這回合共 ${cfg.n*sets*(cfg.soundForm==='both'?2:1)} 題。<small>每題重新抽，可能連續聽到同一個音。想再確認，可以多按幾次「再聽一次」。</small>`
 }
 if(m===2){
 if(cat==='我的題目'&&level!=='auto')cfg.level=String(Math.min(+level,Math.max(1,db.user.length)));
@@ -2850,7 +2966,7 @@ if(k==='topic'&&v==='unit'){cfg.n=4;cfg.range='focus'}
 if(k==='placeGroup'||k==='focus'||k==='topic')cfg.focusItem=-1;
 cfg[k]=['count','sets','n','pair','focus','focusItem'].includes(k)?Number(v):v;
 const y=modal.scrollTop;
-if(winterDeck(cfg))winterSetup();else setup(cfg.m,true);
+if(cfg.directExtra)extraSetup();else if(winterDeck(cfg))winterSetup();else setup(cfg.m,true);
 modal.scrollTop=y
 }
 document.addEventListener('change',e=>{if(e.target.dataset?.field)changeField(e.target.dataset.field,e.target.value)});
@@ -2881,7 +2997,7 @@ if(config.recorded){
 db.settings.reader=config.reader;
 qs=m===1&&config.soundMode?soundRound(config):config.recorded.map(x=>({...x}));
 }else if(rs){
-qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
+qs=rs.map(({r})=>({m:modeFor(r),word:r.name,pair:r.pair,side:r.side,seq:r.seq,directExtra:r.directExtra,ordered:r.ordered,inSentence:r.inSentence,trainMode:r.trainMode,trainCat:r.trainCat,level:r.lv,variant:0,idx:r.idx,week:r.week,topic:r.topic,item:r.item,soundPlace:r.soundPlace,planId:lessonOrigin(r)||undefined,oral:r.oral??(r.m>=4&&skillOf(r)==='speak'?true:undefined)}));
 }else if(m===0){
 if(config.quick){
 qs=guessRound(config,2,2);
@@ -2890,7 +3006,9 @@ qs.push(...guessRound(config,1,1,t?.name));
 }else qs=guessRound(config,level==='auto'?1:n,level==='auto'?1:sets,config.focusWord);
 }else if(m===1){
 qs=soundRound(config);
-}else if(m===2)qs=Array.from({length:count},()=>({m}));
+if(config.soundForm==='line')qs.forEach(q=>q.inSentence=true);
+if(config.soundForm==='both')qs=qs.concat(shuffle(qs.map(q=>({...q,inSentence:true}))));
+}else if(m===2)qs=Array.from({length:count},()=>({m,ordered:config.sequence==='ordered'}));
 else if(m===3)qs=bookQuestions(config);
 else qs=weeklyRound(config);
 qs=qs.filter(q=>playableQuestion(q)&&(q.m!==0||findWord(q.word)));
@@ -2906,12 +3024,15 @@ const w=questionWord(q);q.answer=[w.name];q.art=w.art;q.n=1;
 q.cues=w.clues.slice(0,4);
 q.opts=q.deck?.length===3?q.deck:guessCards([w]);
 }else if(m===1){
-const p=pairs[q.pair];q.answer=[p[q.side]];q.art=p[q.side+1];q.cues=q.answer;
+const p=pairs[q.pair];q.answer=[p[q.side]];q.art=p[q.side+1];q.cues=q.inSentence?[phraseFor(q)]:q.answer;
 q.n=1;q.opts=soundCards(q.pair,q.deck);
 }else if(m===2){
 prepareTrain(q,r);
 }else if(m===3)prepareStory(q);
 else prepareWeekly(q);
+if((q.directExtra||r.config.directExtra)&&[0,4,5,7].includes(gameOf(q))){
+ q.directExtra=true;q.skill='speak';return startExtra(q)
+}
 save();enterQuestion();
 }
 function upgradeRound(){
@@ -2940,7 +3061,7 @@ q.selected=[];
 }
 function asksOral(q){return !q.picture&&((q.m===0&&q.lv===2)||(q.m===5&&q.oral))}
 function practiceMore(r,q){
-if(r.config.level!=='auto')return;
+if(q.directExtra||r.config.level!=='auto')return;
 if(q.m===2){
 r.wins=q.outcome==='solo'?r.wins+1:0;
 if(r.wins>=2){r.level=Math.min(4,r.level+1);r.wins=0}
@@ -3336,8 +3457,7 @@ const babble=(()=>{
     q.background=background?'自選人聲':'單人訪談';
     q.currentReader=plan?(plan.person==='dad'?'爸爸':'媽媽'):'內建華語';
     family.remember(q,q.currentReader);
-    if(!unlockPictures(q))play();
-    else if(label)label.textContent='再聽一次'
+    play()
    };
    source.start();
    document.body.classList.add('talking');
@@ -3461,7 +3581,7 @@ const shortPrompts=new Map([
  ['這是一艘帆船。','boat-model']
 ]);
 // Sentence prompts and examples always follow the same voice settings as the other lessons.
-function say(lines,slow=false,done=()=>{},contrast=false,allowClip=true){
+function say(lines,slow=false,done=()=>{},contrast=false,allowClip=true,extension=false){
 stop();let t=token,i=0;
 const end=ok=>{if(t!==token)return;activeSpeech=null;speaking=false;document.body.classList.remove('talking');done(ok)};
 const clip=allowClip&&lines.length===1&&shortPrompts.get(lines[0]);
@@ -3470,7 +3590,7 @@ if(clip){
  return babble.playShort(clip,slow,ok=>{
   if(t!==token)return;
   if(ok)return end(true);
-  say(lines,slow,done,contrast,false)
+  say(lines,slow,done,contrast,false,extension)
  })
 }
 const clear=db.settings.clearSpeech,voice=preferredVoice();
@@ -3489,7 +3609,7 @@ speaking=true;document.body.classList.add('talking');
 const next=()=>{
  if(t!==token)return;
  if(i===lines.length)return end(true);
- const index=i,text=lines[i++],parts=window.ForestReadings?.plan(text);
+ const index=i,text=lines[i++],parts=window.ForestReadings?.plan(text,extension);
  const more=ok=>{
   if(t!==token)return;
   if(!ok||i===lines.length)return end(ok);
@@ -3557,8 +3677,10 @@ queueVoice(()=>say(lines,false,ok=>{if(!ok)toast('語音沒有載入。請檢查
 }
 const bgPieces=m=>`<div class="wave">${Array.from({length:9},(_,i)=>`<i style="--height:${[12,21,31,18,39,23,31,16,11][i]}px;--d:${i*.1}s"></i>`).join('')}</div>`;
 function modeType(q){
+if(q.directExtra)return '親子延伸 · 口說';
+if(q.m===1)return q.inSentence?'句中聽辨':'單詞聽辨';
 if(winterDeck(q))return winterMode(q);
-if(q.m===6)return topicOf(scenes[q.idx].a).title+' · '+(q.background||babble.description().split(' · ')[0])+' · 距離 1 公尺 · 等音量（0 dB SNR）';
+if(q.m===6)return (q.pairVersion?'配對與口說 · ':'')+topicOf(scenes[q.idx].a).title+' · '+(q.background||babble.description().split(' · ')[0])+' · 距離 1 公尺 · 等音量（0 dB SNR）';
 if(q.m===3)return q.order?'排排看 · '+q.order.length+' 張':'看圖說故事';
 if(q.m===0&&q.lv===2)return q.picture?'開放式 · 看圖提示':'開放式';
 if(speakingWord(q))return topics[q.topic]+' · 表達';
@@ -3566,7 +3688,7 @@ if(asksOral(q))return '口說接句';
 const n=q.answer.length;
 const info=n+' 個答案 · '+(q.opts?.length??countCards(n))+' 張';
 if(q.m===0)return '閉鎖式 · '+info;
-if(q.m===2)return (openTrain(q)?'開放式':'閉鎖式')+' · '+trainLabel(q.trainCat)+' · '+n+' 個詞';
+if(q.m===2)return (q.ordered?'照順序 · ':'')+(openTrain(q)?'開放式':'閉鎖式')+' · '+trainLabel(q.trainCat)+' · '+n+' 個詞';
 return q.m===4?topics[q.topic]+' · 理解 · '+info:info
 }
 let leadIn=null,resumePreview=null,shopArt;
@@ -3642,6 +3764,7 @@ if(qnow()?.topic==='find3'&&!qnow().outcome){
  if(window.Image&&!shopArt){shopArt=new Image();shopArt.src='checkout.webp'}
 }
 if(qnow()&&!qnow().answer)return prepare();
+if(qnow()?.plus?.active)return play();
 play();
 const q=qnow();
 if(!q||q.outcome||q.plays||q.manual||document.hidden||modal.open||leadIn)return;
@@ -3674,13 +3797,14 @@ afterPictures(w,()=>{
 })
 }
 function questionTitle(q){
+if(q.inSentence&&!q.miss)return '句子裡有哪一個詞？';
 if(winterDeck(q))return winterTitle(q);
 if((speakingWord(q)||q.m===4&&isNewWord(q.topic))&&q.plays&&!q.miss)return q.oral?'看圖說一說':q.topic==='difficulty'?'比一比，選一張圖':'聽一聽，找出一張圖';
-if(q.m===6)return q.miss?'再試一次，每排各選 2 張':q.plays?'找出聽到的詞，每排各選 2 張':topicOf(scenes[q.idx].a).prompt;
+if(q.m===6)return pairTitleLine(q);
 if(q.topic==='unit'&&q.plays&&!q.miss)return '哪張圖用這個量詞？';
 if(waitingForWords(q))return q.manual?'請家長讀出題目':'先聽，再找圖卡';
 const oral=asksOral(q);
-return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪裡？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?(q.answer.length>1?'找齊圖卡，順序不限':'找出聽到的圖卡'):'你聽到的是哪一個？'
+return q.miss?'再試試看，慢慢來！':q.manual?'請家長讀出題目':!q.plays?(oral?'準備好了嗎？':'先看圖，再聽題目'):q.m===5?(oral?'接著怎麼說？':'會發生什麼事？'):q.topic==='sort'?'在哪裡？':q.topic==='feeling'?'他是什麼心情？':oral?'你猜是什麼？':q.m===2?(q.ordered&&q.answer.length>1?'照聽到的順序點圖':q.answer.length>1?'找齊圖卡，順序不限':'找出聽到的圖卡'):'你聽到的是哪一個？'
 }
 // Keep the very same DOM nodes and order when the first sound starts.
 function unlockPictures(q){
@@ -3696,22 +3820,25 @@ const r=db.run,q=qnow();
 if(modal.open&&modal.classList.contains('checkoutRoom'))return;
 if(!leadIn||leadIn.q!==q||q.plays||q.outcome||modal.open)close();
 if(!r)return home();const m=q.m;
-const gameTitle=winterDeck(q)?winterDeck(q).title:m===3?books[bookOf(q.scene)].title:m===2?'記憶小火車':gameHeading(gameOf(q));family.prime(q);
+const gameTitle=q.directExtra?plusTitles[gameOf(q)][0]:winterDeck(q)?winterDeck(q).title:m===3?books[bookOf(q.scene)].title:m===2?'記憶小火車':gameHeading(gameOf(q));family.prime(q);
 const top=`${nav()}<main class="panel ${themes[gameOf(q)]}${m===3?' storyPanel'+(q.order?.length===6?' sixPanel':''):''}"><section class="stageHead"><h2>${m>=4?I(m===4?'cards':m===6?'sound':'book'):sprite(m)}<span>${gameTitle}</span></h2><span class="format">${modeType(q)}</span><b>${r.i+1} / ${r.qs.length}</b></section>
 <div class="track">${r.qs.map((s,i)=>`<span class="${r.i===i?'current':r.i>i?'filled':''}"></span>`).join('')}</div>`;
 let h;
-if(q.outcome)h=feedback(q);
+if(q.plus?.active)h=extraPlay(q);
+else if(q.outcome)h=q.directExtra?directFeedback(q):feedback(q);
+else if(m===6&&q.stage>=3)h=oralStep(q);
 else if(m===3)h=q.order?orderPlay(q):story(q);
 else{
 const oral=asksOral(q);
 const msg=questionTitle(q);
 const waiting=waitingForWords(q),preview=!q.plays&&!oral&&!waiting;
 const showTask=!waiting&&(q.plays||preview);
-h=`<div class="task${preview?' preview':''}">${family.label(q)}${fourTask(q)?'<p class="sceneCue">'+workshopLine(q)+'</p>':''}<h1 id="questionTitle">${msg}</h1>
+h=`<div class="task${preview?' preview':''}">${m===6?pairPath(q):''}${family.label(q)}${fourTask(q)?'<p class="sceneCue">'+workshopLine(q)+'</p>':''}<h1 id="questionTitle">${msg}</h1>
 <div class="listenRow">${btn('listen',I('sound')+`<span id="listenLabel">${q.plays?'再聽一次':'聽題目'}</span>`+bgPieces(m),'listen')}${(showTask||openTrain(q)&&q.plays)&&m!==6?btn('slow','<span class="slowTurtle" aria-hidden="true">🐢</span>慢慢說','secondary'):''}</div>
 ${m===5?speechStatus:''}
 ${q.interviewError?'<p class="hint" role="status">聲音未能播放。請檢查音量和網路，再按「聽題目」。</p>':q.manual?'<p class="hint">語音尚未播出，請按「聽題目」重試，或到設定選擇「改用真人備援並試聽」。</p>':''}
 ${showTask?weekLead(q):''}${showTask?(oral?oralUI(q):choices(q)):`<p class="intro">${q.topic==='find3'?'先聽完，再從七張圖中找出三樣。':fourTask(q)?'聽完指令，圖卡就會出現。':['仔細聽線索，再來猜猜看。','聽一個詞，點一下對的圖。','聽完所有詞，圖卡才會出現。','','聽完題目，選一張圖卡。','聽聽看，接著會怎麼樣？'][m]}</p>`}
+${q.plays&&(q.topic==='find3'||m===6)?clarifyButton(q):''}
 <div class="assist">${q.topic==='find3'?'':m===6?btn('studioHere',I('mic')+'錄這題','subtle'):btn('parent',I('book')+'家長讀題','subtle')}${showTask&&m===0&&!q.hints?btn('hint','多一個提示','subtle'):''}${q.plays&&oral?btn('picture',m===0?closedTitle:'看圖選答案','subtle'):''}${showTask?btn('reveal',speakingWord(q)?'一起看示範':'一起看答案','subtle'):''}</div>
 ${q.plays&&q.m!==3?`<div class="effort">${[q.plays>1?'重聽 '+(q.plays-1)+' 次':'',q.slow?'已慢聽':'',q.hints?'有提示':'',q.tries?'再試 '+q.tries+' 次':''].filter(Boolean).join(' · ')}</div>`:''}</div>`;
 }
@@ -3730,10 +3857,10 @@ function openCheckout(q){
 }
 function choices(q){
 if(winterDeck(q)&&q.oral)return winterSpeaking(q);
-if(q.topic==='tile4')return tileWorkshop(q);
-if(q.topic==='bake4')return bakeTray(q);
+if(q.topic==='tile4')return orderHint(q)+tileWorkshop(q);
+if(q.topic==='bake4')return orderHint(q)+bakeTray(q);
 if(speakingWord(q))return describeWord(q);
-if(q.m===6)return listeningChoices(q);
+if(q.m===6)return '<div id="pairBoard">'+listeningChoices(q)+'</div>';
 const memory=q.m===2||q.topic==='find3';
 const rail=memory?`<div class="rail"><span class="chip" role="status">已選 ${q.selected.length} / ${q.answer.length} 張</span>${q.answer.map((_,i)=>`<div class="slot" aria-hidden="true">${q.selected[i]!=null?pic(q.opts[q.selected[i]][1]):''}</div>`).join('')}${btn('undoSel',I('redo'),'round','','aria-label="取消最後一張" '+(q.selected.length?'':'disabled'))}</div>`:'';
 const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）','subtle'):'';
@@ -3795,7 +3922,7 @@ const q=qnow(),w=questionWord(q);q.hints++;q.extra=w.clues.find(c=>!family.shown
 function choose(i){
 if(!qnow()?.plays||waitingForWords(qnow()))return;
 if(qnow()?.topic==='find3'&&(speaking||voiceWait||modal.open))return;
-if(speaking&&qnow()?.m===6)return toast('先聽完這句話。');
+if((speaking||voiceWait||leadIn)&&(qnow()?.m===6||qnow()?.inSentence))return toast('先聽完這句話。');
 if(speaking&&qnow()?.m===2)return toast('先聽完所有詞，再開始點圖。');
 stop();const q=qnow();
 if(q?.m===6)return chooseListening(q,i);
@@ -3805,7 +3932,7 @@ if(q.selected.length<q.answer.length){save();play();return}
 if(q.m===2||q.topic==='find3'){
  // Match the selected pictures without changing the spoken sequence or saved cues.
  const chosen=new Set(q.selected.map(v=>q.opts[v][0]));
- if(chosen.size===q.answer.length&&q.answer.every(word=>chosen.has(word)))return finish();
+ if(chosen.size===q.answer.length&&q.answer.every((word,i)=>q.ordered?q.opts[q.selected[i]][0]===word:chosen.has(word)))return finish();
 }else if(q.selected.every((v,j)=>q.opts[v][0]===q.answer[j]))return finish();
 miss();
 }
@@ -3829,9 +3956,11 @@ function praise(){
 }
 function finish(learn=false){
 close();const q=qnow();
+if(q.m===6&&!learn&&(q.stage!==4||!validPairing(q)||!q.spokenWho||!q.spokenAll||q.spokenWho==='還要練習'||q.spokenAll==='還要練習'))return;
 q.outcome=q.m===3?'story':learn?'learn':q.hints||q.tries||q.picture?'help':q.plays>1||q.slow?'repeat':'solo';
 if(q.object)q.naming??='未觀察';
 q.expression??='未觀察';q.clear??='未觀察';save();play();
+if(q.directExtra)return;
 if(!learn&&q.topic==='find3'){
  queueVoice(()=>babble.playShort('bravo',false,()=>document.body.classList.remove('talking')),'聽鼓勵')
 }else if(!learn&&q.m!==3)praise();
@@ -3842,6 +3971,8 @@ const past=pastScene(q);
 let ans=winterDeck(q)?winterAnswer(q):past?`<p>${esc(q.answer[0])}</p>`:m===6?sceneResult(scenes[q.idx]):s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
 return `<section class="feedback">${q.outcome==='learn'?'':rewards.applause()}<h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):speakingWord(q)?(q.outcome==='learn'?'一起說說看！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
 ${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
+${detailText(q)?'<p class="extraResult">'+esc(detailText(q))+'</p>':''}
+${extraLink(q)}
 <div class="row"><b class="chip">${skillTitle(q)} · ${resultText(q)}</b>${past?'':btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':q.topic==='find3'?(q.soundPlace==='mixed'?'再聽合音':'再聽指令'):s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
 ${m===5?speechStatus:''}
 ${q.order?`<ol class="bookLines">${orderText(q)}</ol>`:s?`<p>${tales[q.scene][3]}</p>`:''}
@@ -3856,7 +3987,7 @@ ${rewards.forecast()}
 }
 function record(withPrize=false,after=null){
 stop();
-const r=db.run,q=qnow();if(!q?.outcome||q.topic==='find3'&&modal.open)return;
+const r=db.run,q=qnow();if(!q?.outcome||q.plus?.active||q.topic==='find3'&&modal.open)return;
 let name=q.m===5?q.modelLine:q.recordLabel|| (q.object?q.object.name+' · '+q.answer[0]:q.answer.join('、'));
 let k=q.m===1&&q.pair>=16?'1:'+q.pair+':'+name:q.m>=4?[q.m,q.week,q.topic,q.idx,q.item].join(':'):q.m+':'+name;
 if(speakingWord(q))k+=':talk';
@@ -3866,8 +3997,12 @@ if(q.topic==='find3'&&q.trainMode==='closed')k+=':closed';
 if(q.topic==='find3'&&q.audioVersion===2)k+=':distance';
 if(q.topic==='find3'&&q.audioVersion===3)k+=q.noInterview?':dry':':device';
 if(q.topic==='sort'&&q.object?.question)k+=':'+q.object.name;
+if(q.m===6&&q.pairVersion)k+=':paired';
+if(q.directExtra)k+=':plus';
+if(q.inSentence)k+=':sentence';
+if(q.ordered)k+=':ordered';
 if(q.m===6&&/南瓜|煮一煮/.test(name))k+=':'+name;
-const x={session:r.id,skill:skillOf(q),planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+const x={session:r.id,skill:skillOf(q),detail:detailText(q)||undefined,ordered:q.ordered||undefined,inSentence:q.inSentence||undefined,directExtra:q.directExtra||undefined,planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
 if(withPrize)rewards.earn(x);
 const bonus=withPrize&&q.topic!=='find3'&&bonusKind(r,q);
 db.log.push(x);sync.newLog(x);
@@ -3892,8 +4027,8 @@ ${rewards.link()}
 <p>${esc(r.title)} · ${list.length} 題${list[0].m!==3?'，首次答對 '+n+' 題':'，故事說完囉！'}</p>
 ${skillCards(list)}
 ${reviewN?'<p>需要再練的題目已放進複習背包。</p>':''}
-<div class="row">${btn('home','回首頁','secondary')}${[0,2].includes(next.m)&&next.cat&&next.cat!=='全部'&&!next.recorded&&!r.retry?btn('mixNext','接著混合練習','primary'):''}${bookAgain(r)}${!r.retry?btn('again','再玩一回合','primary'):btn('review','複習背包','primary')}</div>
-${logRows(list)}<div class="row">${btn('copyRound','複製本回合紀錄','subtle',r.id)}</div></main>`);
+<div class="row">${btn('home','回首頁','secondary')}${!next.directExtra&&[0,2].includes(next.m)&&next.cat&&next.cat!=='全部'&&!next.recorded&&!r.retry?btn('mixNext','接著混合練習','primary'):''}${bookAgain(r)}${!r.retry?btn('again','再玩一回合','primary'):btn('review','複習背包','primary')}</div>
+${logRows(list)}<div class="row">${btn('journal',I('book')+'雅文課後練習紀錄','secondary')}${btn('copyRound','複製本回合紀錄','subtle',r.id)}</div></main>`);
 cfg=next;
 }
 function playbackControls(s){
@@ -4005,7 +4140,7 @@ if(editIdx===-1)db.user.push(obj);else db.user[editIdx]=obj;
 save();custom();toast('題目已儲存');modal.scrollTop=modal.scrollHeight;
 });
 function logRows(list){
-return `<div class="rows">${list.map(x=>`<div class="logrow"><b>${esc(placeLabel(x))}</b><strong>${skillTitle(x)} · ${resultText(x)}</strong><span>${esc([x.date,modes[gameOf(x)],lessonOrigin(x)?'課程 '+lessonOrigin(x):'',x.type,x.reader?'出題聲音 '+x.reader:'',x.plays>1?'重聽 '+(x.plays-1)+' 次':'',x.slow?'慢聽':'',x.tries?'再試 '+x.tries+' 次':'',x.hints?'提示 '+x.hints+' 次':'',x.naming&&x.naming!=='未觀察'?'物品命名 '+x.naming:'',x.expression==='未觀察'?'':x.expression,x.clear==='未觀察'?'':x.clear].filter(Boolean).join(' · '))}</span>${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`
+return `<div class="rows">${list.map(x=>`<div class="logrow"><b>${esc(placeLabel(x))}</b><strong>${skillTitle(x)} · ${resultText(x)}</strong><span>${esc([x.date,modes[gameOf(x)],lessonOrigin(x)?'課程 '+lessonOrigin(x):'',x.type,x.reader?'出題聲音 '+x.reader:'',x.plays>1?'重聽 '+(x.plays-1)+' 次':'',x.slow?'慢聽':'',x.tries?'再試 '+x.tries+' 次':'',x.hints?'提示 '+x.hints+' 次':'',x.naming&&x.naming!=='未觀察'?'物品命名 '+x.naming:'',x.expression==='未觀察'?'':x.expression,x.clear==='未觀察'?'':x.clear].filter(Boolean).join(' · '))}</span>${x.detail?'<p>'+esc(x.detail)+'</p>':''}${x.note?`<p>${esc(x.note)}</p>`:''}</div>`).join('')}</div>`
 }
 function daysBack(n){let d=new Date();d.setDate(d.getDate()-n);return day(d)}
 function filtered(){return db.log.filter(x=>x.date>=daysBack(period-1)&&(repFilter<0||gameOf(x)===repFilter)&&(repSkill==='all'||skillOf(x)===repSkill))}
@@ -4016,7 +4151,7 @@ let d=daysBack(period-1-i),sub=score.filter(x=>x.date===d),a=sub.filter(x=>x.out
 return `<div class="bar" aria-label="${d} 首次答對 ${a} 題，共 ${total} 題" title="${d}　${a}/${total}"><small>${period===7&&total?Math.round(a/total*100)+'%':''}</small><div class="stick"><i style="height:${total?a/total*100:0}%" class="${total?'has':''}"></i></div><small>${period===7?d.slice(5).replace('-','/'):i%7===0?d.slice(-2):''}</small></div>`
 }).join('');
 const tagStats=(k)=>[...new Set(list.map(x=>x[k]))].filter(a=>a&&a!=='未觀察').map(a=>`${a} ${list.filter(x=>x[k]===a).length} 題`).join('、')||'尚無觀察';
-popup(I('chart')+'練習紀錄',`<div class="row left">${chooser('period',[[7,'近 7 天'],[14,'近 14 天'],[30,'近 30 天']],period)}</div>
+popup(I('chart')+'練習紀錄',`<div class="row left">${btn('journal',I('book')+'雅文課後練習紀錄','secondary')}${chooser('period',[[7,'近 7 天'],[14,'近 14 天'],[30,'近 30 天']],period)}</div>
 ${field('練習能力',chooser('repSkill',[['all','全部能力'],['listen','理解'],['speak','表達'],['order','排序']],repSkill))}
 ${field('篩選遊戲',chooser('filter',[[-1,'全部'],...modes.map((a,i)=>[i,a])],repFilter))}
 ${!list.length?`<div class="empty">${I('chart')}<b>這段時間沒有符合條件的紀錄</b>可以更換篩選條件，或收下橡實後再查看。</div>`:`<div class="numbers"><div><b>${list.length}</b>完成題數</div><div><b>${score.length?n+'/'+score.length:'—'}</b>首次答對</div><div><b>${observed.length}</b>清晰度觀察</div></div>
@@ -4031,7 +4166,7 @@ ${db.log.length?`<div class="row">${btn('allCsv','匯出所有紀錄','subtle')}
 <p class="hint">只計入收下橡實的題目。${localPrivacy}複製後需自行貼給老師。</p>`,'report');
 }
 function sheet(list){
-return [['日期','時間','遊戲','題目','方式','出題聲音','結果','重聽次數','慢聽','再試次數','額外提示','口語表達','發音清晰度','觀察筆記','物品命名','練習能力','課程週次（週一）'],...list.map(r=>[r.date,new Date(r.time).toLocaleTimeString('zh-TW',{hour12:false}),modes[gameOf(r)],placeLabel(r),r.type,r.reader||'',resultText(r),Math.max(0,r.plays-1),r.slow?'有':'無',r.tries,r.hints,r.expression,r.clear,r.note,r.naming||'',skillTitle(r),lessonOrigin(r)])];
+return [['日期','時間','遊戲','題目','方式','出題聲音','結果','重聽次數','慢聽','再試次數','額外提示','口語表達','發音清晰度','觀察筆記','物品命名','練習能力','課程週次（週一）','延伸練習與分階段表現'],...list.map(r=>[r.date,new Date(r.time).toLocaleTimeString('zh-TW',{hour12:false}),modes[gameOf(r)],placeLabel(r),r.type,r.reader||'',resultText(r),Math.max(0,r.plays-1),r.slow?'有':'無',r.tries,r.hints,r.expression,r.clear,r.note,r.naming||'',skillTitle(r),lessonOrigin(r),r.detail||''])];
 }
 function csv(list){
 const quote=c=>'"'+String(c).replace(/^([\s]*[=+@\-])/,'’$1').replace(/"/g,'""')+'"';
@@ -4040,7 +4175,7 @@ let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',
 }
 async function copy(list){
 let scores=list.filter(x=>x.m!==3),n=scores.filter(x=>x.outcome==='solo').length;
-const txt=['【聽聽森林・親子練習】',list[0].date+' 至 '+list.at(-1).date+'　共 '+list.length+' 題',scores.length?'首次答對 '+n+'/'+scores.length+' 題（故事不計）':'看圖說故事',...skillBreakdown(list).filter(x=>x.count).map(x=>x.label+' '+x.count+' 題，'+x.detail),...list.map(r=>[r.date,modes[gameOf(r)],skillTitle(r),placeLabel(r),r.type,r.reader||'',resultText(r),r.naming&&r.naming!=='未觀察'?'物品命名 '+r.naming:'',r.expression==='未觀察'?'':r.expression,r.clear==='未觀察'?'':r.clear,r.note].filter(Boolean).join(' · '))].join('\n');
+const txt=['【聽聽森林・親子練習】',list[0].date+' 至 '+list.at(-1).date+'　共 '+list.length+' 題',scores.length?'首次答對 '+n+'/'+scores.length+' 題（故事不計）':'看圖說故事',...skillBreakdown(list).filter(x=>x.count).map(x=>x.label+' '+x.count+' 題，'+x.detail),...list.map(r=>[r.date,modes[gameOf(r)],skillTitle(r),placeLabel(r),r.type,r.reader||'',resultText(r),r.naming&&r.naming!=='未觀察'?'物品命名 '+r.naming:'',r.expression==='未觀察'?'':r.expression,r.clear==='未觀察'?'':r.clear,r.detail,r.note].filter(Boolean).join(' · '))].join('\n');
 try{await navigator.clipboard.writeText(txt);toast('已複製，可貼給老師。')}catch{popup('複製練習紀錄',`<p>請選取下方文字複製。</p><textarea readonly rows="10">${esc(txt)}</textarea>`);modal.querySelector('textarea').select()}
 }
 function startReview(rs){
@@ -4085,6 +4220,7 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
 if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
+if(e.isTrusted&&a==='requestAgain'&&q?.topic==='find3')babble.primePlayer();
 if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume|sample)$/.test(a)))babble.primePlayer();
 const fixedAudio=q?.topic==='find3'||(cfg?.topic==='find3'&&['go','again','replace'].includes(a));
 if(e.isTrusted&&!fixedAudio&&!primed&&/^(?:compareSentences|go|again|quick|resume|replace|setup|lesson|settings|openBook|randomBook|reviewGo|oneReview|listen|slow|test|testWord|compare|hearModel|prompt|example|askWord|sample|orderListen|orderTell|orderLine|playCustom|startRecordedTrain|familySingle|familyRound|familyBoth|next)$/.test(a))primeSpeech();
@@ -4092,6 +4228,20 @@ if(sync.click(a,v)||family.click(a,v))return;
 if(a.startsWith('order'))return arrange(q,a,v);
 if(winterDeck(q)&&!q.plays&&['right','wrong','assistRight','reveal'].includes(a))return;
 switch(a){
+case 'pairBack':if(q.m===6&&!q.outcome&&q.stage==null&&!speaking){q.selected.pop();paintPair(q)}return;
+case 'askAgain':return speakExtra(pairPrompt(q));
+case 'pairJudge':return judgeStep(q,v);
+case 'pairResult':return completeStep(q,v);
+case 'pairRetry':if(+v===q.stage&&modal.open){q['retry'+v]=true;q.tries++;save();close();play()}return;
+case 'clarify':return askRepeat();
+case 'requestAgain':return requestAgain(q,v);
+case 'directStart':return directStart();
+case 'plusStart':return startExtra(q);
+case 'plusAct':return handleExtra(q,v);
+case 'journal':return journal.open();
+case 'journalAct':return journal.action(v);
+case 'plusMenu':return plusMenu();
+case 'plusGo':return goExtra(+v);
 case 'home':return home();
 case 'close':return close();
 case 'resume':return enterQuestion();
@@ -4182,7 +4332,7 @@ case 'medalPage':return rewards.turnPage(+v);
 case 'arcadeStart':return rewards.start(+v);
 case 'arcadePlay':return rewards.playFilm(+v);
 case 'arcadeTap':return rewards.tap(v);
-case 'revert':if(q.topic==='find3')delete q.shopDone;if(openTrain(q))q.cardsReady=false;q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
+case 'revert':resetExtras(q);if(q.topic==='find3')delete q.shopDone;if(openTrain(q))q.cardsReady=false;q.outcome=null;q.hints++;q.selected=[];q.miss=false;save();return play();
 case 'revisit':q.outcome=null;save();return play();
 case 'settings':return settings();
 case 'backupTest':return testBackup();
@@ -4290,7 +4440,7 @@ return q.answer.map(wordId)
 }
 function plan(q,part){
 const pref=source(),index=db.run?.i||0;
-if(pref==='system'||!ready||failed)return null;
+if(q.inSentence||pref==='system'||!ready||failed)return null;
 const people=pref==='both'?(index%2?['mom','dad']:['dad','mom']):[pref];
 const need=keyList(q,part);
 const person=people.find(p=>need.every(key=>has(p,key)));
@@ -4351,7 +4501,7 @@ stop();
 const p=plan(q,part),mark=part!=='answer';
 function useSystem(){
 if(mark)q.currentReader='系統';
-say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},q.m===1);
+say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},q.m===1&&!q.inSentence,true,!!q.inSentence);
 
 }
 if(!p)return useSystem();
@@ -4403,6 +4553,7 @@ function storyVoice(q,j){
 speak(q,[tales[q.scene][j]],false,ok=>{if(!ok)toast(q.order?q.cues[0]:'請家長朗讀畫面上的句子。')},j)
 }
 function answer(q){
+if(q.inSentence)return speakExtra(q.cues[0]);
 if(q.m===3)return storyVoice(q,3);
 if(q.m>=4)return say([q.modelLine],false,ok=>{if(!ok)toast('請家長朗讀示範句。')});
 speak(q,[q.answer.join('，')],false,ok=>{if(!ok)toast('請家長念出答案。')},'answer')
@@ -5181,6 +5332,379 @@ document.addEventListener('visibilitychange',()=>{
 return {start,badge,click,note,mark,newLog,rememberClip,changeWord,clearProgress,forgetScreen,
  warning:()=>room?'這項刪除也會同步到家庭的其他裝置。':'',id:()=>V&&window.crypto?.getRandomValues?V.uid():undefined,paired:()=>!!room,device:()=>room?roles[role]:'本機版'}
 })();
+
+// Two contexts for each sound. Keep the original phoneme cards and IDs.
+const phrasePairs={
+ 牛奶:'早餐喝牛奶|杯子裡有牛奶',牛腩:'今天吃牛腩|碗裡有牛腩',
+ 兔子:'兔子愛吃草|兔子跳過去',肚子:'我的肚子餓了|摸摸肚子',
+ 帽子:'他戴上帽子|帽子被風吹走了',襪子:'他穿上襪子|襪子洗好了',
+ 包子:'他想吃包子|包子好大',刀子:'大人在用刀子|刀子在廚房',
+ 山:'我們去爬山|山上有樹',三:'他有三個球|一二三',
+ 魚:'我畫了一條魚|魚在水裡游',雨:'外面下雨了|雨停了',
+ 小狗:'小狗汪汪叫|小狗跑來了',小手:'洗洗小手|小手拿著筆',
+ 書包:'他背上書包|書包在椅子上',麵包:'他吃麵包|麵包好香',
+ 水餃:'我喜歡吃水餃|水餃煮好了',睡覺:'他想睡覺了|小熊在睡覺',
+ 梨子:'我吃了一個梨子|梨子好甜',椅子:'我坐在椅子上|椅子在旁邊',
+ 貓:'小貓在睡覺|貓會喵喵叫',帽:'我戴著草帽|他的帽子是紅色的',
+ 雞:'小雞在吃米|我看到一隻雞',七:'七個小朋友|我有七本書',
+ 湯:'湯好燙|碗裡有湯',糖:'糖好甜|我有一顆糖',
+ 船:'小船在海上|我們去搭船',床:'他在床上睡覺|床上有枕頭',
+ 桃子:'桃子好甜|樹上有桃子',猴子:'猴子愛吃香蕉|猴子在樹上',
+ 藍:'天空是藍色的|我畫了藍色的海',狼:'狼來了|狼在山上',
+ 裡:'球在盒子裡|球在房間裡',米:'這是一粒米|小雞愛吃米',你:'這個給你|你在做什麼',
+ 梨:'那個梨好甜|我想吃梨',泥:'他在玩泥巴|鞋子上有泥巴',迷:'小狗迷路了|小兔迷路了',
+ 饅:'他在吃饅頭|白色的饅頭',男:'男孩在踢球|男生在排隊',
+ 盤:'盤子在桌上|我拿了一個盤子',螃:'螃蟹有大夾子|我看到一隻螃蟹',
+ 妹:'妹妹在畫畫|我陪妹妹玩',內:'他在門內|他在室內玩',累:'我好累|跑步好累',
+ 糕:'生日吃蛋糕|蛋糕好香',包:'我的包包在這裡|包包在桌上',刀:'大人用刀切菜|刀子很利',
+ 肚:'肚子餓了|他摸摸肚子',兔:'小兔跳一跳|我喜歡小兔',褲:'他穿上褲子|褲子洗好了',
+ 老:'老先生在看書|他是一位老人',好:'他說好棒|今天好開心',飽:'我吃飽了|他吃得好飽',
+ 飛:'蝴蝶在飛|氣球飛走了',杯:'桌上有杯子|他拿起杯子',
+ 豬:'小豬在吃飯|我畫了一隻豬',書:'我有一本書|爸爸在看書'
+};
+function phraseFor(q){
+ const word=pairs[q.pair][q.side],pool=phrasePairs[word].split('|');
+ const index=q.phraseIndex??(q.phraseIndex=Math.random()<.5?0:1);
+ return pool[index]+'。'
+}
+function orderOption(c){
+ return field('要照順序嗎？',chooser('sequence',[['any','順序不限'],['ordered','照聽到的順序']],c.sequence||'any'))
+}
+function orderHint(q){
+ if(!q.ordered)return '';
+ const items=q.selected.map(i=>q.topic==='tile4'?(i>=9?toolsForTiles[i-9]:shades[Math.floor(i/3)]+forms[i%3]):measureFood(Math.floor(i/4),i%4)+treats[Math.floor(i/4)][0]);
+ return '<p class="sortTrail" role="status">'+(items.length?items.join(' → '):q.topic==='tile4'?'先選磁力片，再照順序點動作。':'照聽到的順序選食物和數量。')+'</p>'
+}
+function solvedSequence(q,expected){
+ return q.selected.length===expected.length&&expected.every((v,i)=>q.ordered?q.selected[i]===v:q.selected.includes(v))
+}
+
+// Parent and child extensions use the current turn so a round earns one acorn per question.
+const plusTitles=[
+ ['換我出題','我來說線索，換大人猜'],
+ ['句中聽辨','聽短句，找出相似音'],
+ ['照順序找','照聽到的順序選圖'],
+ ['收圖說故事','先排圖，再收起來重說'],
+ ['生活找一找','換個地方，試著用同一個詞'],
+ ['換一換，說一說','換角色、位置和物品來造句'],
+ ['誰在做什麼','配成兩組，再回答、複述'],
+ ['心情小偵探','說原因、說需要、想辦法']
+];
+function plusMenu(){
+ const cards=plusTitles.map(([title,caption],i)=>btn('plusGo',sprite(i)+'<span><small>'+modes[i]+'</small><b>'+title+'</b><em>'+caption+'</em></span>','plusTile '+themes[i],i)).join('');
+ popup(I('cards')+'親子延伸遊戲','<div class="plusGrid">'+cards+'</div><p class="hint">口說由家長確認。練習結束後，記得收下橡實，把這次表現存進紀錄。</p>','plusMenu')
+}
+function goExtra(game){
+ if(game===1){setup(1);cfg.soundForm='line';return setup(1,true)}
+ if(game===2){openSeries('train');cfg.sequence='ordered';return setup(2,true)}
+ if(game===3){cfg={m:3,bookMode:'sort',level:'0',length:3};return bookShelf()}
+ if(game===6)return openSeries('noise');
+ if(![0,4,5,7].includes(game))return;
+ cfg={game,m:game===0?0:4,level:game===0?'2':'0',directExtra:true,count:3,cat:'全部',focusWord:'',n:3,sets:1,topic:({4:'unit',5:'queue',7:'context'})[game],range:'all',group:'all',focus:-1,skillMode:'cards'};
+ extraSetup()
+}
+function extraSetup(){
+ const {game,cat,topic}=cfg;
+ const [title,caption]=plusTitles[game];
+ let h='<p class="intro">'+caption+'。</p>';
+ if(game===0){
+  h+=categoryChoice(cat)+selectField('focusWord','第一個詞（選填）',[['','隨機選詞'],...bank().filter(t=>cat==='全部'||t.cat===cat).map(t=>[t.name,t.name])],cfg.focusWord);
+  h+='<p class="hint">先請大人閉眼，讓孩子看小祕密。藏好圖卡、說線索，再把螢幕交給大人猜。</p>'
+ }else if(game===4){
+  h+=field('練習主題',chooser('topic',[['unit','生活量詞'],['shop','店家與場所'],['texture','觸覺'],['weather','天氣'],['difficulty','簡單和難']],topic));
+  h+='<p class="hint">先看圖，想想另一個使用這個詞的情境，再換孩子出任務。沒有實物也可以用想像的。</p>'
+ }else if(game===5){
+  h+=field('句型',chooser('topic',[['queue','前後、中間'],['causePlay','因為…所以…'],['thenPlay','應該…要不然…']],topic));
+  h+='<p class="hint">每題有兩次變化。先回答，再換一組角色或物品試試看。</p>'
+ }else{
+  h+=selectField('focus','第一個情境（選填）',[[-1,'隨機'],...expressions.map(t=>[t.id,t.event])],cfg.focus);
+  h+='<p class="hint">情緒可以有不同解讀。先讓孩子自己說，再一起想怎麼做。</p>'
+ }
+ h+=field('每回合題數',chooser('count',[1,3,5].map(n=>[n,n+' 題']),cfg.count));
+ popup(sprite(game)+title,h+'<div class="cta">'+btn('directStart',I('play')+'開始遊戲','primary')+'</div>',themes[game])
+}
+function directStart(){
+ const c={...cfg,n:1,sets:cfg.count};
+ if(c.game===5&&c.topic!=='queue'){
+  c.m=5;c.pattern=patternName(stems[c.topic==='causePlay'?causeStart:0]);c.level='open'
+ }
+ newRun(c)
+}
+function extraLink(q){
+ const game=gameOf(q);
+ if(![0,3,4,5,7].includes(game))return '';
+ return '<div class="bonusLink">'+btn('plusStart',I('cards')+(q.plusResult?'再玩一次 · ':'延伸遊戲 · ')+plusTitles[game][0],'secondary')+'</div>'
+}
+function placeSet(q){
+ const original=linesInPark[q.idx],first=[...original.line];
+ const objectSets=[[['湯匙','🥄'],['杯子','杯'],['盤子','盤']],[['蘋果','🍎'],['香蕉','🍌'],['草莓','🍓']],[['公車','🚌'],['汽車','🚗'],['卡車','🚚']]];
+ const next=shuffle(friends.filter((_,i)=>!first.includes(i)));
+ const props=shuffle(objectSets)[0];
+ return [first.map(i=>friends[i]),next,shuffle(props)].map((row,j)=>{
+  const who=original.ref<0?1:j===0?original.who:j===1?0:2;
+  const ref=original.ref<0?-1:j===0?original.ref:1;
+  const name=row[who][0],other=ref<0?'':row[ref][0];
+  const ask=ref<0?name+(j===2?'在什麼和什麼的中間？':'在誰和誰的中間？'):name+'在'+other+'的前面還是後面？';
+  const target=ref<0?row[0][0]+'和'+row[2][0]+'中間':other+'的'+(who<ref?'前面':'後面');
+  return {ask,model:name+'在'+target+'。',row,who}
+ })
+}
+function linkedSentences(q){
+ const isCause=q.idx>=causeStart;
+ const actors=shuffle(friends).slice(0,2);
+ const source=isCause?[
+  ['下雨了','撐起雨傘','☔'],['天氣很冷','穿上外套','🧥'],['口渴了','拿起杯子喝水','杯'],['想睡了','上床睡覺','😴'],['肚子餓了','吃了一個麵包','🍞']
+ ]:[
+  ['帶雨傘出門','會淋濕','☔'],['記得穿外套','會冷得發抖','🧥'],['睡前刷牙','牙齒會蛀掉','🪥'],['快點吃冰淇淋','冰淇淋會融化','🍦'],['把鞋帶綁好','會踩到鞋帶','👟']
+ ];
+ const items=shuffle(source.filter(t=>!q.modelLine.includes(t[0])));
+ return actors.map(([name,picture],i)=>{
+  const [start,end,art]=items[i];
+  const ask=isCause?'因為'+(start==='下雨了'||start==='天氣很冷'?'':name)+start+'，所以'+name+'……':name+'應該'+start+'，要不然……';
+  return {ask,model:ask.replace('……',end+'。'),art:[picture,art]}
+ })
+}
+function livingSteps(q){
+ const target=q.answer[0],t=isNewWord(q.topic)?wordAt(q):null;
+ switch(q.topic){
+  case 'texture':return ['看看圖，說說看'+target+'看起來怎麼樣？','還有什麼也是'+t.word+'的？用眼睛找就好。','請用「'+t.word+'」說線索，請家人猜一猜。'];
+  case 'difficulty':return ['你覺得這個遊戲簡單還是難？','家裡還有哪件事，你覺得很'+t.word+'？','說說看，為什麼你覺得'+t.word+'？'];
+  case 'weather':return ['看一看，天空裡有什麼？','你還在哪裡看過'+target+'？','用「'+target+'」說一句話，告訴家人你想做什麼。'];
+  case 'shop':case 'sort':return ['說說看，這是什麼地方？','在'+target+'還會看到什麼？','想像你要去'+target+'，請家人陪你去。'];
+  default:return ['這是什麼？請把數量和東西一起說。','在家裡或商店裡，哪裡會看到'+target+'？','你要怎麼請大人幫忙找'+target+'？']
+ }
+}
+function startExtra(q){
+ if(!q||q.plus?.active||(!q.directExtra&&!q.outcome&&!(q.order&&q.solved)))return;
+ stop();
+ const game=gameOf(q),z=q.plus={active:true,game,index:0,notes:[],used:[],phase:'play'};
+ if(game===0){
+  z.phase='peek';z.cards=shuffle(q.opts.slice());z.guesses=0;
+ }else if(game===3){
+  const refs=q.order||db.run.qs.slice(0,db.run.i+1).filter(t=>t.m===3&&bookOf(t.scene)===bookOf(q.scene)).map(t=>t.scene);
+  z.frames=refs.slice();z.steps=['請把剛才的故事說一次。'];
+ }else if(game===4)z.steps=livingSteps(q);
+ else if(game===5){
+  z.changes=q.topic==='queue'?placeSet(q):linkedSentences(q);z.steps=z.changes.map(t=>t.ask)
+ }else if(game===7){
+  const t=expressions.find(e=>e.id===q.idx);
+  z.event=t.event;z.art=t.art;
+  z.steps=['他可能有什麼感覺？為什麼呢？','如果是你，現在想要什麼？','你會怎麼做？想請誰幫忙？']
+ }
+ save();play()
+}
+function extraButton(v,label,c='secondary',attr=''){return btn('plusAct',label,c,v,attr)}
+function extraPlay(q){
+ const z=q.plus,g=z.game,i=z.index,item=z.changes?.[i];
+ const [title]=plusTitles[g],prompt=z.steps?.[i];
+ let content='',controls='',clue='';
+ const art=a=>'<div class="extraArt">'+pic(a)+'</div>';
+ if(g===0){
+  if(z.phase==='peek'){
+   content='<p>請大人先閉眼，只有出題的人看圖。</p>'+art(q.art)+'<h1>'+esc(q.word)+'</h1>';
+   controls=extraButton('hide','藏好圖卡','primary')
+  }else if(z.phase==='describe'){
+   content='<h1>換你說線索</h1><p>別說出答案喔！說了哪一種，就點一下。</p><div class="clueTags">'+['長什麼樣？','在哪裡？','有什麼用？','像什麼？'].map((n,k)=>extraButton('tag'+k,n,'secondary','aria-pressed="'+z.used.includes(k)+'"')).join('')+'</div>';
+   controls=extraButton('guess','換大人猜','primary')+extraButton('peek','偷看一下','subtle')
+  }else if(z.phase==='guess'){
+   content='<h1>大人猜猜看</h1><div class="choices n3">'+z.cards.map(([w,a],k)=>extraButton('choose'+k,pic(a)+'<span>'+esc(w)+'</span>','choice')).join('')+'</div>';
+   controls=extraButton('hide','再給一個線索')
+  }else{
+   content=art(q.art)+'<h1>猜到了！是'+esc(q.word)+'</h1><p>共猜了 '+z.guesses+' 次。記下孩子是怎麼描述的。</p>'
+  }
+ }else{
+  if(g===3){
+   content='<div class="coveredBook">'+I('book')+'</div><p>圖卡已經收好囉！</p>';
+   clue='<div class="recallPics">'+z.frames.map(n=>storyArt(n)).join('')+'</div>';
+   if(z.frames.length>1)content+='<div class="storyWords">'+orderWords(z.frames.length).map(w=>'<b>'+w+'</b>').join('')+'</div>'
+  }
+  if(g===4){
+   content=i===0?art(q.art):'<div class="coveredBook">'+I('home')+'</div>';
+   clue=art(q.art)+'<p>'+esc(q.modelLine)+'</p>'
+  }
+  if(g===5){
+   content=item.row?'<div class="swapRow"><small>前面</small>'+item.row.map(([w,a],j)=>'<div class="'+(j===item.who?'focus':'')+'">'+pic(a)+'<b>'+esc(w)+'</b></div>').join('')+'</div>':'<div class="propPair">'+item.art.map(art).join('')+'</div>';
+   clue='<p>'+esc(item.model)+'</p>'+extraButton('model',I('sound')+'聽例句');
+  }
+  if(g===7){
+   content=art(z.art)+'<p>'+esc(z.event)+'。</p>';
+   clue='<p>'+['因為……，所以我覺得……','我現在很想……','我會請……幫我……'][i]+'</p>'
+  }
+  content+='<h1>'+esc(prompt)+'</h1><div class="row">'+extraButton('hear',I('sound')+'聽問題')+extraButton('hint',z.hint?'收起提示':g===3?'再看圖片':'給我提示','subtle')+'</div>';
+  if(z.hint)content+='<div class="extraClue">'+clue+'</div>';
+ }
+ if(!controls)controls=`<p>家長確認${g===5&&q.topic==='queue'?' · 請核對角色和位置':' · 合理的說法都可以'}</p><div class="row">${['自己說出','提示後說出','還要練習'].map((v,k)=>extraButton('rate'+k,v,!k?'primary':'secondary',!k&&z.helped?'disabled':'')).join('')}</div>`;
+ return `<section class="extraGame"><b class="chip">${title}${z.steps?' · '+(i+1)+' / '+z.steps.length:''}</b>
+ ${content}<div class="extraControls">${controls}</div>
+ ${!q.directExtra?extraButton('back','回到原題','subtle'):''}</section>`
+}
+function handleExtra(q,v){
+ const z=q?.plus;if(!z?.active)return;
+ const i=z.index,g=z.game,step=z.changes?.[i],k=+v.slice(-1);stop();
+ if(v==='hear')return speakExtra(z.steps[i]);
+ if(v==='model'&&step)return speakExtra(step.model);
+ if(v==='back'&&!q.directExtra){delete q.plus}
+ else if(v==='hint'){z.hint=!z.hint;z.helped=true}
+ else if(g===0&&v==='hide')z.phase='describe';
+ else if(g===0&&v==='peek'){z.phase='peek';z.helped=true}
+ else if(g===0&&v.startsWith('tag'))z.used=z.used.includes(k)?z.used.filter(n=>n!==k):[...z.used,k];
+ else if(g===0&&v==='guess')z.phase='guess';
+ else if(g===0&&v.startsWith('choose')){
+  z.guesses++;
+  if(z.cards[k][0]!==q.word){z.phase='describe';save();play();return toast('還沒猜到，再說一個線索吧！')}
+  z.phase='done'
+ }else if(v.startsWith('rate')){
+  if(k===0&&z.helped)return;
+  const mark=['自己說出','提示後說出','還要練習'][k];
+  const label=g===0?(z.used.length?'線索「'+z.used.map(k=>['外觀','地點','用途','相似處'][k]).join('、')+'」':'描述')+'，家長猜 '+z.guesses+' 次':g===3?'收圖重述':g===4?['命名','換情境','主動使用'][i]:g===7?['原因','需求','方法'][i]:step.ask;
+  z.notes.push({label,mark,k});z.hint=z.helped=false;
+  if(++z.index>=(z.steps?.length||1)){
+   q.plusResult=plusTitles[g][0]+' · '+z.notes.map(t=>t.label+' '+t.mark).join('／');
+   const needs=z.notes.some(t=>t.k===2);
+   if(q.directExtra&&z.notes.some(t=>t.k===1))q.hints++;
+   delete q.plus;
+   if(q.directExtra)return finish(needs);
+   if(q.order&&!q.outcome)return finish()
+  }
+ }
+ save();play()
+}
+function directFeedback(q){
+ return `<section class="feedback"><h1>${q.outcome==='learn'?'一起再練習！':'說完囉，辛苦了！'}</h1><p class="extraResult">${esc(q.plusResult)}</p>
+ <details class="observe" open><summary>家長觀察</summary>
+ ${field('孩子怎麼說？',chooser('expression',['未觀察','單詞','短句','完整句','跟著說'],q.expression))}
+ ${field('說得清楚嗎？',chooser('clear',['未觀察','清楚','部分清楚','還要練習'],q.clear))}
+ <input id="memo" maxlength="90" value="${esc(q.note)}" aria-label="觀察筆記" placeholder="記下孩子的原話"></details>
+ <div class="row foot">${btn('next',acorn+collectLabel(db.run,q),'primary')}</div></section>`
+}
+// A private notebook per Taiwan week. Keep the parent text out of shared game logs.
+const journal=(()=>{
+ const prefix='forest.parent.week.v1'+deviceSuffix+'.';
+ const fields=[
+  ['goal','老師本週的目標','例如，聽完兩組指令，把角色和動作配對。'],
+  ['cue','示範句與提示方式','記下課堂例句，或老師怎麼引導。'],
+  ['first','第一次聽的反應','先記孩子自己說的話或動作。'],
+  ['later','重聽或提示後','哪個部分需要幫忙？再聽一次後有什麼改變？'],
+  ['initiated','主動要求說明','孩子有沒有自己問「還有什麼？」或請大人重說？'],
+  ['life','生活中的應用','換個人說，或換到餐桌、戶外時，孩子怎麼做？'],
+  ['question','下次想問老師','想和老師確認什麼，下一週想試什麼？']
+ ];
+ const drafts=new Map();
+ let monday;
+ const stamp=d=>rangeLabel(d,true);
+ const move=(d,n)=>isoDate(Date.parse(d)+n*7*dayMs);
+ const valid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&localMonday(Date.parse(d))===d;
+ const rows=d=>db.log.filter(x=>x.date>=d&&x.date<move(d,1));
+ const read=d=>{
+  if(drafts.has(d))return drafts.get(d);
+  let raw=null,data={},bad=false;
+  try{
+   raw=localStorage.getItem(prefix+d);
+   if(raw){data=JSON.parse(raw);if(!data||typeof data!=='object'||Array.isArray(data))throw Error()}
+  }catch{bad=true;data={}}
+  const doc={raw,data,bad,dirty:false};drafts.set(d,doc);return doc
+ };
+ function status(doc){
+  const el=$('#journalStatus');if(!el)return;
+  el.classList.toggle('issue',!!(doc.bad||doc.dirty));
+  el.textContent=doc.bad||doc.dirty?'尚未儲存，請先下載或複製備份。若其他分頁也在編輯，請先核對內容。':doc.raw?'已自動儲存在這台裝置':'輸入後自動儲存'
+ }
+ function persist(){
+  const doc=read(monday);
+  try{
+   if(doc.bad||localStorage.getItem(prefix+monday)!==doc.raw)throw Error();
+   const raw=fields.some(([k])=>doc.data[k]?.trim())?JSON.stringify(doc.data):null;
+   if(raw===null)localStorage.removeItem(prefix+monday);
+   else localStorage.setItem(prefix+monday,raw);
+   doc.raw=raw;doc.dirty=false
+  }catch{doc.dirty=true}
+  status(doc);return !doc.dirty
+ }
+ function choices(){
+  const set=new Set([localMonday(),monday,move(localMonday(),1),...lessonPlans.map(p=>p.start)]);
+  for(const [d,doc] of drafts)if(doc.raw||doc.dirty)set.add(d);
+  try{for(let i=0;i<localStorage.length;i++){
+   const k=localStorage.key(i);if(k?.startsWith(prefix)&&valid(k.slice(prefix.length)))set.add(k.slice(prefix.length))
+  }}catch{}
+  return [...set].sort().reverse().map(d=>'<option value="'+d+'" '+(d===monday?'selected':'')+'>'+stamp(d)+(d===localMonday()?' 本週':'')+'</option>').join('')
+ }
+ function summaryText(list){
+  const pair=list.filter(x=>x.topic==='noise'&&x.detail?.includes('配對 · '));
+  const num=re=>list.reduce((a,x)=>a+Number(x.detail?.match(re)?.[1]||0),0);
+  return ['已完成 '+list.length+' 題',...modes.map((name,i)=>{
+   const n=list.filter(x=>gameOf(x)===i).length;return n?name+' '+n+' 題':''
+  }),pair.length?'完成配對 '+pair.length+' 題':'',pair.length?'完整複述自己說對 '+pair.filter(x=>x.detail.includes('完整複述 · 自己說對')).length+' 題':'',
+  list.some(x=>gameOf(x)===6)?'要求重說　主動 '+num(/主動要求重說 (\d+) 次/)+' 次，提醒後 '+num(/提醒後要求重說 (\d+) 次/)+' 次':''].filter(Boolean).join('\n')
+ }
+ function open(d=localMonday()){
+  if(!valid(d))return;
+  monday=d;
+  if(!drafts.get(d)?.dirty)drafts.delete(d);
+  const doc=read(d),list=rows(d);
+  const fieldCard=([k,label,hint])=>`<label class="jField">${label}<textarea rows="2" maxlength="1600" data-note="${k}" placeholder="${esc(hint)}">${esc(doc.data[k])}</textarea></label>`;
+  popup(I('book')+'雅文課後練習紀錄',`<section class="journalBox">
+   <div class="jHead">${btn('journalAct','‹','secondary','prev','aria-label="前一週"')}<select id="journalWeek" aria-label="選擇週次">${choices()}</select>${btn('journalAct','›','secondary','next','aria-label="後一週"')}</div>
+   <div class="jState"><span role="status" id="journalStatus"></span>${btn('journalAct','回本週','subtle','today')}</div>
+   <p class="journalPrivacy">家長筆記只存於此瀏覽器，不加入家庭同步，也不傳給雅文。更換裝置或清除網站資料前請先下載。</p>
+   <div class="jSummary"><b>當週練習 · ${list.length} 題</b><small>收下橡實後才會列入，按實際練習日期統計。</small>
+    ${list.length?`<details><summary>查看遊戲與逐題紀錄</summary><p>${esc(summaryText(list))}</p>${logRows(list.slice().reverse())}</details>`:''}</div>
+   <h3>課堂重點</h3>${fields.slice(0,2).map(fieldCard).join('')}
+   <h3>在家觀察</h3>${fields.slice(2,6).map(fieldCard).join('')}
+   <h3>和老師討論</h3>${fieldCard(fields.at(-1))}
+   <label class="jInclude"><input type="checkbox" id="jInclude"> 一併附上逐題紀錄與觀察筆記</label>
+   <div class="row">${btn('journalAct','儲存','secondary','save')}${btn('journalAct','預覽給老師','primary','preview')}</div>
+   <div class="row">${btn('journalAct','下載本週紀錄','subtle','download')}${btn('journalAct','清除本週筆記','subtle','delete')}</div>
+   <div id="jPreview" hidden><label>分享前請先確認內容<textarea readonly rows="10" id="jText"></textarea></label>
+   <div class="row">${btn('journalAct','複製給老師','primary','copy')}${btn('journalAct','下載文字檔','secondary','download')}</div></div>
+  </section>`,'report journalPanel');
+  status(doc)
+ }
+ function text(){
+  const doc=read(monday),list=rows(monday);
+  return ['【雅文課後練習紀錄】',stamp(monday),'',
+   ...fields.map(([k,name])=>doc.data[k]?.trim()?'【'+name+'】\n'+doc.data[k].trim()+'\n':'').filter(Boolean),
+   '【聽聽森林】',summaryText(list),
+   ...($('#jInclude')?.checked?list.map(x=>[x.date,modes[gameOf(x)],placeLabel(x),x.type,resultText(x),x.detail,x.note].filter(Boolean).join(' · ')):[])
+  ].join('\n')
+ }
+ function action(v){
+  if(v==='prev'||v==='next')return open(move(monday,v==='prev'?-1:1));
+  if(v==='today')return open();
+  if(v==='save')return toast(persist()?'已儲存本週筆記。':'未能儲存，請先下載備份。');
+  if(v==='delete'){
+   if(!window.confirm('清除 '+stamp(monday)+' 的家長筆記？練習成績會保留。'))return;
+   const doc=read(monday),old=doc.data;doc.data={};
+   if(!persist()){doc.data=old;return toast('清除失敗，原筆記已保留。')}
+   return open(monday)
+  }
+  const out=text();
+  if(v==='download'){
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob(['\ufeff',out],{type:'text/plain;charset=utf-8'}));
+   a.download='雅文課後練習紀錄_'+monday+'.txt';document.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(a.href),3000);return
+  }
+  const box=$('#jPreview'),el=$('#jText');box.hidden=false;el.value=out;
+  if(v==='preview')return box.scrollIntoView({block:'nearest'});
+  if(v==='copy'){
+   const fallback=()=>{el.focus();el.select();toast('請長按選取文字，再點複製。')};
+   if(!navigator.clipboard?.writeText)return fallback();
+   return navigator.clipboard.writeText(out).then(()=>toast('已複製，請自行貼給老師。'),fallback)
+  }
+ }
+ document.addEventListener('input',e=>{
+  const k=e.target.dataset?.note;
+  if(!k||!fields.some(([id])=>id===k)||!$('#journalStatus'))return;
+  const doc=read(monday);doc.data[k]=e.target.value;doc.dirty=true;persist();
+  $('#jPreview').hidden=true
+ });
+ document.addEventListener('change',e=>{
+  if(e.target.id==='journalWeek')open(e.target.value);
+  if(e.target.id==='jInclude')$('#jPreview').hidden=true
+ });
+ return {open,action}
+})();
+
 
 upgradeRound();voices();home();sync.start();
 })();
