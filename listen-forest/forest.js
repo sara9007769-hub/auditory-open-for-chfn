@@ -2164,7 +2164,7 @@ const rewards=(()=>{
 
 
 function nav(home=false){
-return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight">${home||!db.run?btn('prizes',acorn+'<span class="nutTotal">'+db.log.length+'</span>','glass nuts','','title="橡實樂園"'):'<span class="glass nuts">'+acorn+'<span class="nutTotal">'+db.log.length+'</span></span>'}${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
+return `<header>${home?`<div class="brand"><span class="logo"><svg viewBox="0 0 54 54" aria-hidden="true"><path d="M6 29V24C6 0 48 0 48 24V29" fill="none" stroke="#115347" stroke-width="5"/><rect x="1" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/><rect x="42" y="23" width="11" height="22" rx="5" fill="#21816e" stroke="#125348" stroke-width="2"/></svg>${acorn}</span>聽聽森林<small class="localMode deviceMode">${sync.device()}</small></div>`:btn('home',I('home')+'<span>回首頁</span>','glass topBtn')}<div class="navRight">${home||!db.run?btn('prizes',acorn+'<span class="nutTotal">'+db.log.length+'</span>','glass nuts','','title="橡實樂園"'):'<span class="glass nuts">'+acorn+'<span class="nutTotal">'+db.log.length+'</span></span>'}${home?btn('soundCheck',I('sound')+'<span>試音</span>','glass soundCheckBtn','','aria-label="試音"'):''}${btn('report',I('chart')+'<span>練習紀錄</span>','glass topBtn statBtn','','aria-label="練習紀錄"')}${btn('settings',I('gear'),'glass gear','','aria-label="設定"')}</div></header>`
 }
 function showPage(name,html){
 screen=name;document.body.className=name;
@@ -2956,10 +2956,17 @@ function questionWord(q){return q.frozen||findWord(q.word)}
 function qnow(){return db.run?.qs[db.run.i]}
 // Fixed-level listening practice and built-in audio playback.
 const babble=(()=>{
+ const direct=!!lessonAudio?.direct;
  let ctx,node,local=null,version=0;
  const cache=new Map();
  function wake(){
   lessonAudio?.playback();
+  if(direct){
+   // Decode at the source rate. Offline contexts need no live output or resume().
+   const Decoder=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+   if(!ctx)ctx=new Decoder(1,1,24000);
+   return ctx
+  }
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)throw Error('請改用支援網頁音訊的瀏覽器。');
   if(!ctx||ctx.state==='closed'){ctx=new Audio();cache.clear()}
@@ -2968,6 +2975,7 @@ const babble=(()=>{
  }
  function unlock(){
   lessonAudio?.prime();
+  if(direct){try{wake()}catch{}return}
   try{
    const c=wake(),silent=c.createBufferSource();
    silent.buffer=c.createBuffer(1,1,c.sampleRate);silent.connect(c.destination);silent.start()
@@ -2979,7 +2987,8 @@ const babble=(()=>{
   return 10**(-(Number.isInteger(dbCut)&&dbCut>=0&&dbCut<=18?dbCut:0)/20)
  }
  const find3Url=name=>'find3/'+name+'.mp3?v=solo6-1';
- function speakBuffer(samples,loop,complete){
+ function speakBuffer(samples,loop,complete,failed){
+  if(direct)return lessonAudio.play(lessonAudio.wav(samples,ctx.sampleRate),{loop,done:complete,error:failed});
   const b=ctx.createBuffer(1,samples.length,ctx.sampleRate);
   b.getChannelData(0).set(samples);
   const src=node=ctx.createBufferSource();
@@ -2992,6 +3001,7 @@ const babble=(()=>{
  // silent WAV. Reusing the element lets delayed playback work without a mic.
  let player,playing=null,primedPlayer=false;
  function primePlayer(){
+  if(direct)return lessonAudio.prime();
   if(!window.Audio||primedPlayer||playing)return;
   try{
    const a=player??=new Audio(),header=new Uint8Array(844),view=new DataView(header.buffer);
@@ -3053,8 +3063,8 @@ const babble=(()=>{
  }
  async function running(){
   const c=wake();
-  if(c.state!=='running')await c.resume();
-  if(c.state!=='running')throw Error('audio suspended');
+  if(!direct&&c.state!=='running')await c.resume();
+  if(!direct&&c.state!=='running')throw Error('audio suspended');
   return c
  }
  // Each exercise plays a single file, including on retry. Never overlay
@@ -3067,11 +3077,16 @@ const babble=(()=>{
    try{
     const [c,samples]=await limit(Promise.all([running(),load('find3/'+name)]),6000);
     if(!active())return;
-    if(c.state!=='running')throw Error('audio suspended');
-    const signal=pace(samples,c.sampleRate,1/speed);
-    speakBuffer(gain===1?signal:signal.map(x=>x*gain),loop,done)
+    if(!direct&&c.state!=='running')throw Error('audio suspended');
+    const signal=window.ForestReadings.pace(samples,c.sampleRate,1/speed);
+    speakBuffer(gain===1?signal:signal.map(x=>x*gain),loop,done,failed)
    }catch{if(active())failed()}
   };
+  // iOS ignores element.volume on some devices. Apply calibrated gain in PCM once.
+  if(direct){
+   if(gain!==1)return retry();
+   return lessonAudio.play(find3Url(name),{loop,speed,done,error:retry})
+  }
   if(!window.Audio)return retry();
   try{await fileAudio(name,loop,speed,gain,done,retry)}catch{return retry()}
  }
@@ -3144,64 +3159,11 @@ const babble=(()=>{
   }
   return cache.get(name)
  }
- // Overlap adjacent waveform windows at similar phases to preserve pitch and tones.
- function pace(sample,rate,ratio){
-  if(Math.abs(ratio-1)<.03)return sample;
-  const hop=Math.round(rate*.018),radius=Math.round(rate*.007);
-  const n=Math.round(sample.length*ratio),out=new Float32Array(n);
-  if(n<hop*3||sample.length<hop*3)return sample;
-  out.set(sample.subarray(0,2*hop));
-  for(let at=hop;at+hop<n;at+=hop){
-   const expected=Math.round(at/ratio);
-   let start=Math.min(expected,sample.length-2*hop),best=-Infinity;
-   for(let i=Math.max(0,expected-radius);i<=Math.min(sample.length-2*hop,expected+radius);i+=2){
-    let corr=0,a=0,b=0;
-    for(let k=0;k<hop;k+=6){
-     const x=sample[i+k],y=out[at+k];corr+=x*y;a+=x*x;b+=y*y
-    }
-    const score=corr/Math.sqrt(a*b+1e-12)-.03*Math.abs(i-expected)/radius;
-    if(score>best){start=i;best=score}
-   }
-   for(let i=0;i<hop;i++)out[at+i]+=(sample[start+i]-out[at+i])*i/hop;
-   out.set(sample.subarray(start+hop,Math.min(start+2*hop,start+n-at)),at+hop)
-  }
-  const fade=Math.min(hop,Math.round(rate*.012));
-  for(let i=0;i<fade;i++)out[n-1-i]*=i/fade;
-  return out
- }
- async function assemble(parts,rate,slow,contrast){
-  const tracks=new Map();
-  const groups=[...new Set(parts.map(p=>p.sample[0]))];
-  await Promise.all(groups.map(async i=>tracks.set(i,await load('mandarin-'+i))));
-  const single=parts.length===1,clips=[];
-  let size=0;
-  for(const p of parts){
-   const [bank,offset,count]=p.sample,scale=rate/24000;
-   const raw=tracks.get(bank).subarray(Math.round(offset*scale),Math.round((offset+count)*scale));
-   if(raw.length<rate*.12)throw Error('備用錄音沒有完整載入。');
-   const speed=Math.min(1.25,Math.max(.80,db.settings.rate/.82));
-   let factor=(slow?1.14:1)/speed;
-   if(single){
-    if(contrast&&db.settings.longTone)factor*=1.35
-   }else{
-    const desired=p.soft ? .225:p.key.endsWith('3') ? .49:.36;
-    factor*=Math.max(.52,Math.min(1.06,desired*rate/raw.length));
-   }
-   const clip=pace(raw,rate,Math.max(.48,Math.min(1.75,factor)));
-   clips.push({clip,at:size,volume:p.soft ? .78:1});
-   size+=clip.length+Math.round(rate*(p.pause/1000+(slow ? .13:.015)))
-  }
-  const out=new Float32Array(size);
-  for(const {clip,at,volume} of clips){
-   for(let i=0;i<clip.length;i++)out[i+at]=clip[i]*volume
-  }
-  return out
- }
  function warmReadings(lines,force=false){
   // Preload public audio during the quiet interval. Never use words or family clip IDs in the URL.
   if(!ctx||!window.ForestReadings)return;
   const voice=preferredVoice();
-  if(!force&&voice&&db.settings.voice!==bankVoice&&!waitingForEngine(voice))return;
+  if(!force&&!lessonAudio?.recorded&&voice&&db.settings.voice!==bankVoice&&!waitingForEngine(voice))return;
   const groups=new Set();
   for(const line of lines){
    if(shortPrompts.has(line))continue;
@@ -3220,21 +3182,30 @@ const babble=(()=>{
    finished=true;clearTimeout(timer);halt();done(ok)
   };
   const timer=setTimeout(()=>finish(false),input.parts?20000:9000);
+  const started=()=>{
+   input.onPlay?.();document.body.classList.add('talking');
+   const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
+  };
+  const media=src=>{
+   clearTimeout(timer);
+   return lessonAudio.play(src,{speed:slow ? .88:1,done:()=>finish(true),error:()=>finish(false),started})
+  };
+  if(direct&&typeof input==='string')return media(input+'.mp3');
   try{
    const c=wake();
-   if(c.state!=='running')await c.resume();
+   if(!direct&&c.state!=='running')await c.resume();
    if(ticket!==token||finished)return;
    const samples=await (typeof input==='string'?load(input):input.parts?
-    assemble(input.parts,c.sampleRate,input.slow,input.contrast):input().then(decode));
+    window.ForestReadings.assemble(input.parts,c.sampleRate,input.slow,input.contrast,load,db.settings):input().then(decode));
    if(ticket!==token||finished)return;
-   if(c.state!=='running')return finish(false);
+   if(!direct&&c.state!=='running')return finish(false);
+   if(direct)return media(lessonAudio.wav(samples,c.sampleRate));
    const buffer=c.createBuffer(1,samples.length,c.sampleRate);
    buffer.getChannelData(0).set(samples);
    const source=node=c.createBufferSource();source.buffer=buffer;
    if(slow)source.playbackRate.value=.88;
    source.connect(c.destination);source.onended=()=>finish(true);
-   clearTimeout(timer);lessonAudio?.follow(source);source.start();input.onPlay?.();document.body.classList.add('talking');
-   const label=$('#listenLabel');if(input.parts&&label)label.textContent='仔細聽…'
+   clearTimeout(timer);lessonAudio?.follow(source);source.start();started()
   }catch{finish(false)}
  }
  function rms(x){
@@ -3318,7 +3289,7 @@ const babble=(()=>{
    const c=wake(),rate=c.sampleRate;
    timer=setTimeout(()=>fail('請點一下播放按鈕，再試一次。'),14000);
    const background=clean?null:local;
-   if(c.state!=='running')await c.resume();
+   if(!direct&&c.state!=='running')await c.resume();
    if(!active())return;
    const plan=test?null:family.plan(q);
    const [signal,room]=await Promise.all([
@@ -3328,14 +3299,11 @@ const babble=(()=>{
     clean?null:background||load('crowd')
    ]);
    if(!active())return;
-   if(c.state!=='running')return fail('請點一下播放按鈕，允許播放聲音。');
+   if(!direct&&c.state!=='running')return fail('請點一下播放按鈕，允許播放聲音。');
    const data=mix(signal,room,rate,q.mixSeed??Math.random());
-   const buffer=c.createBuffer(1,data.length,rate);
-   buffer.getChannelData(0).set(data);
-   const source=node=c.createBufferSource();source.buffer=buffer;source.connect(c.destination);
-   source.onended=()=>{
+   const done=()=>{
     if(!active())return;
-    source.disconnect();node=null;speaking=false;document.body.classList.remove('talking');
+    speaking=false;document.body.classList.remove('talking');
     if(test){notice('試聽完畢');return}
     if(clean)return;
     q.plays++;q.miss=false;q.manual=false;
@@ -3345,7 +3313,8 @@ const babble=(()=>{
     if(!unlockPictures(q))play();
     else if(label)label.textContent='再聽一次'
    };
-   lessonAudio?.follow(source);source.start();
+   if(direct)lessonAudio.play(lessonAudio.wav(data,rate),{done,error:()=>fail('播放中斷，請再點一次播放。')});
+   else speakBuffer(data,false,done);
    document.body.classList.add('talking');
    if(test)notice(clean?'正在播放原句':'正在播放等音量示範');
    else if(!clean&&label)label.textContent='仔細聽…'
@@ -3410,6 +3379,7 @@ function waitingForEngine(v){
 // Allow WebKit to activate its speech engine during the actual tap.
 // This contains no speech. The first spoken cue still waits for the countdown.
 function primeSpeech(){
+ if(lessonAudio?.recorded)return;
  if(!synth||!window.SpeechSynthesisUtterance||primed||priming||activeSpeech||db.settings.voice===bankVoice||!preferredVoice())return;
  try{
   if(synth.paused)synth.resume();
@@ -3507,10 +3477,10 @@ const next=()=>{
   if(!parts)return more(false);
   const label=$('#listenLabel');if(label)label.textContent='載入語音…';
   const hint=modal.open&&$('#voiceHint');if(hint)hint.textContent=voiceHint();
-  return babble.readWords(parts,slow,contrast,more,()=>showSource(index,text,'內建真人備援 · 逐字播放'))
+  return babble.readWords(parts,slow,contrast,more,()=>showSource(index,text,lessonAudio?.recorded?'靜音相容朗讀 · 真人單音':'內建真人備援 · 逐字播放'))
  };
  if(!synth||!window.SpeechSynthesisUtterance||!voice)return backup();
- if(parts&&(db.settings.voice===bankVoice||waitingForEngine(voice)))return backup();
+ if(parts&&(lessonAudio?.recorded||db.settings.voice===bankVoice||waitingForEngine(voice)))return backup();
  const sourceName='系統朗讀 · '+voice.name;
  function speakLine(retried=false){
  if(t!==token)return;
@@ -3929,6 +3899,7 @@ return '<option value="">自動選擇台灣華語</option>'+
 `<option value="${esc(v.voiceURI)}" ${v===chosen?'selected':''}>${esc(v.name)}${v.localService?' · 裝置端':''}</option>`).join('');
 }
 function voiceHint(){
+if(lessonAudio?.recorded)return '已開啟靜音相容朗讀，爸媽錄音仍優先。選取系統聲音會關閉此模式，可在首頁「試音」重新開啟。';
 const v=preferredVoice();
 if(db.settings.voice===bankVoice)return '已選擇內建真人備援。內建題目會用真人單音逐字播放，爸媽錄音仍優先。';
 if(!v||!window.SpeechSynthesisUtterance||waitingForEngine(v))return '裝置朗讀目前無法使用，內建題目會自動改用真人單音逐字播放。';
@@ -4079,7 +4050,7 @@ for(let o of b.parentElement.children){o.classList.toggle('active',o===b);o.setA
 }
 document.addEventListener('change',e=>{
 if(e.target.id==='testPair'){stop();$('#testWords').innerHTML=voiceCheck(+e.target.value);return}
-if(e.target.id==='voice'){stop();const status=modal.querySelector('.sentenceVoice');if(status)status.textContent='';pinnedVoice=null;unavailableVoice=null;primed=false;db.settings.voice=e.target.value;save();$('#voiceHint').textContent=voiceHint();return}
+if(e.target.id==='voice'){stop();const status=modal.querySelector('.sentenceVoice');if(status)status.textContent='';pinnedVoice=null;unavailableVoice=null;primed=false;db.settings.voice=e.target.value;lessonAudio?.preferClips(false);save();$('#voiceHint').textContent=voiceHint();return}
 if(e.target.id!=='delaySeconds')return;
 const seconds=Number(e.target.value);
 if(!validDelay(seconds)||seconds===db.settings.delaySeconds)return;
@@ -4101,6 +4072,7 @@ if(sync.click(a,v)||family.click(a,v))return;
 if(a.startsWith('order'))return arrange(q,a,v);
 if(winterDeck(q)&&!q.plays&&['right','wrong','assistRight','reveal'].includes(a))return;
 switch(a){
+case 'soundCheck':stop();return lessonAudio?.soundCheck();
 case 'home':return home();
 case 'close':return close();
 case 'resume':return enterQuestion();
@@ -4317,7 +4289,7 @@ function label(q){
 if(q.topic==='find3')return '<span class="voiceTag">'+I('sound')+(q.soundPlace==='mixed'?'內建合音 · 單人訪談＋指令':'內建指令 · iPad')+'</span>';
 if(q.m===6)return '<span class="voiceTag">'+I('sound')+(titles[plan(q)?.person]||'內建華語')+' ＋ 背景人聲</span>';
 if(source()==='system')return '';
-const p=plan(q),s=q.m===3?(source()==='both'?'爸媽輪流':titles[source()]+'優先'):p?titles[p.person]+'的錄音':'這題用系統朗讀';
+const p=plan(q),s=q.m===3?(source()==='both'?'爸媽輪流':titles[source()]+'優先'):p?titles[p.person]+'的錄音':lessonAudio?.recorded?'這題用靜音相容朗讀':'這題用系統朗讀';
 return `<span class="voiceTag">${I('sound')}${s}</span>`
 }
 function fetchURL(k){

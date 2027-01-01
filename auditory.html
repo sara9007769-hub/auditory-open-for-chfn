@@ -1399,6 +1399,7 @@
         <div class="header-actions">
           <span class="chip-star">⭐ 已收集 <span id="homeTotalStars">0</span> 顆星</span>
           <button id="homeHistoryBtn" class="btn btn-header">📊 練習紀錄</button>
+          <button id="homeSoundBtn" class="btn btn-header">🔊 試音</button>
           <button id="homeVoiceBtn" class="btn btn-header">🎙️ 語音與麥克風</button>
         </div>
       </header>
@@ -1656,6 +1657,7 @@
 
         <div class="setting-box">
           <div style="margin-bottom:6px;">選擇語音角色（台灣腔 zh-TW 優先）</div>
+          <div style="font-size:13px;margin-bottom:7px">首頁「試音」可開啟靜音相容朗讀。選擇系統語音會關閉此模式。<a href="./listen-forest/mandarin-credits.txt" target="_blank" rel="noopener">真人單音來源 Audio-CMN · CC BY-SA 4.0</a></div>
           <select id="voiceSelect" style="width:100%; padding:9px; border-radius:10px; border:2px solid #CBD5E1; font-weight:700;"></select>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -1720,7 +1722,8 @@
     </div>
   </div>
 
-  <script src="./listen-forest/lesson-audio.js?v=20270104j"></script>
+  <script src="./listen-forest/mandarin.js?v=20270104k"></script>
+  <script src="./listen-forest/lesson-audio.js?v=20270104k"></script>
   <script>
     const lessonAudio = window.LessonAudio;
     // =========================================================================
@@ -2291,12 +2294,39 @@
 
     function unlockAudio() {
       lessonAudio?.prime();
+      if (lessonAudio?.direct) return;
       try {
         if (!audioCtx || audioCtx.state === 'closed') audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       } catch (e) {}
     }
+    // Batch simultaneous cue tones into one short media clip on iOS.
+    let noteBatch = null, cueUntil = 0;
+    function mediaTone(freq, dur, gain, delay) {
+      const rate = 24000;
+      if (!noteBatch) {
+        const batch = noteBatch = { token: playToken, notes: [], size: 0 };
+        queueMicrotask(() => {
+          if (batch !== noteBatch || batch.token !== playToken) return;
+          noteBatch = null;
+          const out = new Float32Array(batch.size);
+          for (const {freq, dur, gain, start} of batch.notes) {
+            for (let i=0; i < Math.ceil(rate*dur); i++) {
+              const t = i / rate;
+              const envelope = .001 * Math.pow(gain/.001,t < .02 ? t/.02 : (dur-t)/(dur-.02));
+              out[start+i] += envelope * (2/Math.PI) * Math.asin(Math.sin(2*Math.PI*freq*t));
+            }
+          }
+          lessonAudio.play(lessonAudio.wav(out,rate));
+        });
+      }
+      const start = Math.round(delay*rate);
+      noteBatch.notes.push({freq,dur,gain,start});
+      noteBatch.size = Math.max(noteBatch.size, start + Math.ceil(rate*dur));
+      cueUntil = Date.now() + Math.ceil(noteBatch.size * 1000/rate);
+    }
     function tone(freq, dur = 0.14, gain = 0.08, delay = 0) {
+      if (lessonAudio?.direct) return mediaTone(freq,dur,gain,delay);
       if (audioCtx && audioCtx.state !== 'running') unlockAudio();
       if (!audioCtx || audioCtx.state === 'closed') return;
       const now = audioCtx.currentTime + delay;
@@ -2555,6 +2585,7 @@
     }
 
     function cancelSpeech() {
+      noteBatch = null; cueUntil = 0;
       playToken++;
       clearTimeout(fallbackTimer);
       isSpeaking = false;
@@ -2563,8 +2594,45 @@
       if ('speechSynthesis' in window) try { window.speechSynthesis.cancel(); } catch (e) {}
     }
 
-    function speakOne(rawText, rate, tok, cb) {
+    const soundBanks = new Map();
+    let speechDecoder;
+    function loadBank(name) {
+      if (!soundBanks.has(name)) {
+        const pending = (async () => {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(),12000);
+          try {
+            const file = await fetch('./listen-forest/'+name+'.mp3',{signal: controller.signal, credentials:'omit'});
+            if (!file.ok) throw Error('音檔載入失敗');
+            const bytes = await file.arrayBuffer();
+            const Decoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            speechDecoder ??= new Decoder(1,1,24000);
+            const decoded = await new Promise((res,rej)=>speechDecoder.decodeAudioData(bytes,res,rej));
+            return decoded.getChannelData(0);
+          } finally { clearTimeout(timeout); }
+        })().catch(e=>{ soundBanks.delete(name); throw e; });
+        soundBanks.set(name,pending);
+      }
+      return soundBanks.get(name);
+    }
+    function speakOne(rawText, rate, tok, cb, systemOnly=false) {
       if (tok !== playToken) return;
+      const wait = cueUntil - Date.now();
+      if (wait>0) {
+        fallbackTimer = setTimeout(()=>speakOne(rawText,rate,tok,cb,systemOnly),Math.min(wait,620));
+        return;
+      }
+      const parts = !systemOnly && lessonAudio?.recorded && window.ForestReadings?.plan(rawText);
+      if (parts) {
+        const retry = () => speakOne(rawText,rate,tok,cb,true);
+        window.ForestReadings.assemble(parts,24000,false,false,loadBank,{rate:.82*rate/.90,longTone:false})
+          .then(samples => {
+            if (tok === playToken && !document.hidden) lessonAudio.play(lessonAudio.wav(samples,24000),{
+              done:()=>{ if (tok===playToken) cb(); },error:retry
+            });
+          }).catch(retry);
+        return;
+      }
       const text = toTtsText(rawText);
       if (!('speechSynthesis' in window)) {
         fallbackTimer = setTimeout(() => { if (tok === playToken) cb(); }, 800);
@@ -3131,6 +3199,11 @@
     // 八、初始化與事件綁定
     // =========================================================================
     window.addEventListener('pagehide', () => { endMicTest(); cancelSpeech(); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden || !lessonAudio?.direct) return;
+      endMicTest(); cancelSpeech();
+      if (currentQ && hasStarted && !revealed) updateHud();
+    });
     window.addEventListener('load', () => {
       loadState();
       renderHome();
@@ -3197,8 +3270,8 @@
         c.classList.add('jelly');
         document.getElementById('revealVisual').innerHTML = getAnimSvg(currentQ.answer);
         unlockAudio();
-        sfxWin();
         cancelSpeech();
+        sfxWin();
         speakOne(`答對了！就是${currentQ.answer}！`, state.settings.normalRate, playToken, () => {});
       });
 
@@ -3235,6 +3308,7 @@
         document.getElementById('polyphoneToggle').checked = state.settings.polyphoneFix;
         document.getElementById('voiceModal').classList.remove('hidden');
       };
+      document.getElementById('homeSoundBtn').addEventListener('click', () => { cancelSpeech(); lessonAudio?.soundCheck(); });
       document.getElementById('homeVoiceBtn').addEventListener('click', openVoice);
       document.getElementById('adultVoiceBtn').addEventListener('click', openVoice);
       document.getElementById('closeVoiceModalBtn').addEventListener('click', () => {
@@ -3243,7 +3317,7 @@
       });
       document.getElementById('testMic5sBtn').addEventListener('click', testMic5s);
 
-      document.getElementById('voiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; saveState(); });
+      document.getElementById('voiceSelect').addEventListener('change', e => { state.settings.voiceURI = e.target.value; lessonAudio?.preferClips(false); saveState(); });
       document.getElementById('normalRateInput').addEventListener('input', e => {
         state.settings.normalRate = parseFloat(e.target.value);
         document.getElementById('normalRateVal').textContent = state.settings.normalRate.toFixed(2);

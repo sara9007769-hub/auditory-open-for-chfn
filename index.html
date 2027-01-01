@@ -44,6 +44,9 @@
     .forest .desc { color: #376452; line-height: 1.65; }
     .forest .arrow { color: #197854; }
     .card:focus-visible { outline: 4px solid #1178bf; outline-offset: 4px; }
+    #trySound { display:flex; align-items:center; gap:7px; margin:25px auto 0; padding:10px 22px; min-height:46px;
+      border:2px solid #215944; background:#fffef7; border-radius:30px; color:#194e3e; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer; }
+    dialog::backdrop { background:#142f2b70; }
   </style>
 </head>
 <body>
@@ -53,7 +56,7 @@
 
     <div class="menu">
       <!-- 遊戲 1：聽覺描述開放式遊戲 -->
-      <a class="card" href="./auditory.html?v=20270104j">
+      <a class="card" href="./auditory.html?v=20270104k">
         <div class="card-left">
           <div class="icon">🎯</div>
           <div>
@@ -64,7 +67,7 @@
         <div class="arrow">→</div>
       </a>
 
-      <a class="card forest" href="./listen-forest/?v=20270104j">
+      <a class="card forest" href="./listen-forest/?v=20270104k">
         <div class="card-left">
           <img class="icon" src="./listen-forest/acorn.svg" width="38" height="38" alt="" />
           <div>
@@ -75,6 +78,9 @@
         <div class="arrow" aria-hidden="true">→</div>
       </a>
     </div>
+    <button type="button" id="trySound"><span aria-hidden="true">🔊</span>試音</button>
   </div>
+  <script src="./listen-forest/lesson-audio.js?v=20270104k"></script>
+  <script>document.getElementById('trySound').addEventListener('click',()=>window.LessonAudio.soundCheck());</script>
 </body>
 </html>
