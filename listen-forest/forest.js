@@ -409,7 +409,8 @@ const I=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const btn=(a,t,c='',v='',attr='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${c}" ${attr}>${t}</button>`;
 const modes=['聽聽猜猜（聽覺描述）','相似音挑戰','聽覺記憶樂園','看圖說故事','詞彙大挑戰','句型魔法屋','專心聽挑戰','心情小劇場'];
-const subtitles=['聽線索，猜東西','分辨相近的聲音','名詞、磁力片、烘焙師','10 個故事，排排看','場所、量詞、觸覺與天氣','接句、說出前後位置','名詞+動詞、幫我找三樣','看表情，說心情'];
+const pairedActionsTitle='名詞+動詞+名詞+動詞';
+const subtitles=['聽線索，猜東西','分辨相近的聲音','名詞、磁力片、烘焙坊','10 個故事，排排看','場所、量詞、觸覺與天氣','接句、說出前後位置',pairedActionsTitle+'、幫我找三樣','看表情，說心情'];
 const themes=['green','blue','orange','purple','aqua','rose','indigo','honey'];
 const acorn='<img src="acorn.svg" alt="橡實" class="nut">';
 const shuffle=arr=>{let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1087,8 +1088,8 @@ const winterDecks={
  weather:{game:4,title:'天氣小畫家',brief:'彩虹、白雲、烏雲、閃電、風、雪',art:'weather:0',pool:skyCards},
  queue:{game:5,title:'名詞+介係詞',brief:'說出誰在前面、後面或中間',art:'friends:0',pool:linesInPark},
  find3:{game:6,title:'幫我找三樣',brief:'開放式或閉鎖式｜七選三，玩結帳',art:'friends:7',pool:errands},
- tile4:{game:2,title:'磁力片小工坊',brief:'形容+名詞+兩個動詞',art:'weather:6',pool:tiles4},
- bake4:{game:2,title:'小小烘焙師',brief:'數量詞+名詞+數量詞+名詞',art:'kitchen:2',pool:ovenOrders}
+ tile4:{game:2,title:'磁力片小工坊',brief:'形容詞+名詞+兩個動詞',art:'weather:6',pool:tiles4},
+ bake4:{game:2,title:'小小烘焙坊',brief:'數量詞+名詞+數量詞+名詞',art:'kitchen:2',pool:ovenOrders}
 };
 const winterDeck=q=>q&&q.m===4&&Object.hasOwn(winterDecks,q.topic)?winterDecks[q.topic]:null;
 function winterLinks(entries,weekly){
@@ -1447,7 +1448,7 @@ function seriesCatalog(now=Date.now(),plans=lessonPlans){
   add(pattern,5,{pattern},pattern,sample.example,sample.art)
  }
  // The weekly selector and the library share a single noun + verb exercise.
- add('noise',6,{},'名詞+動詞',listenTopics.map(t=>t.title).join('、'),'listen:0');
+ add('noise',6,{},pairedActionsTitle,listenTopics.map(t=>t.title).join('、'),'listen:0');
  for(const [topic,d] of Object.entries(winterDecks))add(topic,d.game,{topic},d.title,d.brief,topic==='bake4'?'kitchen:8':d.art);
  for(const plan of released){
   // A repeated topic (or several stems of one pattern) adds just one week.
@@ -3914,7 +3915,7 @@ ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置無法朗讀時會自動使用內建真人單音。自訂題目若含有未收錄的字，請改用爸媽錄音或家長代讀。答題不限時間，每完成一題可收一顆橡實。點首頁的橡實查看兩條進度。收下第 10、25、40、55 顆時各看一部隨機短片，之後每增加 20 顆再看一部。第 20、50 顆時各玩一局，之後每增加 50 顆再玩一局。達標時限當次使用，跳過、離開或重新整理就會結束。橡實總數會隨練習紀錄同步。</p>
 <p>點首頁的橡實就能翻閱徽章冊。集到 10、25、50、75、100 顆時各拿一枚徽章，之後每 50 顆再拿一枚。每冊有 25 枚，集滿後就能收集新配色的下一冊。翻閱徽章冊不會消耗橡實，也不會重開短片或遊戲。</p>
 <p>備援單音取自 <a href="https://github.com/hugolpz/audio-cmn/" target="_blank" rel="noopener noreferrer">Audio-CMN</a>（2015），Chen Wang、Hugo Pierre Lopez。音檔經剪輯、音量調整及合併，以 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> 分享。<a href="mandarin-credits.txt" target="_blank" rel="noopener noreferrer">錄音來源與授權</a></p>
-<p>專心聽挑戰的名詞和動詞練習採用等音量。「幫我找三樣」採用訪談 1 公尺、指令 2 公尺，單機模擬時指令低約 6 分貝。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。每題獨立抽答案，可以連續出現同一個音。注音和聲調完全相同的詞不會一起出現。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
+<p>專心聽挑戰的「${pairedActionsTitle}」練習採用等音量。「幫我找三樣」採用訪談 1 公尺、指令 2 公尺，單機模擬時指令低約 6 分貝。相似音挑戰只顯示同組的圖卡，兩個音就二選一，三個音就三選一。每題獨立抽答案，可以連續出現同一個音。注音和聲調完全相同的詞不會一起出現。聽聽猜猜、本週詞彙和句型的選擇題每題有 3 張圖卡。本週聽能分名詞和動詞兩排，每排 5 張，各選 2 張，順序不限。記憶小火車的閉鎖式先看圖再聽題，開放式聽完才出現圖卡。只要找齊聽到的圖卡就答對，順序不限。圖卡數是答案數乘以 2 再加 1。每題第一次聽完就答對才計入首次答對。重聽、慢聽、提示或再試後答對會另外統計。多次嘗試後可以一起看答案。</p>
 <p>開啟家庭同步後，資料會先在裝置上加密，再傳送到雲端。清除瀏覽器資料會移除本機檔案及配對碼。請先備份配對碼，可在紀錄頁匯出學習紀錄。這是親子練習遊戲，分數不能用於評估聽力或診斷發音問題。</p></details>
 <div class="cta">${btn('close','完成','primary')}</div>`);
 }
