@@ -408,8 +408,8 @@ redo:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>'
 const I=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const btn=(a,t,c='',v='',attr='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${c}" ${attr}>${t}</button>`;
-const modes=['聽聽猜猜','相似音挑戰','記憶小火車','看圖說故事','詞彙大挑戰','句型魔法屋','專心聽挑戰','心情小劇場'];
-const subtitles=['聽線索，猜東西','分辨相近的聲音','名詞、磁力片、烘焙師','10 個故事，排排看','場所、量詞、觸覺與天氣','接句、說出前後位置','聽動作、找三樣物品','看表情，說心情'];
+const modes=['聽聽猜猜（聽覺描述）','相似音挑戰','聽覺記憶樂園','看圖說故事','詞彙大挑戰','句型魔法屋','專心聽挑戰','心情小劇場'];
+const subtitles=['聽線索，猜東西','分辨相近的聲音','名詞、磁力片、烘焙師','10 個故事，排排看','場所、量詞、觸覺與天氣','接句、說出前後位置','名詞+動詞、幫我找三樣','看表情，說心情'];
 const themes=['green','blue','orange','purple','aqua','rose','indigo','honey'];
 const acorn='<img src="acorn.svg" alt="橡實" class="nut">';
 const shuffle=arr=>{let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1040,7 +1040,7 @@ function sceneSetup(c){
  const choices=groups.flatMap(g=>g.ids.map(idx=>[idx,scenes[idx].name]));
  const available=listeningGroups(c),categories=available.map(g=>[g.key,g.title]);
  if(available.length>1)categories.push(['mix','混合']);
- return `${c.series?'':field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
+ return `${field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
  ${c.listenTopic==='mix'?'<p class="hint">各類輪流出題，每題只聽一類。</p>':''}
  <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
  <p class="hint">${babble.custom()?'背景會播放你選的音檔。':'背景只有一位受訪者在聊種花。'}請聽清楚題目裡的兩組名詞和動詞。</p>
@@ -1085,10 +1085,10 @@ const treats=['餅乾','雞腿','麵包','蛋糕'].map((n,i)=>[n,'kitchen:'+(8+i
 const ovenOrders=[[0,3,1,2],[2,1,3,3],[1,1,2,2],[3,2,0,1],[0,2,2,3],[3,1,1,3],[1,3,0,2],[3,1,2,2],[2,1,1,3],[0,3,3,2],[2,2,0,1],[1,2,3,3]];
 const winterDecks={
  weather:{game:4,title:'天氣小畫家',brief:'彩虹、白雲、烏雲、閃電、風、雪',art:'weather:0',pool:skyCards},
- queue:{game:5,title:'動物排排隊',brief:'名詞＋介係詞｜前面、後面、中間',art:'friends:0',pool:linesInPark},
+ queue:{game:5,title:'名詞+介係詞',brief:'說出誰在前面、後面或中間',art:'friends:0',pool:linesInPark},
  find3:{game:6,title:'幫我找三樣',brief:'開放式或閉鎖式｜七選三，玩結帳',art:'friends:7',pool:errands},
- tile4:{game:2,title:'磁力片小工坊',brief:'開放式或閉鎖式｜顏色、形狀、兩個動作',art:'weather:6',pool:tiles4},
- bake4:{game:2,title:'小小烘焙師',brief:'開放式或閉鎖式｜記住兩組數量和食物',art:'kitchen:2',pool:ovenOrders}
+ tile4:{game:2,title:'磁力片小工坊',brief:'形容+名詞+兩個動詞',art:'weather:6',pool:tiles4},
+ bake4:{game:2,title:'小小烘焙師',brief:'數量詞+名詞+數量詞+名詞',art:'kitchen:2',pool:ovenOrders}
 };
 const winterDeck=q=>q&&q.m===4&&Object.hasOwn(winterDecks,q.topic)?winterDecks[q.topic]:null;
 function winterLinks(entries,weekly){
@@ -1394,7 +1394,12 @@ function sentenceGuide(){
  popup('句型圖卡',`<p class="intro">點圖聽完整例句。也可以只聽前半句，試著自己接下去。</p>
 ${speechStatus} <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
-const listeningGroups=c=>listenTopics.filter(g=>!planFor(c)||planFor(c).listening.includes(g.key));
+const groupsForPlan=plan=>listenTopics.filter(g=>!plan||plan.listening.includes(g.key));
+const listeningGroups=c=>groupsForPlan(planFor(c));
+function initialListenTopic(plan){
+ const groups=groupsForPlan(plan);
+ return groups.length===1?groups[0].key:'mix'
+}
 const isMood=topic=>topic==='feeling'||topic==='context';
 const gameOf=q=>winterDeck(q)?.game??(q.m===4&&isMood(q.topic)?7:modeFor(q));
 function weekButtons(p){
@@ -1426,10 +1431,7 @@ const seriesTitles={
  texture:['觸覺形容詞','粗粗的、滑滑的、毛毛的、刺刺的','touch:2'],
  feeling:['情緒表情','看表情，認識各種心情','feeling:0'],
  context:['情緒情境表達','說說發生什麼事、心情怎麼樣','context:0'],
- tile4:['磁力片小工坊','記住顏色、形狀和兩個動作'],
- bake4:['小小烘焙師','記住兩種食物和各自的數量','kitchen:8'],
  weather:['天氣小畫家','看圖說天氣，再動手畫一畫','weather:0'],
- queue:['動物排排隊','說出誰在前面、後面或中間','friends:0'],
  find3:['幫我找三樣','從七張圖卡找出三樣物品，再去結帳','friends:7']
 };
 function seriesCatalog(now=Date.now(),plans=lessonPlans){
@@ -1444,11 +1446,13 @@ function seriesCatalog(now=Date.now(),plans=lessonPlans){
   const sample=stems.find(t=>patternName(t)===pattern);
   add(pattern,5,{pattern},pattern,sample.example,sample.art)
  }
- for(const t of listenTopics)add(t.key,6,{listenTopic:t.key},t.title+'與動作',t.example,t.key+':0');
- for(const [topic,d] of Object.entries(winterDecks))add(topic,d.game,{topic},d.title,d.brief,d.art);
+ // The weekly selector and the library share a single noun + verb exercise.
+ add('noise',6,{},'名詞+動詞',listenTopics.map(t=>t.title).join('、'),'listen:0');
+ for(const [topic,d] of Object.entries(winterDecks))add(topic,d.game,{topic},d.title,d.brief,topic==='bake4'?'kitchen:8':d.art);
  for(const plan of released){
   // A repeated topic (or several stems of one pattern) adds just one week.
-  const keys=new Set([...plan.words,...plan.listening,...(plan.expression||[]),
+  const listening=plan.listening.map(key=>listenTopics.some(t=>t.key===key)?'noise':key);
+  const keys=new Set([...plan.words,...listening,...(plan.expression||[]),
    ...plan.stems.map(i=>patternName(stems[i]))]);
   for(const id of keys)index.get(id)?.weeks.push(plan)
  }
@@ -1463,10 +1467,6 @@ function archiveTabs(byDate){
  return '<div class="archiveTabs" role="group" aria-label="練習分類">'+
   btn('history',I('cards')+'依系列','','','aria-pressed="'+!byDate+'"')+
   btn('weeks',I('book')+'依週次','','','aria-pressed="'+byDate+'"')+'</div>'
-}
-function openMixedSeries(game){
- const detail=game===5?{pattern:'mix'}:{listenTopic:'mix'};
- return setup(game,false,null,{id:'mix',detail})
 }
 function seriesBook(){
  const entries=[...seriesCatalog().values()];
@@ -1488,10 +1488,9 @@ function seriesMenu(game){
   return btn('seriesPick','<span class="seriesArt">'+art+'</span><span class="seriesText"><span class="seriesName"><b>'+
    esc(item.name)+'</b>'+status+'</span><small>'+esc(item.hint)+'</small></span>','seriesCard',item.id)
  }).join('');
- const mix=game===5?'混合練習接句':game===6?'混合練習動物、交通工具和食物':'';
  popup(sprite(game)+modes[game],'<div class="seriesHeading"><b>選一個系列</b>'+
   btn('history',I('book')+'全部系列','subtle')+'</div><div class="seriesList">'+rows+'</div>'+
-  (mix?btn('seriesMix',I('cards')+mix,'secondary seriesMix',game):''),themes[game]+' seriesMenu')
+  (game===5?btn('seriesMix',I('cards')+'混合練習接句','secondary seriesMix'):''),themes[game]+' seriesMenu')
 }
 function openSeries(id,start=''){
  const item=seriesCatalog().get(id);
@@ -1504,7 +1503,7 @@ function seriesBar(c){
  if(c.series==='mix')return '<div class="courseLink"><b>混合練習</b>'+btn('series','換系列','subtle',c.game)+'</div>';
  const item=seriesCatalog().get(c.series);
  if(!item)return '';
- const label=c.series==='train'?'名詞記憶':winterDeck(c)?modes[item.game]:item.name;
+ const label=winterDeck(c)?modes[item.game]:item.name;
  const heading='<div class="courseLink"><b>'+esc(label)+'</b>'+btn('series','換系列','subtle',item.game)+'</div>';
  if(!item.weeks.length)return heading;
  const monday=localMonday();
@@ -1527,13 +1526,17 @@ function openLesson(v){
  if(!p)return lessonBook();
  return setup(Number(id),false,p)
 }
+function gameHeading(i){
+ const title=modes[i],pos=title.indexOf('（');
+ return pos<0?title:title.slice(0,pos)+'<span class="titleNote">'+title.slice(pos)+'</span>'
+}
 function libraryTiles(){
  const {archived,prior}=calendar();
  const previous=archived.some(p=>p.start===prior);
  return `<div class="libraryHead"><h2>${I('book')}森林遊戲庫</h2><div>
  ${previous?btn('lastWeek','上週複習','glass'):''}
  ${btn('history',I('redo')+'歷週練習','glass')}</div></div>
- <section class="tiles" aria-label="選擇遊戲">${modes.map((m,i)=>btn('setup',`${sprite(i)}<strong>${m}</strong><span class="desc">${subtitles[i]}</span>`,'tile '+themes[i],i)).join('')}</section>`
+ <section class="tiles" aria-label="選擇遊戲">${modes.map((_,i)=>btn('setup',`${sprite(i)}<strong>${gameHeading(i)}</strong><span class="desc">${subtitles[i]}</span>`,'tile '+themes[i],i)).join('')}</section>`
 }
 // Refresh a lobby left open over midnight, without disturbing a round or a dialog.
 function refreshWeek(){
@@ -2696,7 +2699,7 @@ if(m===3){
  if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
-if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:plan?.listening.length===1?plan.listening[0]:'mix'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:(m===4&&plan?.words[0])||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems[0]??0):-1,focusWord:'',focusItem:-1};
+if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:initialListenTopic(plan)}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:(m===4&&plan?.words[0])||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems[0]??0):-1,focusWord:'',focusItem:-1};
 if(!keep&&series){
  Object.assign(cfg,series.detail,{series:series.id,focus:-1});
  if(m===4&&cfg.topic==='unit')cfg.n=4
@@ -2771,7 +2774,7 @@ rule=level==='both'?`先選圖，再口說接句。共 ${cfg.count} 對、${cfg.
 if(m===6)h+=sceneSetup(cfg);
 if(rule)h+=`<div class="lessonRule">${rule}</div>`;
 h+=`<div class="cta">${btn('go',I('play')+'開始遊戲','primary')}</div>`;
-popup(`${sprite(game)}${modes[game]}`,h,themes[game])
+popup(`${sprite(game)}<span>${gameHeading(game)}</span>`,h,themes[game])
 }
 function changeField(k,v){
 stop();
@@ -3636,8 +3639,8 @@ const r=db.run,q=qnow();
 if(modal.open&&modal.classList.contains('checkoutRoom'))return;
 if(!leadIn||leadIn.q!==q||q.plays||q.outcome||modal.open)close();
 if(!r)return home();const m=q.m;
-const gameTitle=winterDeck(q)?winterDeck(q).title:m===3?books[bookOf(q.scene)].title:modes[gameOf(q)];family.prime(q);
-const top=`${nav()}<main class="panel ${themes[gameOf(q)]}${m===3?' storyPanel'+(q.order?.length===6?' sixPanel':''):''}"><section class="stageHead"><h2>${m>=4?I(m===4?'cards':m===6?'sound':'book'):sprite(m)}${gameTitle}</h2><span class="format">${modeType(q)}</span><b>${r.i+1} / ${r.qs.length}</b></section>
+const gameTitle=winterDeck(q)?winterDeck(q).title:m===3?books[bookOf(q.scene)].title:m===2?'記憶小火車':gameHeading(gameOf(q));family.prime(q);
+const top=`${nav()}<main class="panel ${themes[gameOf(q)]}${m===3?' storyPanel'+(q.order?.length===6?' sixPanel':''):''}"><section class="stageHead"><h2>${m>=4?I(m===4?'cards':m===6?'sound':'book'):sprite(m)}<span>${gameTitle}</span></h2><span class="format">${modeType(q)}</span><b>${r.i+1} / ${r.qs.length}</b></section>
 <div class="track">${r.qs.map((s,i)=>`<span class="${r.i===i?'current':r.i>i?'filled':''}"></span>`).join('')}</div>`;
 let h;
 if(q.outcome)h=feedback(q);
@@ -4041,7 +4044,7 @@ case 'replace':db.run=null;return newRun(...pending);
 case 'setup':return seriesGames.includes(+v)?seriesMenu(+v):setup(+v);
 case 'series':return seriesMenu(+v);
 case 'seriesPick':return openSeries(v);
-case 'seriesMix':return openMixedSeries(+v);
+case 'seriesMix':return setup(5,false,null,{id:'mix',detail:{pattern:'mix'}});
 case 'lesson':return openLesson(v);
 case 'winter':return winterSetup(v);
 case 'winterMenu':return winterMenu(v);

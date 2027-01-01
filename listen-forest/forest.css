@@ -1025,3 +1025,16 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 .seriesTiles .tileFace:first-child{top:0;left:20%}
 .seriesTiles .tileFace:nth-child(2){bottom:4%;left:0;transform:rotate(-9deg)}
 .seriesTiles .tileFace:last-child{bottom:0;right:0}
+
+/* Keep the parenthetical explanation together on narrow game cards. */
+.titleNote{display:inline-block;white-space:nowrap;font-size:.8em;letter-spacing:0}
+.lobby .tile strong:has(.titleNote){line-height:1.14}
+.lobby .tile:has(.titleNote) .sprite{max-height:50%}
+.lobby .tile .titleNote{display:block;margin-top:3px}
+.seriesCard small,.winterLink small{overflow-wrap:anywhere;text-wrap:pretty}
+@media(max-width:420px){
+ .stageHead .titleNote,.modalHead .titleNote{display:block}
+}
+@media(max-width:370px){
+ .lobby .tile .desc{max-width:100%;text-wrap:balance}
+}
