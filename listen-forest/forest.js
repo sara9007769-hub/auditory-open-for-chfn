@@ -1092,13 +1092,6 @@ const winterDecks={
  bake4:{game:2,title:'小小烘焙坊',brief:'數量詞+名詞+數量詞+名詞',art:'kitchen:2',pool:ovenOrders}
 };
 const winterDeck=q=>q&&q.m===4&&Object.hasOwn(winterDecks,q.topic)?winterDecks[q.topic]:null;
-function winterLinks(entries,weekly){
- return '<div class="winterLinks">'+entries.map(([topic,d])=>btn('winter',pic(d.art)+`<span><b>${d.title}</b><small>${d.brief}</small></span><i aria-hidden="true">›</i>`,'winterLink',topic+(weekly?'|week':''))).join('')+'</div>'
-}
-function winterMenu(part){
- const ids=part==='listening'?['find3','tile4','bake4']:Object.keys(winterDecks);
- popup(I('cards')+'1/4 – 1/10 · '+(part==='listening'?'聽能練習':'複習進度'),winterLinks(ids.map(k=>[k,winterDecks[k]]),true),'winterMenu')
-}
 function soundSetup(mode){
  const mixed=mode==='mixed',twoMeters=mode==='split';
  const text=mixed?'背景只有一位受訪者在聊種花。以訪談為基準，指令音量低 6 分貝。':
@@ -1131,13 +1124,13 @@ function modelThree(onlyVoice=false){
  queueVoice(()=>babble.three(q,false,onlyVoice?'dry':'preview'),'播放試聽')
 }
 
-function winterSetup(value,seriesItem,plan){
- if(value){
-  const [topic,weekly]=value.split('|'),d=winterDecks[topic];
-  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'fixed',trainMode:topic==='find3'?'open':'closed',skillMode:'both',series:seriesItem?.id,planId:plan?.start||(weekly?winterStart:undefined)}
+function winterSetup(topicKey,seriesItem,plan){
+ if(topicKey){
+  const topic=topicKey,d=winterDecks[topic];
+  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'fixed',trainMode:topic==='find3'?'open':'closed',skillMode:'both',series:seriesItem?.id,planId:plan?.start}
  }
  const {topic,count,focus,group,skillMode,soundPlace}=cfg,d=winterDecks[topic];
- let h=cfg.series?seriesBar(cfg):cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
+ let h=cfg.series?seriesBar(cfg):courseHeader(cfg);
  h+=`<div class="winterIntro">${pic(d.art)}<b>${d.brief}</b></div>`;
  let guide='';
  if(topic==='weather'){
@@ -1336,7 +1329,7 @@ const lessonPlans=[
   targets:{shop:idsBelow(32),sort:idsBelow(32),feeling:firstMoods,context:firstMoods,
    unit:idsBelow(32),difficulty:idsBelow(8),texture:idsBelow(12)},
   stems:idsBelow(12),listening:['listen','ride','food']},
- {start:winterStart,words:['weather'],expression:['queue'],stems:[],listening:['find3','tile4','bake4']}
+ {start:winterStart,words:['weather'],expression:['queue'],stems:[],listening:['find3','tile4','bake4'],listeningSummary:'找三樣、磁力片、烘焙坊'}
 ];
 const dayMs=86400000;
 const isoDate=ms=>new Date(ms).toISOString().slice(0,10);
@@ -1349,7 +1342,8 @@ function calendar(now=Date.now(),plans=lessonPlans){
  const monday=localMonday(now),prior=isoDate(Date.parse(monday)-7*dayMs);
  const released=plans.filter(p=>p.start<=monday).sort((a,b)=>b.start.localeCompare(a.start));
  const archived=released.filter(p=>p.start<monday);
- return {monday,prior,archived,current:released[0],released}
+ const upcoming=plans.filter(p=>p.start>monday).sort((a,b)=>a.start.localeCompare(b.start));
+ return {monday,prior,archived,current:released[0],released,upcoming}
 }
 function rangeLabel(start,year=false){
  const short=s=>s.slice(5).split('-').map(Number).join('/');
@@ -1395,7 +1389,7 @@ function sentenceGuide(){
  popup('句型圖卡',`<p class="intro">點圖聽完整例句。也可以只聽前半句，試著自己接下去。</p>
 ${speechStatus} <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
-const groupsForPlan=plan=>listenTopics.filter(g=>!plan||plan.listening.includes(g.key));
+const groupsForPlan=plan=>listenTopics.filter(g=>!plan||plan.listening?.includes(g.key));
 const listeningGroups=c=>groupsForPlan(planFor(c));
 function initialListenTopic(plan){
  const groups=groupsForPlan(plan);
@@ -1403,22 +1397,89 @@ function initialListenTopic(plan){
 }
 const isMood=topic=>topic==='feeling'||topic==='context';
 const gameOf=q=>winterDeck(q)?.game??(q.m===4&&isMood(q.topic)?7:modeFor(q));
-function weekButtons(p){
- if(p.start===winterStart)return [['詞彙','天氣理解與表達','weather:0','weather'],['語言表達','前面、後面、中間','friends:0','queue'],['聽能','找三樣、四項記憶','weather:11','listening']].map(([label,detail,art,key])=>btn(key==='listening'?'winterMenu':'winter',`<span class="weekPic">${pic(art)}</span><span><b>${label}</b><small>${detail}</small></span>`,'weekCard',key==='listening'?key:key+'|week')).join('');
- const names=['詞彙','句型','聽能'];
- const info=[p.vocabulary,p.sentence,listeningGroups({planId:p.start}).map(g=>g.title).join('、')];
- return names.map((label,i)=>btn('lesson',`<span class="weekPic">${pic(['counting:0','end:0','actions:0'][i])}</span><span><b>${label}</b><small>${esc(info[i])}</small></span>`,'weekCard',p.start+'|'+(4+i))).join('')
+// Each dated plan supplies the same three sections in preview, practice and history.
+// Related standard decks keep their own selectors. Standalone games get one row each.
+function weekGroups(p){
+ const words=[...new Set(p.words||[])].filter(k=>Object.hasOwn(topics,k));
+ const patterns=[...new Set((p.stems||[]).map(i=>patternName(stems[i])))];
+ const listening=groupsForPlan(p);
+ const groups=[
+  {mode:4,label:'詞彙',art:'counting:0',keys:p.words,items:[]},
+  {mode:5,label:'句型',art:'end:0',keys:p.expression,items:[]},
+  {mode:6,label:'聽能',art:'actions:0',keys:p.listening,items:[]}
+ ];
+ function standard(group,series,title,brief){
+  if(series.length)group.items.push({id:'standard',series,title,brief,art:group.art})
+ }
+ standard(groups[0],words,'詞彙練習',p.vocabulary||words.map(k=>topics[k]).join('、'));
+ standard(groups[1],patterns,'句型接句',p.sentence||patterns.join('、'));
+ if(listening.length)standard(groups[2],['noise'],pairedActionsTitle,listening.map(g=>g.title).join('、'));
+ for(const group of groups){
+  for(const key of new Set(group.keys||[])){
+   if(!Object.hasOwn(winterDecks,key))continue;
+   const {title,brief,art}=winterDecks[key];
+   group.items.push({id:key,series:[key],title,brief,art})
+  }
+ }
+ return groups
+}
+function weekButtons(p,compact=false){
+ return weekGroups(p).map(({mode,label,art,items})=>{
+  const summary=items.map(t=>t.id==='standard'?t.brief:t.title).join('、');
+  const detail=compact&&mode===6&&p.listeningSummary?p.listeningSummary:summary||'尚無練習';
+  const image=items[0]?.art||art;
+  return btn('lesson',`<span class="weekPic">${pic(image)}</span><span><b>${label}</b><small>${esc(detail)}</small></span>`,'weekCard',p.start+'|'+mode,items.length?'':'disabled')
+ }).join('')
+}
+function weekMenu(start){
+ const {upcoming,monday}=calendar();
+ const p=lessonPlans.find(x=>x.start===start)||upcoming[0];
+ if(!p)return lessonBook();
+ const future=p.start>monday;
+ const dates=future&&upcoming.length>1?
+  selectField('previewWeek','選擇週次',upcoming.map(x=>[x.start,rangeLabel(x.start,true)]),p.start):
+  '<h3 class="lessonDate">'+rangeLabel(p.start,true)+'</h3>';
+ const title=future?'提前練習':p.start===monday?'本週練習':'歷週練習';
+ popup(I('cards')+title,dates+'<div class="planButtons">'+weekButtons(p)+'</div>','weekMenu')
+}
+function lessonHeader(p,group){
+ const monday=localMonday();
+ const label=(p.start>monday?'提前練習':p.start===monday?'本週練習':'歷週練習')+' · '+rangeLabel(p.start);
+ const back=group?.items.length>1?btn('lesson','換練習','subtle',p.start+'|'+group.mode):
+  p.start>monday?btn('weekMenu','換分類','subtle',p.start):btn('weeks','查看週次','subtle');
+ return '<div class="courseLink"><b>'+label+'</b>'+back+'</div>'
+}
+function courseHeader(c){
+ const p=planFor(c);
+ if(!p)return '';
+ const group=weekGroups(p).find(g=>winterDeck(c)?g.items.some(t=>t.id===c.topic):g.mode===c.m);
+ return lessonHeader(p,group)
+}
+function openLesson(v){
+ const [start,mode,key]=v.split('|'),p=lessonPlans.find(x=>x.start===start);
+ if(!p)return lessonBook();
+ const group=weekGroups(p).find(g=>g.mode===+mode);
+ if(!group?.items.length)return weekMenu(start);
+ const item=key?group.items.find(t=>t.id===key):group.items.length===1?group.items[0]:null;
+ if(!item){
+  const rows=group.items.map(t=>btn('lesson',pic(t.art)+`<span><b>${esc(t.title)}</b><small>${esc(t.brief)}</small></span>`,
+    'winterLink',start+'|'+mode+'|'+t.id)).join('');
+  return popup(I('cards')+group.label,lessonHeader(p)+'<div class="winterLinks">'+rows+'</div>','weekActivities')
+ }
+ return item.id==='standard'?setup(group.mode,false,p):winterSetup(item.id,null,p)
 }
 let shownMonday;
 function weeklyStrip(){
- const {current:p,monday}=calendar();
+ const {current:p,monday,upcoming}=calendar();
  shownMonday=monday;
- if(!p)return '';
+ const next=upcoming[0];
+ const preview=next?btn('weekMenu',I('cards')+'提前練習 · '+rangeLabel(next.start)+(upcoming.length>1?' 等 '+upcoming.length+' 週':''),'winterPreview',next.start):'';
+ if(!p)return preview;
  const carry=p.start<monday;
  return `<section class="weekStrip trio" aria-label="本週練習">
  <div class="weekDate"><b>${carry?'延續練習':'本週練習'}</b><small>${carry?'沿用 '+rangeLabel(p.start):rangeLabel(monday)}</small></div>
- ${weekButtons(p)}</section>
- ${monday<winterStart?btn('winterMenu',I('cards')+'提前練習 · 1/4 – 1/10　›','winterPreview'):''}`
+ ${weekButtons(p,true)}</section>
+ ${preview}`
 }
 // A series owns no copies of questions. Both library and dated practice resolve
 // the existing deck IDs, including the IDs used by recordings and saved rounds.
@@ -1436,7 +1497,7 @@ const seriesTitles={
  find3:['幫我找三樣','從七張圖卡找出三樣物品，再去結帳','friends:7']
 };
 function seriesCatalog(now=Date.now(),plans=lessonPlans){
- const {monday,released}=calendar(now,plans),index=new Map();
+ const {monday,released,upcoming}=calendar(now,plans),index=new Map();
  function add(id,game,detail,title=id,brief='',art=''){
   const [name,hint,picture]=seriesTitles[id]||[title,brief,art];
   index.set(id,{id,game,name,hint,picture,detail,weeks:[]})
@@ -1450,17 +1511,16 @@ function seriesCatalog(now=Date.now(),plans=lessonPlans){
  // The weekly selector and the library share a single noun + verb exercise.
  add('noise',6,{},pairedActionsTitle,listenTopics.map(t=>t.title).join('、'),'listen:0');
  for(const [topic,d] of Object.entries(winterDecks))add(topic,d.game,{topic},d.title,d.brief,topic==='bake4'?'kitchen:8':d.art);
- for(const plan of released){
-  // A repeated topic (or several stems of one pattern) adds just one week.
-  const listening=plan.listening.map(key=>listenTopics.some(t=>t.key===key)?'noise':key);
-  const keys=new Set([...plan.words,...listening,...(plan.expression||[]),
-   ...plan.stems.map(i=>patternName(stems[i]))]);
-  for(const id of keys)index.get(id)?.weeks.push(plan)
+ // Derive preview badges and archive membership from the same activities.
+ const seriesIn=p=>weekGroups(p).flatMap(g=>g.items.flatMap(t=>t.series));
+ const previews=new Set(upcoming.flatMap(seriesIn));
+ for(const p of released){
+  for(const id of new Set(seriesIn(p)))index.get(id)?.weeks.push(p)
  }
  for(const item of index.values()){
   const past=item.weeks.filter(p=>p.start<monday).length;
   item.status=past?'已歸檔 '+past+' 週':item.weeks.length?'本週':
-   monday<winterStart&&Object.hasOwn(winterDecks,item.id)?'可預習':'';
+   previews.has(item.id)?'可預習':'';
  }
  return index
 }
@@ -1521,11 +1581,6 @@ function lessonBook(last=false){
  popup(I('book')+(last?'上週複習':'歷週練習'),`${last?'':archiveTabs(true)}<p class="archiveTip">選擇週次下的課程，就能重練當週的內容。</p>
  ${current?.start<monday?'<p class="carry">本週還沒有新教材，首頁會繼續顯示最近一次的練習。</p>':''}
  ${rows||'<p>目前還沒有課程。</p>'}`,'lessonBook')
-}
-function openLesson(v){
- const [start,id]=v.split('|'),p=calendar().released.find(x=>x.start===start);
- if(!p)return lessonBook();
- return setup(Number(id),false,p)
 }
 function gameHeading(i){
  const title=modes[i],pos=title.indexOf('（');
@@ -2700,14 +2755,14 @@ if(m===3){
  if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
-if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:initialListenTopic(plan)}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:(m===4&&plan?.words[0])||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems[0]??0):-1,focusWord:'',focusItem:-1};
+if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:initialListenTopic(plan)}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:(m===4&&plan?.words?.find(k=>Object.hasOwn(topics,k)))||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems?.[0]??0):-1,focusWord:'',focusItem:-1};
 if(!keep&&series){
  Object.assign(cfg,series.detail,{series:series.id,focus:-1});
  if(m===4&&cfg.topic==='unit')cfg.n=4
 }
 const {count,cat,level,pair,sets,topic}=cfg;
 const course=planFor(cfg);
-let h=cfg.series?seriesBar(cfg):course?`<div class="courseLink"><b>${course.start===localMonday()?'本週練習':'歷週練習'} · ${rangeLabel(course.start)}</b>${btn('weeks','查看週次','subtle')}</div>`:'',rule='';
+let h=cfg.series?seriesBar(cfg):courseHeader(cfg),rule='';
 if(m===0||m===4){
 if(m===0){
 h+=categoryChoice(cat);
@@ -2779,6 +2834,7 @@ popup(`${sprite(game)}<span>${gameHeading(game)}</span>`,h,themes[game])
 }
 function changeField(k,v){
 stop();
+if(k==='previewWeek')return weekMenu(v);
 if(k==='seriesWeek')return openSeries(cfg.series,v);
 if(k==='playPlace'){k='soundPlace';v=v==='dual'?'split':'mixed'}
 if(k==='speakerCut'){
@@ -4047,8 +4103,7 @@ case 'series':return seriesMenu(+v);
 case 'seriesPick':return openSeries(v);
 case 'seriesMix':return setup(5,false,null,{id:'mix',detail:{pattern:'mix'}});
 case 'lesson':return openLesson(v);
-case 'winter':return winterSetup(v);
-case 'winterMenu':return winterMenu(v);
+case 'weekMenu':return weekMenu(v);
 case 'winterPick':return winterPick(q,+v);
 case 'winterCheck':return checkWinter(q);
 case 'levelRef':return queueVoice(()=>babble.room(true),'播放參考音');
