@@ -408,8 +408,8 @@ redo:'<path d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>'
 const I=k=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
 const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
 const btn=(a,t,c='',v='',attr='')=>`<button type="button" data-a="${a}" data-v="${esc(v)}" class="${c}" ${attr}>${t}</button>`;
-const modes=['聽聽猜猜','相似音挑戰','記憶小火車','看圖說故事','詞彙大探險','句型魔法屋','專心聽挑戰','心情小劇場'];
-const subtitles=['聽線索，猜東西','分辨相近的聲音','找齊聽到的圖卡','10 個故事，排排看','找一找，說出名稱','聽半句，接下去','從訪談中聽出指令','看表情，說心情'];
+const modes=['聽聽猜猜','相似音挑戰','記憶小火車','看圖說故事','詞彙大挑戰','句型魔法屋','專心聽挑戰','心情小劇場'];
+const subtitles=['聽線索，猜東西','分辨相近的聲音','名詞、磁力片、烘焙師','10 個故事，排排看','場所、量詞、觸覺與天氣','接句、說出前後位置','聽動作、找三樣物品','看表情，說心情'];
 const themes=['green','blue','orange','purple','aqua','rose','indigo','honey'];
 const acorn='<img src="acorn.svg" alt="橡實" class="nut">';
 const shuffle=arr=>{let a=arr.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -1040,7 +1040,7 @@ function sceneSetup(c){
  const choices=groups.flatMap(g=>g.ids.map(idx=>[idx,scenes[idx].name]));
  const available=listeningGroups(c),categories=available.map(g=>[g.key,g.title]);
  if(available.length>1)categories.push(['mix','混合']);
- return `${field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
+ return `${c.series?'':field('想練哪一類？',chooser('listenTopic',categories,c.listenTopic||groups[0].key))}
  ${c.listenTopic==='mix'?'<p class="hint">各類輪流出題，每題只聽一類。</p>':''}
  <div class="exampleDuo">${pic(t.art)}<div><b>${t.name}。</b><small>名詞 5 選 2，動詞 5 選 2</small></div></div>
  <p class="hint">${babble.custom()?'背景會播放你選的音檔。':'背景只有一位受訪者在聊種花。'}請聽清楚題目裡的兩組名詞和動詞。</p>
@@ -1130,13 +1130,13 @@ function modelThree(onlyVoice=false){
  queueVoice(()=>babble.three(q,false,onlyVoice?'dry':'preview'),'播放試聽')
 }
 
-function winterSetup(value){
+function winterSetup(value,seriesItem,plan){
  if(value){
   const [topic,weekly]=value.split('|'),d=winterDecks[topic];
-  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'fixed',trainMode:topic==='find3'?'open':'closed',skillMode:'both',planId:weekly?winterStart:undefined}
+  cfg={m:4,topic,game:d.game,level:'0',count:3,focus:-1,group:'all',soundPlace:'mixed',threeVoice:'fixed',trainMode:topic==='find3'?'open':'closed',skillMode:'both',series:seriesItem?.id,planId:plan?.start||(weekly?winterStart:undefined)}
  }
  const {topic,count,focus,group,skillMode,soundPlace}=cfg,d=winterDecks[topic];
- let h=cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
+ let h=cfg.series?seriesBar(cfg):cfg.planId?`<div class="courseLink"><b>1/4 – 1/10 · 複習進度</b>${btn('winterMenu','五項練習','subtle')}</div>`:'';
  h+=`<div class="winterIntro">${pic(d.art)}<b>${d.brief}</b></div>`;
  let guide='';
  if(topic==='weather'){
@@ -1335,7 +1335,7 @@ const lessonPlans=[
   targets:{shop:idsBelow(32),sort:idsBelow(32),feeling:firstMoods,context:firstMoods,
    unit:idsBelow(32),difficulty:idsBelow(8),texture:idsBelow(12)},
   stems:idsBelow(12),listening:['listen','ride','food']},
- {start:winterStart,words:['weather'],stems:[],listening:['find3','tile4','bake4']}
+ {start:winterStart,words:['weather'],expression:['queue'],stems:[],listening:['find3','tile4','bake4']}
 ];
 const dayMs=86400000;
 const isoDate=ms=>new Date(ms).toISOString().slice(0,10);
@@ -1414,6 +1414,103 @@ function weeklyStrip(){
  ${weekButtons(p)}</section>
  ${monday<winterStart?btn('winterMenu',I('cards')+'提前練習 · 1/4 – 1/10　›','winterPreview'):''}`
 }
+// A series owns no copies of questions. Both library and dated practice resolve
+// the existing deck IDs, including the IDs used by recordings and saved rounds.
+const seriesGames=[2,4,5,6,7];
+const seriesTitles={
+ train:['記憶小火車','記住 2～4 個名詞，找出圖卡'],
+ shop:['店家與場所','聽名稱，找出正確的地方','shop:3'],
+ sort:['物品命名與歸類','說出物品，再找找在哪裡看得到','item:9'],
+ unit:['生活量詞','一串、一件、一顆、一雙','counting:0'],
+ difficulty:['簡單和難','比較拼圖、積木、畫圖和串珠','compare:0'],
+ texture:['觸覺形容詞','粗粗的、滑滑的、毛毛的、刺刺的','touch:2'],
+ feeling:['情緒表情','看表情，認識各種心情','feeling:0'],
+ context:['情緒情境表達','說說發生什麼事、心情怎麼樣','context:0'],
+ tile4:['磁力片小工坊','記住顏色、形狀和兩個動作'],
+ bake4:['小小烘焙師','記住兩種食物和各自的數量','kitchen:8'],
+ weather:['天氣小畫家','看圖說天氣，再動手畫一畫','weather:0'],
+ queue:['動物排排隊','說出誰在前面、後面或中間','friends:0'],
+ find3:['幫我找三樣','從七張圖卡找出三樣物品，再去結帳','friends:7']
+};
+function seriesCatalog(now=Date.now(),plans=lessonPlans){
+ const {monday,released}=calendar(now,plans),index=new Map();
+ function add(id,game,detail,title=id,brief='',art=''){
+  const [name,hint,picture]=seriesTitles[id]||[title,brief,art];
+  index.set(id,{id,game,name,hint,picture,detail,weeks:[]})
+ }
+ add('train',2,{level:'2'});
+ for(const [topic,name] of Object.entries(topics))add(topic,isMood(topic)?7:4,{topic},name);
+ for(const pattern of patternList()){
+  const sample=stems.find(t=>patternName(t)===pattern);
+  add(pattern,5,{pattern},pattern,sample.example,sample.art)
+ }
+ for(const t of listenTopics)add(t.key,6,{listenTopic:t.key},t.title+'與動作',t.example,t.key+':0');
+ for(const [topic,d] of Object.entries(winterDecks))add(topic,d.game,{topic},d.title,d.brief,d.art);
+ for(const plan of released){
+  // A repeated topic (or several stems of one pattern) adds just one week.
+  const keys=new Set([...plan.words,...plan.listening,...(plan.expression||[]),
+   ...plan.stems.map(i=>patternName(stems[i]))]);
+  for(const id of keys)index.get(id)?.weeks.push(plan)
+ }
+ for(const item of index.values()){
+  const past=item.weeks.filter(p=>p.start<monday).length;
+  item.status=past?'已歸檔 '+past+' 週':item.weeks.length?'本週':
+   monday<winterStart&&Object.hasOwn(winterDecks,item.id)?'可預習':'';
+ }
+ return index
+}
+function archiveTabs(byDate){
+ return '<div class="archiveTabs" role="group" aria-label="練習分類">'+
+  btn('history',I('cards')+'依系列','','','aria-pressed="'+!byDate+'"')+
+  btn('weeks',I('book')+'依週次','','','aria-pressed="'+byDate+'"')+'</div>'
+}
+function openMixedSeries(game){
+ const detail=game===5?{pattern:'mix'}:{listenTopic:'mix'};
+ return setup(game,false,null,{id:'mix',detail})
+}
+function seriesBook(){
+ const entries=[...seriesCatalog().values()];
+ const rows=seriesGames.map(game=>{
+  const items=entries.filter(t=>t.game===game);
+  return btn('series',sprite(game)+'<span><b>'+modes[game]+'</b><small>'+subtitles[game]+'</small></span>'+
+    '<span class="seriesCount">'+items.length+' 個系列</span>','seriesGroup '+themes[game],game)
+ }).join('');
+ popup(I('book')+'歷週練習',archiveTabs(false)+
+  '<p class="archiveTip">每週一，上一週的教材會自動收進各個系列。選好系列後，可以指定週次重練。</p>'+
+  '<div class="seriesGroups">'+rows+'</div>','seriesBook')
+}
+function seriesMenu(game){
+ const items=[...seriesCatalog().values()].filter(t=>t.game===game);
+ const rows=items.map(item=>{
+  const art=item.id==='tile4'?'<span class="seriesTiles">'+tileArt(4)+tileArt(0)+tileArt(8)+'</span>':
+   item.picture?pic(item.picture):sprite(game);
+  const status=item.status?'<span class="seriesStatus">'+item.status+'</span>':'';
+  return btn('seriesPick','<span class="seriesArt">'+art+'</span><span class="seriesText"><span class="seriesName"><b>'+
+   esc(item.name)+'</b>'+status+'</span><small>'+esc(item.hint)+'</small></span>','seriesCard',item.id)
+ }).join('');
+ const mix=game===5?'混合練習接句':game===6?'混合練習動物、交通工具和食物':'';
+ popup(sprite(game)+modes[game],'<div class="seriesHeading"><b>選一個系列</b>'+
+  btn('history',I('book')+'全部系列','subtle')+'</div><div class="seriesList">'+rows+'</div>'+
+  (mix?btn('seriesMix',I('cards')+mix,'secondary seriesMix',game):''),themes[game]+' seriesMenu')
+}
+function openSeries(id,start=''){
+ const item=seriesCatalog().get(id);
+ if(!item)return seriesBook();
+ const p=item.weeks.find(p=>p.start===start);
+ if(Object.hasOwn(winterDecks,id))return winterSetup(id,item,p);
+ return setup(item.game,false,p,item)
+}
+function seriesBar(c){
+ if(c.series==='mix')return '<div class="courseLink"><b>混合練習</b>'+btn('series','換系列','subtle',c.game)+'</div>';
+ const item=seriesCatalog().get(c.series);
+ if(!item)return '';
+ const label=c.series==='train'?'名詞記憶':winterDeck(c)?modes[item.game]:item.name;
+ const heading='<div class="courseLink"><b>'+esc(label)+'</b>'+btn('series','換系列','subtle',item.game)+'</div>';
+ if(!item.weeks.length)return heading;
+ const monday=localMonday();
+ const dates=item.weeks.map(p=>[p.start,(p.start===monday?'本週':'已歸檔')+' · '+rangeLabel(p.start,true)]);
+ return heading+'<div class="seriesScope">'+selectField('seriesWeek','練習教材',[['','完整題庫'],...dates],c.planId||'')+'</div>'
+}
 function lessonBook(last=false){
  const {current,monday,prior,released}=calendar();
  const rows=released.filter(p=>!last||p.start===prior).map(p=>{
@@ -1421,7 +1518,7 @@ function lessonBook(last=false){
   return `<section class="pastWeek"><h3><span>${status}</span>${rangeLabel(p.start,true)}</h3>
   <div class="planButtons">${weekButtons(p)}</div></section>`
  }).join('');
- popup(I('book')+(last?'上週複習':'歷週練習'),`<p class="hint">每週一自動歸檔，點選下方課程就能重練。所有題目也能在森林遊戲庫找到。</p>
+ popup(I('book')+(last?'上週複習':'歷週練習'),`${last?'':archiveTabs(true)}<p class="archiveTip">選擇週次下的課程，就能重練當週的內容。</p>
  ${current?.start<monday?'<p class="carry">本週還沒有新教材，首頁會繼續顯示最近一次的練習。</p>':''}
  ${rows||'<p>目前還沒有課程。</p>'}`,'lessonBook')
 }
@@ -2561,11 +2658,12 @@ function trainConfig(config){
  const {cat,level,count,trainMode='closed'}=config;
  const max=cat==='我的題目'?Math.min(4,db.user.length):4;
  const n=level==='auto'?1:Math.min(+level,max);
- const levels=[['auto','自動調整'],...Array.from({length:max},(_,i)=>[i+1,(i+1)+' 個'])];
+ const levels=[2,3,4].filter(n=>n<=max).map(n=>[n,n+' 個名詞']);
+ levels.push([1,'暖身 · 1 個'],['auto','自動調整']);
  const notice=cat==='我的題目'?'<p class="hint">只念自訂的詞。圖卡不足時會從其他類別補圖。</p>':'';
  const rule=level==='auto'?'從 1 個詞、3 張圖開始。每多記 1 個詞，就多 2 張圖。':ruleText(n);
  return categoryChoice(cat)+notice+answerChoice('trainMode',trainMode,true)+
-  field('一次記幾個詞？',chooser('level',levels,level))+
+  field('一次記幾個名詞？',chooser('level',levels,level))+
   field('每回合題數',chooser('count',[3,5,10].map(n=>[n,n+' 題']),count))+
   '<div class="lessonRule">'+rule+'<small>先點哪張都可以，找齊就答對！</small></div>'
 }
@@ -2591,18 +2689,21 @@ function hearOpenTrain(q,slow){
  const label=$('#listenLabel');if(speaking&&label)label.textContent='仔細聽…'
 }
 
-function setup(m,keep=false,plan=null){
+function setup(m,keep=false,plan=null,series=null){
 const game=keep?(cfg.game??m):m;
 if(m===7)m=4;
 if(m===3){
  if(!keep)cfg={m:3,bookMode:'read',length:4,level:'0'};
  return bookShelf()
 }
-if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:plan?.listening.length===1?plan.listening[0]:'mix'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:plan?.words[0]||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems[0]??0):-1,focusWord:'',focusItem:-1};
+if(!keep)cfg={m,game,planId:plan?.start,range:'focus',...(m===2?{trainMode:'closed'}:m===6?{listenTopic:plan?.listening.length===1?plan.listening[0]:'mix'}:{}),count:3,sets:1,n:m===1?5:2,cat:'全部',level:m===5?'open':m===2?'2':'0',pair:-1,topic:(m===4&&plan?.words[0])||(game===7?'feeling':'shop'),focus:m===5?(plan?.stems[0]??0):-1,focusWord:'',focusItem:-1};
+if(!keep&&series){
+ Object.assign(cfg,series.detail,{series:series.id,focus:-1});
+ if(m===4&&cfg.topic==='unit')cfg.n=4
+}
 const {count,cat,level,pair,sets,topic}=cfg;
 const course=planFor(cfg);
-let h=course?`<div class="courseLink"><b>${course.start===localMonday()?'本週練習':'歷週練習'} · ${rangeLabel(course.start)}</b>${btn('history','查看週次','subtle')}</div>`:'',rule='';
-if(!course)h+=winterLinks(Object.entries(winterDecks).filter(([,deck])=>deck.game===game),false);
+let h=cfg.series?seriesBar(cfg):course?`<div class="courseLink"><b>${course.start===localMonday()?'本週練習':'歷週練習'} · ${rangeLabel(course.start)}</b>${btn('weeks','查看週次','subtle')}</div>`:'',rule='';
 if(m===0||m===4){
 if(m===0){
 h+=categoryChoice(cat);
@@ -2611,7 +2712,7 @@ cfg.n=Math.min(cfg.n,options.length);
 h+=selectField('focusWord','指定一個練習詞（選填）',[['','隨機選詞'],...options.map(t=>[t.name,t.name])],cfg.focusWord);
 h+=answerChoice('level',level,false);
 }else{
-h+=field('想練哪一類？',chooser('topic',Object.entries(topics).filter(([k])=>course?course.words.includes(k):isMood(k)===(game===7)),topic));
+if(!cfg.series)h+=field('想練哪一類？',chooser('topic',Object.entries(topics).filter(([k])=>course?course.words.includes(k):isMood(k)===(game===7)),topic));
 if(!isNewWord(topic))h+=wordMode(cfg);
 if(isNewWord(topic))h+=wordSetup(cfg);
 else if(topic==='unit')h+=unitSetup(cfg);
@@ -2653,12 +2754,12 @@ h+=trainConfig(cfg)
 }
 if(m===5){
 const patterns=patternList(cfg);
-if(!keep){
+if(!keep&&!cfg.series){
  cfg.pattern=course?patterns.length===1?patterns[0]:'mix':patternName(causes[0]);
  if(!course)cfg.focus=-1
 }
 const ids=sentenceIds(cfg);if(count>ids.length)cfg.count=ids.length;
-if(patterns.length>1)h+=field('想練哪個句型？',chooser('pattern',[...patterns,['mix','混合練習']],cfg.pattern));
+if(!cfg.series&&patterns.length>1)h+=field('想練哪個句型？',chooser('pattern',[...patterns,['mix','混合練習']],cfg.pattern));
 const model=stems[ids.includes(cfg.focus)?cfg.focus:ids[0]];
 h+=`<div class="modelSentence">${pic(model.art)}<span>${sentence(model,model.name+'。')}</span></div>`;
 h+=`<div class="row">${btn('hearModel',I('sound')+'聽例句','secondary',model.example)}${btn('sentenceGuide',I('cards')+'句型圖卡','secondary')}${patterns.length>1?voiceComparison():''}</div>${speechStatus}`;
@@ -2674,6 +2775,7 @@ popup(`${sprite(game)}${modes[game]}`,h,themes[game])
 }
 function changeField(k,v){
 stop();
+if(k==='seriesWeek')return openSeries(cfg.series,v);
 if(k==='playPlace'){k='soundPlace';v=v==='dual'?'split':'mixed'}
 if(k==='speakerCut'){
  const n=Number(v);
@@ -3936,7 +4038,10 @@ case 'resume':return enterQuestion();
 case 'discard':return popup('結束這回合？',`<p>已收下的橡實和紀錄都會保留，尚未完成的題目將不會計入。</p><div class="row">${btn('close','取消','secondary')}${btn('end','結束回合','primary')}</div>`);
 case 'end':db.run=null;save();return home();
 case 'replace':db.run=null;return newRun(...pending);
-case 'setup':return setup(+v);
+case 'setup':return seriesGames.includes(+v)?seriesMenu(+v):setup(+v);
+case 'series':return seriesMenu(+v);
+case 'seriesPick':return openSeries(v);
+case 'seriesMix':return openMixedSeries(+v);
 case 'lesson':return openLesson(v);
 case 'winter':return winterSetup(v);
 case 'winterMenu':return winterMenu(v);
@@ -3948,7 +4053,8 @@ case 'testDry':return modelThree(true);
 case 'shopPay':case 'shopWrap':case 'movePiece':return workshop.take(+v,b);
 case 'interview':return queueVoice(()=>babble.room(),'播放訪談');
 case 'stopInterview':stop();if($('#audioStatus'))$('#audioStatus').textContent='已停止播放。';return;
-case 'history':return lessonBook();
+case 'history':return seriesBook();
+case 'weeks':return lessonBook();
 case 'lastWeek':return lessonBook(true);
 case 'bookMode':
  if(cfg.bookMode!==v&&cfg.length!==6)cfg.length=v==='sort'?3:4;
@@ -3960,7 +4066,7 @@ case 'nextOrder':return anotherOrder(q);
 case 'randomBook':return pickBook();
 case 'bookChoose':cfg={m:3,bookMode:cfg.bookMode||'read',length:cfg.length||3};return bookShelf();
 case 'bookSwitch':{const [book,mode]=v.split('|');cfg={m:3,bookMode:mode,length:cfg.length||3};return openBook(+book)}
-case 'sceneFocus':cfg.topic='context';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
+case 'sceneFocus':if(cfg.series)cfg.series='context';cfg.topic='context';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
 case 'askWord':return askWord(q,+v);
 case 'sketch':return sketch(q);
 case 'atlas':return libraryOf(cfg.topic);
