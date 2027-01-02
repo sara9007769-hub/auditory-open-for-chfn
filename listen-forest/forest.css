@@ -1227,3 +1227,47 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 #helpVoice .voiceActions{gap:6px}
 .wideStudy .cta:has(#helpVoice){display:block;position:sticky;bottom:0;z-index:4;background:white;padding:4px}
 @media(max-height:520px){.wideStudy .cta:has(#helpVoice){position:static}}
+
+/* Two story activities, sharing the original violet bookshelf. */
+.story.paper5{background-image:url(book5.webp)}
+.story.paper6{background-image:url(book6.webp)}
+.story.paper7{background-image:url(book7.webp);background-size:400% 400%}
+.storyParts{display:flex;justify-content:center;gap:8px;margin:0 auto 12px;width:min(100%,520px)}
+.storyParts button{flex:1;background:#fff;border:2px solid #d8c7ed;color:#61387f;border-radius:20px;padding:10px 6px;font-size:1.15rem;box-shadow:0 3px #79539326}
+.storyParts button.on{background:#734192;color:white;border-color:#734192;box-shadow:0 3px #502870}
+.bookShelf .bookTabs{width:min(100%,730px)}
+.bookShelf .bookGuide{line-height:1.6;margin:10px 0 16px}
+.soundBook{display:flex;flex-direction:column;min-height:115px;gap:7px;font-size:1.13rem;color:#553376;background:linear-gradient(155deg,#fff,#f5edff);border:2px solid #e1d2f2;border-radius:22px;box-shadow:0 4px #d7c6e8}
+.soundBook .ic{background:#e8d7ff;width:46px;height:46px;padding:10px;border-radius:50%;color:#663c8a}
+.soundBook.heard{border-color:#b1d4ac;background:#f3ffe9;color:#20583d;gap:3px;box-shadow:0 4px #badfa7}
+.soundBook.heard .ic{background:#d5f2bd;color:#20583d}
+.soundBook:hover{border-color:var(--accent)}
+.storyListening{padding:clamp(10px,3vh,24px) 0 4px}
+.earMedal{display:grid;place-items:center;width:clamp(80px,14svh,132px);aspect-ratio:1;border-radius:50%;margin:0 auto 18px;background:radial-gradient(circle at 30% 20%,#fffbeb,#efe3ff 70%);color:var(--accent);box-shadow:0 0 0 5px #f9f3ff,inset 0 -5px #79499816}
+.earMedal .ic{width:60%;height:60%}
+.talking .earMedal{box-shadow:0 0 0 7px #eddfff,0 0 0 13px #f8f4ff}
+.storyListening #earStatus,.freePage p{margin:8px 0 18px;font-weight:700;color:var(--muted)}
+.storyListening .listen{min-height:58px;min-width:0;padding:10px 24px}
+.bookJudge{text-align:center}
+.bookJudge h3{margin:0 0 .5em;font-size:1.3rem}
+.bookJudge p{margin:6px 0}
+.readAloud{background:#f6efff;color:#52346a;padding:14px 18px;font-size:1.28rem;line-height:1.85;border-radius:18px;margin-top:12px}
+.bookFilm{padding:0 0 14px;margin-bottom:14px;border-bottom:2px dashed #ddcfee}
+.bookFilm video{display:block;width:min(100%,432px,49svh);aspect-ratio:1;margin:12px auto;border-radius:22px;background:#f3eaff;box-shadow:0 5px 0 #e5d6f4}
+.bookFilm h2{color:#653888;margin:0;font-size:clamp(1.22rem,4.7vw,1.6rem)}
+.bookFilm button[hidden]{display:none}
+@media(max-width:660px){
+ .storyParts button{font-size:1rem;letter-spacing:0}
+ .bookShelf .bookTabs button{font-size:clamp(.76rem,3.4vw,1rem);padding-inline:0;white-space:nowrap}
+ .soundBook{padding:9px 4px;min-height:100px;font-size:1rem}
+ .storyListening .listen{font-size:1.08rem;padding:10px 15px}
+ .storyListening .secondary{padding-inline:10px}
+ .storyListening .row,.freePage .row{flex-wrap:wrap}
+}
+@media(max-width:373px){
+ .storyParts button{font-size:.9rem}
+ .bookShelf .bookTabs{display:grid;grid-template-columns:1fr 1fr}
+ .bookShelf .bookTabs button{flex-direction:row;font-size:.86rem}
+}
+.storyListening #stopBook[hidden]{display:none}
+.storyListening #stopBook{min-height:44px;margin:-4px auto 4px}
