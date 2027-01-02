@@ -1331,7 +1331,7 @@ function winterSetup(topicKey,seriesItem,plan,more=false){
  }
  if(topic==='queue'){
   h+=field('想練哪個位置？',chooser('group',[['sides','前面、後面'],['between','中間'],['all','混合練習']],group));
-  guide='小動物排隊等著玩溜滑梯，靠近溜滑梯的是隊伍前面。先讓孩子看圖說，再聽示範。'
+  guide='小動物排隊等著玩溜滑梯，靠近溜滑梯的是隊伍前面。先看圖說出位置，可以錄下自己的聲音，回放後再聽示範。'
  }
  if(topic==='find3'){
   h+=field('回答方式',chooser('trainMode',[['open','開放式 · 先聽完'],['closed','閉鎖式 · 先看圖']],cfg.trainMode))+
@@ -1453,7 +1453,7 @@ function winterSpeaking(q){
  const sky=q.topic==='weather';
  const text=`<div class="talkSide"><h3>${esc(q.cues[0])}</h3><p class="hint">${sky?'先說說看，再畫出你看到的天氣。':linesInPark[q.idx].ref<0?'試著說「在＿＿和＿＿中間」。':'靠近溜滑梯的是隊伍前面。'}</p>${sky?btn('sketch',I('cards')+'畫一畫，再說一說','secondary','',q.plays?'':'disabled'):''}</div>`;
  const h=sky?`<div class="promptObject talkPicture">${pic(q.art)}${text}</div>`:lineScene(q)+text;
- return h+talkButtons()
+ return h+(q.topic==='queue'?'<div id="queueVoice">'+childMic.panel(q)+'</div>':'')+talkButtons()
 }
 function tileArt(id){
  const color=Math.floor(id/3),form=id%3;
@@ -3031,6 +3031,7 @@ h+=field('回答方式',chooser('level',[['open','表達 · 口說接句'],['car
 h+=selectField('focus','從哪一句開始？',[[-1,'隨機出題'],...ids.map(i=>[i,sentenceCue(stems[i])])],cfg.focus);
 h+=field(level==='both'?'練習幾對？':'練習題數',chooser('count',[...new Set([1,3,6,12,ids.length].filter(n=>n<=ids.length))].sort((a,b)=>a-b).map(n=>[n,n+(level==='both'?' 對':' 題')]),cfg.count));
 rule=level==='both'?`先選圖，再口說接句。共 ${cfg.count} 對、${cfg.count*2} 題，理解和表達分開記錄。`:level==='open'?'聽完前半句，說出結果。再說一次完整的句子。':ruleText(1)+'<small>聽完前半句，選一張結果圖，再說一次完整的句子。</small>'
+if(level==='open'||level==='both')rule+='<small>口說接句時，可以錄下自己的聲音，再回放聽一聽。</small>'
 }
 if(m===6)h+=sceneSetup(cfg);
 if(rule)h+=`<div class="lessonRule">${rule}</div>`;
@@ -3676,6 +3677,7 @@ const childMic=(()=>{
   return q.plus?.index??0
  }
  function canRecord(q){
+  if(q?.m===5||q?.topic==='queue')return !!(q.oral&&q.plays&&!q.picture&&!q.outcome);
   if(q?.m===6)return !q.outcome&&[3,4].includes(q.stage)&&validPairing(q);
   const z=q?.plus;
   return z?.active&&([3,4,7].includes(z.game)||z.game===0&&['peek','describe'].includes(z.phase))
@@ -4092,6 +4094,10 @@ function unlockPictures(q){
 const task=$('.task.preview');
 if(!task||q.manual||asksOral(q)||waitingForWords(q))return false;
 task.classList.remove('preview');
+if(q.topic==='queue'){
+ const area=task.querySelector('#queueVoice');
+ if(area)area.innerHTML=childMic.panel(q)
+}
 for(const button of task.querySelectorAll('.choice,.talkSide button,.winterPick,.talkJudge button'))button.disabled=false;
 $('#questionTitle').textContent=questionTitle(q);
 return true
@@ -4148,7 +4154,7 @@ const learn=q.m===1?btn('familiar',I('book')+'先認識這些圖卡（提示）'
 return rail+`<div class="choices n${q.opts.length}${q.topic==='find3'?' threeGrid':''}">${q.opts.map(([n,a],i)=>btn('choose',pic(a)+((db.settings.labels||q.opts.some(([w,art])=>art===a&&w!==n))?`<span>${esc(q.topic==='unit'?n.slice(2):n)}</span>`:''),'choice',i,`aria-label="${esc(q.topic==='unit'?n.slice(2):n)}" ${!q.plays||q.selected.includes(i)?'disabled':''}`)).join('')}</div>${learn}`;
 }
 function oralUI(q){
-if(q.m===5)return `<div class="speakingBox"><p>請孩子說出可能的結果，說得通就可以。</p><div class="row">${btn('right','接得合理','primary')}${btn('assistRight','提示後說出','secondary')}${btn('wrong','再試一次','secondary')}</div></div>`;
+if(q.m===5)return `<div class="speakingBox"><p>請孩子說出可能的結果，說得通就可以。</p>${childMic.panel(q)}<div class="row">${btn('right','接得合理','primary')}${btn('assistRight','提示後說出','secondary')}${btn('wrong','再試一次','secondary')}</div></div>`;
 return `<div class="speakingBox"><p>說說看，請大人幫忙確認。</p>
 ${db.settings.mic&&Rec?btn('mic',I('mic')+'按一下說答案','secondary'):`<span class="hint">不用開麥克風，直接說給大人聽就好。</span>`}
 <div id="heard" role="status"></div><div class="row">${btn('judge','家長確認答案','primary')}</div></div>`;
@@ -4500,7 +4506,7 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
 if(a==='childMic')return childMic.action(q,v);
-if(childMic.busy()&&['plusAct','pairJudge','askAgain','listen','clarify'].includes(a))return toast('請先停止或取消錄音，再繼續遊戲。');
+if(childMic.busy()&&['plusAct','pairJudge','askAgain','listen','clarify','slow','right','assistRight','wrong','reveal','picture','parent'].includes(a))return toast('請先停止或取消錄音，再繼續遊戲。');
 if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
 if(e.isTrusted&&a==='requestAgain'&&q?.topic==='find3')babble.primePlayer();
 if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume|sample)$/.test(a)))babble.primePlayer();
