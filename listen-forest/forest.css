@@ -1062,16 +1062,7 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 /* Parent and child activities */
 .familyBar,.pairPath,.pairTray,.pairSlot,.pairUndo,.swapRow,.extraControls,.propPair,.jHead,.jState,.clueTags,.recallPics,.storyWords{display:flex;align-items:center;justify-content:center;gap:12px}
 .familyBar{margin:18px auto 12px}
-.familyBar .glass{font-size:1.06rem;background:#fffdf1;padding:10px 23px}
-.familyBar .glass:first-child{background:#fff1c9;color:#774306}
-.familyBar .glass:last-child{background:#e5fcf4;color:#125744}
-.plusMenu{width:min(790px,96vw)}
-.plusGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
-.plusTile{background:var(--light);border:2px solid white;border-radius:22px;box-shadow:0 4px 0 var(--rim);gap:12px;text-align:left;padding:14px;justify-content:flex-start;line-height:1.55}
-.plusTile>.sprite{flex:none;width:76px;height:76px}
-.plusTile :is(b,em,small){display:block}
-.plusTile b{font-size:1.25rem;color:var(--accent)}
-.plusTile em,.plusTile small{font-weight:600;font-size:.9rem;font-style:normal}
+.familyBar .glass{font-size:1.06rem;background:#e5fcf4;color:#125744;padding:10px 23px}
 .bonusLink{margin:14px auto}
 .pairPath{list-style:none;padding:0;max-width:580px;margin:10px auto 15px;gap:5px;color:#4b6466}
 .pairPath li{display:flex;align-items:center;justify-content:center;gap:5px;background:#eaf0f1;flex:1;padding:6px 2px;border-radius:14px;font-weight:800}
@@ -1136,15 +1127,8 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 .jInclude{display:flex;align-items:center;gap:7px}
 .jInclude input{width:21px;height:21px}
 @media(max-width:680px){
- .plusGrid{gap:12px 8px}
- .plusTile{flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:8px 4px;text-align:center;border-radius:18px}
- .plusTile>.sprite{width:62px;height:62px}
- .plusTile b{font-size:1.02rem}
- .plusTile em,.plusTile small{font-size:.8rem}
  .familyBar{gap:7px;margin:14px 0 7px}
- .familyBar .glass{border-radius:17px;font-size:clamp(.85rem,3.85vw,1.03rem);padding:8px 5px;min-height:48px;gap:4px}
- .familyBar .glass:first-child{flex:4}
- .familyBar .glass:last-child{flex:5}
+ .familyBar .glass{font-size:1rem;padding:8px 19px;min-height:46px;gap:7px}
  .pairPath{gap:3px;margin-bottom:10px}
  .pairPath li{font-size:clamp(.77rem,3.5vw,1rem);gap:2px}
  .pairSlot{gap:3px;padding:4px}
@@ -1167,7 +1151,21 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
  .swapRow{padding:8px 3px;gap:4px}
 }
 @media(max-width:365px){
- .familyBar .ic,.pairSlot>b{display:none}
+ .pairSlot>b{display:none}
  .pairPath li{flex-direction:column}
 }
 
+
+/* Activity choices stay next to the lesson and use its theme. */
+.gameStyles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;border-radius:21px;background:var(--light);padding:5px;margin:8px 0 16px}
+.gameStyles button{color:var(--ink);border:2px solid transparent;border-radius:16px;padding:8px 5px;font-size:1.04rem;line-height:1.35;min-height:47px;white-space:normal}
+.gameStyles .on{color:var(--accent);background:white;border-color:var(--rim);box-shadow:0 2px 4px #173e3020}
+.gameStyles+.styleHint{font-size:.94rem;color:var(--muted);font-weight:650;margin:-5px 4px 14px}
+.bookShelf .bookTabs{width:min(100%,640px)}
+.bookShelf .bookTabs button{min-width:0;gap:5px;padding-inline:5px}
+@media(max-width:610px){
+ .bookShelf .bookTabs{gap:3px;padding:4px}
+ .bookShelf .bookTabs button{flex-direction:column;font-size:clamp(.82rem,3.65vw,1rem);padding:7px 0}
+ .bookShelf .bookTabs .ic{display:block;width:20px;height:20px}
+ .gameStyles button{font-size:clamp(.87rem,3.95vw,1.04rem);padding-inline:2px}
+}
