@@ -7,7 +7,7 @@ const {dict,audio}={"dict":{"一":"yi1","丁":"ding1","七":"qi1","三":"san1","
 // or blocked Mandarin synthesis. No text or family data is sent to a speech API.
 const extensionSounds={剛:'gang1',次:'ci4',話:'hua4',句:'ju4',今:'jin1',孩:'hai2',隊:'dui4',速:'su4',削:'xiao1',再:'zai4',數:'shu4',量:'liang4',索:'suo3'};
 // Reuse recorded syllables for the new picture books and listening questions.
-const storySounds={林:'lin2',揮:'hui1',金:'jin1',鴨:'ya1',再:'zai4',候:'hou4',蔬:'shu1',備:'bei4',午:'wu3',剛:'gang1',沙:'sha1',旗:'qi2',瓶:'ping2',輕:'qing1',壓:'ya1',聞:'wen2',平:'ping2',媽:'ma1',抬:'tai2',謝:'xie4',結:'jie2'};
+const storySounds={林:'lin2',揮:'hui1',金:'jin1',鴨:'ya1',再:'zai4',候:'hou4',蔬:'shu1',備:'bei4',午:'wu3',剛:'gang1',沙:'sha1',旗:'qi2',瓶:'ping2',輕:'qing1',壓:'ya1',聞:'wen2',平:'ping2',媽:'ma1',抬:'tai2',謝:'xie4',結:'jie2',半:'ban4',舞:'wu3',羊:'yang2',終:'zhong1',籠:'long2'};
 function plan(text,extension=false){
  const out=[],s=String(text).replace(/[「」『』“”\s]/gu,'');
  for(let i=0;i<s.length;i++){
@@ -21,10 +21,10 @@ function plan(text,extension=false){
   if(c==='樂'&&(pre==='音'||post==='器'))key='yue4';
   if(c==='行'&&pre==='鏡')key='hang2';
   if(c==='長'&&'在得成著出越大'.includes(post||'-'))key='zhang3';
-  if(c==='還'&&post==='書')key='huan2';
+  if(c==='還'&&(post==='書'||post==='給'))key='huan2';
   if(c==='種'&&(post==='進'||post==='出'))key='zhong4';
-  if(c==='倒'&&(pre==='絆'||post==='下'))key='dao3';
-  if(c==='背'&&post==='在')key='bei1';
+  if(c==='倒'&&(pre==='絆'||pre==='滑'||post==='下'))key='dao3';
+  if(c==='背'&&['在','著','包'].includes(post))key='bei1';
   if(c==='著'&&(pre==='睡'||post==='急'))key='zhao2';
   if(c==='覺'&&pre==='睡')key='jiao4';
   const soft='的了們嗎呢麼囉'.includes(c)||(c==='得'&&post!=='意'&&post!=='了')||(c==='子'&&pre!=='種')||(c==='著'&&key!=='zhao2');

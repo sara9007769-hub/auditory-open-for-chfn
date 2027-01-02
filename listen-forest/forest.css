@@ -1300,3 +1300,9 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
  .answerDialog .bookJudge>*:not(.answerScene){grid-column:2}
  .answerDialog .bookJudge :is(h3,p,.row){margin:3px 0}
 }
+
+.bookMeter{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 14px;margin:12px auto 0;font-size:.97rem;color:#61437e}
+.bookMeter b{padding:5px 13px;border-radius:18px;background:#ecf6df;color:#36592a}
+.bookShelf .bookGrid button:disabled{opacity:1;cursor:default;transform:none;filter:none}
+.bookShelf .bookCover:disabled{border-color:#b1d4ac;background:#f3ffe9;box-shadow:0 3px #badfa7}
+.bookShelf .soundBook:disabled{border-color:#b1d4ac}

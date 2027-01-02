@@ -342,7 +342,7 @@ const extraScenes=[
   [4,'長出花苞','莖上長出了什麼？','花苞打開了嗎？','小芽越長越高，長出了花苞。']],
  [[0,'接雪花','天上飄下什麼？','小熊伸出手做什麼？','下雪了，小熊伸手接雪花。'],
   [4,'樹枝做手','小熊拿著什麼？','樹枝變成雪人的什麼？','小熊用樹枝做雪人的手。']],
- [[0,'放上草莓','小貓拿著什麼？','草莓要放在哪裡？','小貓把草莓放在蛋糕上。'],
+ [[0,'放上草莓','小貓手裡有什麼水果？','草莓要放在哪裡？','小貓把草莓放在蛋糕上。'],
   [5,'吃飽了','盤子裡還有蛋糕嗎？','小貓臉上沾了什麼？','蛋糕吃完了，小貓摸摸肚子。']],
  [[2,'泥腳印','地上有什麼？','是誰留下的腳印？','小狗走進浴室，留下一串泥腳印。'],
   [4,'沖掉泡泡','水從哪裡灑下來？','小狗身上的泡泡怎麼了？','小狗用水把泡泡沖掉。']],
@@ -686,6 +686,113 @@ openStories.forEach(([text,rows],i)=>{
   book.quizzes[count]=[text,questions]
  }
 });
+
+// Audio-only stories have no picture IDs or family recording slots.
+// IDs 20–39 are also the filenames of their individual five-second rewards.
+const listeningBooks=[
+ ["一人一半",30,"早上，小猴在廚房剝開一根黃香蕉。牠把香蕉分成兩半，和妹妹一起開心吃。",[
+  ["時間","小猴什麼時候吃香蕉？","早上"],
+  ["地點","小猴在哪裡剝香蕉？","廚房"],
+  ["人物","小猴把香蕉分給誰吃？","妹妹"]
+ ]],
+ ["池塘音樂會",30,"小青蛙坐在池塘裡的大葉子上，拿起兩根木棒敲鼓。小鴨也跟著跳起舞來。",[
+  ["物品","小青蛙坐在什麼上面？","大葉子／荷葉"],
+  ["動作","小青蛙拿木棒做什麼？","敲鼓"],
+  ["人物","聽到鼓聲，誰跳起舞來？","小鴨"]
+ ]],
+ ["奶奶的信",30,"小鹿用粉紅色的筆畫了一個愛心。牠把畫放進信封，寄給住在遠方的奶奶。",[
+  ["顏色","小鹿畫畫的筆是什麼顏色？","粉紅色"],
+  ["形狀","小鹿在紙上畫了什麼？","愛心"],
+  ["人物","這封信是寄給誰的？","奶奶"]
+ ]],
+ ["窗邊的座位",30,"小豬背著黃色的書包，在車站等公車。上車後，牠就坐在窗邊，開心去上學了。",[
+  ["物品","小豬背著什麼去上學？","黃色書包／書包"],
+  ["交通","小豬在車站等什麼車？","公車"],
+  ["位置","上車以後，小豬坐在哪裡？","窗邊"]
+ ]],
+ ["冰上的朋友",30,"冬天，小企鵝穿上冰鞋，到湖面上溜冰。牠滑倒了，小白熊伸出手，拉牠站起來。",[
+  ["季節","小企鵝是什麼時候去溜冰的？","冬天"],
+  ["意外","溜冰的時候，小企鵝怎麼了？","滑倒了／跌倒了"],
+  ["做法","小白熊怎麼幫小企鵝？","伸手拉牠站起來"]
+ ]],
+ ["圓圓的月亮",30,"晚上，小狐狸走到陽台，用望遠鏡看空中的月亮。圓圓的月亮上有好多坑洞。",[
+  ["地點","晚上，小狐狸走到哪裡？","陽台"],
+  ["工具","小狐狸用什麼看月亮？","望遠鏡"],
+  ["發現","月亮上有好多什麼？","小坑洞／小洞"]
+ ]],
+ ["少了一隻鞋",30,"小貓出門前只找到一隻紅鞋。牠低下頭往床底下看，又找到一隻紅色的鞋。",[
+  ["數量","一開始，小貓只找到幾隻鞋？","一隻"],
+  ["顏色","小貓要穿的鞋子是什麼顏色？","紅色"],
+  ["地點","小貓在哪裡找到第二隻鞋？","床底下"]
+ ]],
+ ["進球了",30,"下午，小狗在草地上踢足球。牠先往前跑了幾步，用力一踢，球就飛進球門了。",[
+  ["時間","小狗什麼時候去踢球？","下午"],
+  ["地點","小狗在哪裡踢足球？","草地上"],
+  ["結果","小狗一腳把球踢進哪裡？","球門裡"]
+ ]],
+ ["香香的湯",30,"小白兔把蘑菇洗乾淨，媽媽煮成一鍋熱湯。湯太燙了，小白兔先吹一吹才喝。",[
+  ["食物","小白兔洗了什麼給媽媽煮湯？","蘑菇"],
+  ["人物","誰把蘑菇煮成湯？","媽媽"],
+  ["原因","小白兔喝湯前為什麼要先吹一吹？","湯太燙了"]
+ ]],
+ ["看得清楚了",30,"小獅子的頭髮遮住眼睛了。小熊幫牠剪短頭髮，小獅子照著鏡子笑了起來。",[
+  ["原因","小獅子為什麼要剪頭髮？","頭髮太長，遮住眼睛了"],
+  ["人物","誰幫小獅子剪頭髮？","小熊"],
+  ["表情","照鏡子的時候，小獅子做了什麼表情？","笑了"]
+ ]],
+ ["高高的書架",50,"小熊到圖書館找一本恐龍的書。那本書放在書架最上面，牠伸長手也拿不到。老師幫忙拿了下來，小熊坐在小桌子旁邊看書。",[
+  ["地點","小熊到哪裡找書？","圖書館"],
+  ["內容","小熊想看哪一種動物的書？","恐龍"],
+  ["原因","為什麼小熊要請老師幫忙拿書？","書放得太高，拿不到"]
+ ]],
+ ["甜甜的西瓜",50,"天氣好熱，小象跟媽媽到市場買西瓜。牠們選了一個又大又圓的西瓜。回家後，媽媽把西瓜切成幾片，小象吃得滿臉都是果汁。",[
+  ["人物","小象跟誰一起去市場？","媽媽"],
+  ["形狀","牠們選的西瓜長得怎麼樣？","又大又圓"],
+  ["結果","吃完西瓜，小象的臉上沾了什麼？","西瓜汁／果汁"]
+ ]],
+ ["火車過橋",50,"小松鼠拿著車票，背著綠色的背包，坐上紅色的火車。火車開過一座高高的橋。小松鼠往窗外看，發現山下有三隻白羊在吃草。",[
+  ["顏色","小松鼠搭的火車是什麼顏色？","紅色"],
+  ["路線","火車開過了一座什麼？","一座橋"],
+  ["動作","窗外的白羊正在做什麼？","吃草"]
+ ]],
+ ["小鴨看牙醫",50,"小鴨吃早餐的時候，牙齒好痛。牠到診所找兔子醫生。醫生拿出一面小鏡子，請小鴨張大嘴巴。回家後，小鴨用綠色的牙刷刷牙。",[
+  ["時間","小鴨什麼時候發現牙齒會痛？","吃早餐的時候"],
+  ["工具","兔子醫生用什麼看小鴨的牙齒？","小鏡子"],
+  ["顏色","小鴨回家用的牙刷是什麼顏色？","綠色"]
+ ]],
+ ["小烏龜的終點線",50,"小烏龜在跑道上跑步。跑了一會兒，牠覺得腳好累，很想停下來。小兔和小狐狸大聲說，加油！小烏龜又往前跑，最後跑到了終點。",[
+  ["原因","小烏龜為什麼想停下來？","腳累了"],
+  ["人物","哪兩個朋友幫小烏龜加油？","小兔和小狐狸"],
+  ["結果","聽到朋友加油，小烏龜最後跑到哪裡？","終點"]
+ ]],
+ ["小雞躲在哪裡",50,"雞媽媽帶著小雞到院子裡玩。走到木門旁邊，發現一隻小雞不見了。雞媽媽聽見叫聲，在籃子後面找到小雞，張開翅膀抱住牠。",[
+  ["數量","雞媽媽發現幾隻小雞不見了？","一隻"],
+  ["線索","雞媽媽聽見什麼聲音才找到小雞？","小雞的叫聲"],
+  ["位置","雞媽媽在哪裡找到小雞？","籃子後面"]
+ ]],
+ ["窗外的小燈",50,"天黑了，小熊貓穿好睡衣，看見窗外有小小的燈在閃。牠靠近窗戶一看，原來是螢火蟲停在葉子上。牠開心地叫爸爸一起來看。",[
+  ["衣物","天黑以後，小熊貓穿上什麼衣服？","睡衣"],
+  ["發現","窗外一閃一閃的是什麼小動物？","螢火蟲"],
+  ["人物","小熊貓叫誰一起看螢火蟲？","爸爸"]
+ ]],
+ ["地上的錢包",50,"小袋鼠到市場買水果，在地上發現一個錢包。牠就把錢包交給警察。兔奶奶找不到錢包，急得快哭了。警察把錢包還給兔奶奶。",[
+  ["目的","小袋鼠去市場想買什麼？","水果"],
+  ["做法","小袋鼠把地上的錢包交給誰？","警察"],
+  ["心情","兔奶奶找不到錢包的時候，心情怎麼樣？","很著急／快哭了"]
+ ]],
+ ["雨後的畫",50,"小羊坐在窗邊看雨。過了一會兒，雨停了，太陽出來了。天空出現一道大大的彩虹。小羊拿起畫筆，把彩虹畫在白紙上，送給媽媽。",[
+  ["天氣","小羊剛坐在窗邊的時候，外面天氣怎麼樣？","正在下雨"],
+  ["內容","小羊把天空中的什麼畫在白紙上？","彩虹"],
+  ["人物","小羊想把這張畫送給誰？","媽媽"]
+ ]],
+ ["橋上的兔子燈",50,"晚上，爸爸送給小老鼠一個白色的兔子燈。小老鼠提著燈，和爸爸走上橋。橋上掛著好多紅燈籠。低頭一看，水裡也有亮亮的燈。",[
+  ["禮物","爸爸送給小老鼠的燈是什麼動物的樣子？","兔子"],
+  ["顏色","掛在橋上的燈籠是什麼顏色？","紅色"],
+  ["位置","小老鼠低頭看，在哪裡也看見了燈？","水裡"]
+ ]]
+].map(([title,size,text,questions])=>({title,size,edition:[text,questions]}));
+const storyCatalog=[...books,...listeningBooks];
+const storyNumber=q=>q.audioBook??bookOf(q.scene);
 
 const path=(d,f='none',more='')=>'<path d="'+d+'" fill="'+f+'" '+more+'/>';
 const rect=(x,y,w,h,c,r=4)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+r+'"/>';
@@ -3011,64 +3118,111 @@ function bookLength(c){
 }
 function openCount(c){return [4,5,6].includes(c.openCount)?c.openCount:4}
 function isBookQuiz(q){return !!(q?.listenSize||q?.openCount)}
-function shelfList(c){
- if(c.bookMode==='listen')return freshOrder;
- if(c.bookMode==='open')return [...freshOrder,...classicOrder];
- return bookLength(c)===6?classicOrder:[...freshOrder,...classicOrder]
+// Each quiz uses its own story IDs. The four- and six-picture versions share
+// progress, as do the four-, five- and six-question versions of an open story.
+const storyPools={
+ read:classicOrder,open:freshOrder,
+ 30:listeningBooks.flatMap((b,i)=>b.size===30?[books.length+i]:[]),
+ 50:listeningBooks.flatMap((b,i)=>b.size===50?[books.length+i]:[])
+};
+function storyBank(c){
+ if(c.recorded)return '';
+ if(c.bookMode==='listen')return String(c.listenSize===50?50:30);
+ return ['open','read'].includes(c.bookMode)?c.bookMode:''
 }
-function bookPlayed(i,c){
- const seen=db.log.filter(l=>l.m===3&&l.book===i);
- if(c.bookMode==='listen')return seen.some(l=>l.listenSize===(c.listenSize||30)&&l.ask===2);
- if(c.bookMode==='open')return seen.some(l=>l.openCount===openCount(c)&&l.ask===l.openCount-1);
- const n=bookLength(c);
+function shelfList(c){
+ return storyPools[storyBank(c)]||(bookLength(c)===6?classicOrder:[...freshOrder,...classicOrder])
+}
+// Carry over finished picture stories from before the split. A saved
+// 30/50-character story belongs to the retired collection, not the new one.
+function previousStoryDone(row,bank,sessions){
+ if(row.listenSize||row.orderSize||row.freeStory)return false;
+ if(bank==='open')return !!row.openCount&&row.ask===row.openCount-1;
+ if(bank!=='read'||row.openCount||!row.session)return false;
+ const key=row.session+'|'+row.book;
+ if(!sessions.has(key))sessions.set(key,new Set());
+ const pages=sessions.get(key);
+ pages.add(row.scene);
+ return (pages.size===4||pages.size===6)&&bookScenes(row.book,pages.size).every(id=>pages.has(id))
+}
+function storyProgress(c){
+ const bank=storyBank(c);
+ if(!bank)return null;
+ const ids=storyPools[bank],done=new Set(),sessions=new Map();
+ let round=1,last;
+ for(const row of db.log){
+  if(row.m!==3||!ids.includes(row.book))continue;
+  if(!row.storyBank){
+   if(round>1||!previousStoryDone(row,bank,sessions))continue
+  }else{
+   if(row.storyBank!==bank||!row.storyRound||row.storyRound<round)continue;
+   if(row.storyRound>round){round=row.storyRound;done.clear()}
+  }
+  done.add(row.book);last=row.book
+ }
+ return {bank,round,done,last,full:done.size===ids.length}
+}
+function bookPlayed(i,c,progress=storyProgress(c)){
+ if(progress)return progress.done.has(i);
+ const seen=db.log.filter(l=>l.m===3&&l.book===i),n=bookLength(c);
  if(bookHasOrder(c))return seen.some(l=>l.orderSize===n);
  return bookScenes(i,n).every(scene=>seen.some(l=>l.scene===scene&&!l.orderSize&&!isBookQuiz(l)&&!!l.freeStory===(c.bookMode==='free')))
 }
 function bookShelf(){
  const listen=cfg.bookMode==='listen',open=cfg.bookMode==='open',sort=bookHasOrder(cfg),free=cfg.bookMode==='free';
- const n=listen?cfg.listenSize||30:open?openCount(cfg):bookLength(cfg),list=shelfList(cfg);
+ const n=listen?cfg.listenSize||30:open?openCount(cfg):bookLength(cfg),list=shelfList(cfg),progress=storyProgress(cfg);
  const makeTab=(v,label,icon)=>btn('bookMode',I(icon)+label,cfg.bookMode===v?'on':'',v,'aria-pressed="'+(cfg.bookMode===v)+'"');
  const cards=list.map((i,k)=>{
-  const b=books[i],earned=bookPlayed(i,cfg);
-  if(listen||open)return btn('openBook',I(earned?'check':'ear')+'故事 '+(k+1)+(earned?'<small>完成</small>':''),'soundBook'+(earned?' heard':''),i);
-  return btn('openBook',`<span class="cover">${storyArt(b.first+b.cover)}${earned?'<span class="bookBadge">'+I('check')+'玩過了</span>':''}</span><b>${b.title}</b>`,'bookCover',i)
+  const b=storyCatalog[i],earned=bookPlayed(i,cfg,progress),lock=progress&&earned?'disabled':'';
+  if(listen||open)return btn('openBook',I(earned?'check':'ear')+'故事 '+(k+1)+(earned?'<small>完成</small>':''),'soundBook'+(earned?' heard':''),i,lock);
+  return btn('openBook',`<span class="cover">${storyArt(b.first+b.cover)}${earned?'<span class="bookBadge">'+I('check')+(progress?'完成':'玩過了')+'</span>':''}</span><b>${b.title}</b>`,'bookCover',i,lock)
  }).join('');
  const sizes=listen?[30,50]:open?[4,5,6]:sort?[3,4,6]:[4,6];
  const levels=sizes.map(count=>btn(listen?'bookSize':open?'bookCount':'bookLength',count+(listen?' 字':open?' 題':' 張'),count===n?'on':'',count,'aria-pressed="'+(n===count)+'"')).join('');
  const guide=open?'先聽完整故事，再一題一題回答。說完按「我答好了，看圖確認」，就能看這一題的圖片。':
   listen?'先聽故事，再聽 3 個問題。請孩子直接說，家長確認都答對後，就能看 5 秒故事短片。':
   sort?'從最先發生的事開始點圖。排好後，可以看圖說故事，也可以按「收起圖片再說一次」。':free?'先看圖，自由說故事。可以按提示想一想。說完整個故事，就能看短片。':'跟著提問，一張一張說。也可以聽示範句，說完整個故事就能看短片。';
+ const meter=progress?`<div class="bookMeter" role="status"><b>第 ${progress.round} 輪　完成 ${progress.done.size} / ${list.length}</b><span>${progress.full?'這一區都完成了！可以換一區，或再練一輪。':'四區共 40 組故事，每輪不重複'}</span></div>`:'';
  popup(sprite(3)+'看圖說故事',`<div class="storyParts" role="group" aria-label="選擇練習">
  ${btn('bookMode','① 看圖說故事',listen?'':'on',listen?'open':cfg.bookMode,'aria-pressed="'+!listen+'"')}
  ${btn('bookMode','② 聽故事問答',listen?'on':'','listen','aria-pressed="'+listen+'"')}</div>
  ${listen?'':`<div class="bookTabs">${makeTab('read','閉鎖式','book')}${makeTab('open','開放式','ear')}${makeTab('free','自由說','mic')}${makeTab('sort','圖卡排排看','cards')}</div>`}
  <div class="bookTools"><div class="orderLevel" role="group" aria-label="${listen?'故事字數':open?'問題數量':'圖卡數量'}">${levels}</div>
- ${btn('randomBook',I('redo')+'幫我挑','luckyBook')}</div>
- <p class="bookGuide"><b>${list.length} ${listen||open?'篇':'組'}故事</b>　${guide}</p>
+ ${btn('randomBook',I('redo')+(progress?.full?'再練一輪':'幫我挑'),'luckyBook')}</div>
+ ${meter}<p class="bookGuide">${progress?'':'<b>'+list.length+' 組故事</b>　'}${guide}</p>
  <div class="bookGrid${listen||open?' audioBooks':''}">${cards}</div>`,'purple bookShelf')
 }
-function openBook(i){
- const b=books[i];if(!b)return;
- const bookMode=cfg.bookMode||'read';
- if(bookMode==='listen'&&!b.audio)return;
- const config={m:3,book:i,bookMode,length:Math.min(bookLength(cfg),b.full.length),level:'0'};
- if(bookMode==='listen')config.listenSize=cfg.listenSize||30;
+function openBook(i,restart=false){
+ const b=storyCatalog[i],bookMode=cfg.bookMode||'read',progress=storyProgress(cfg);
+ if(!b||!shelfList(cfg).includes(i)||(progress?.done.has(i)&&!(restart&&progress.full)))return bookShelf();
+ const config={m:3,book:i,bookMode,length:b.full?Math.min(bookLength(cfg),b.full.length):0,level:'0'};
+ if(progress)config.storyRound=progress.round+(progress.full?1:0);
+ if(bookMode==='listen')config.listenSize=b.size;
  if(bookMode==='open')config.openCount=openCount(cfg);
  newRun(config)
 }
 function pickBook(){
+ const progress=storyProgress(cfg),list=shelfList(cfg);
+ if(progress){
+  const pool=list.filter(i=>progress.full?i!==progress.last:!progress.done.has(i));
+  return openBook(shuffle(pool)[0],progress.full)
+ }
  const last=db.log.slice().reverse().find(x=>x.m===3&&Number.isInteger(x.book))?.book;
- const pool=shelfList(cfg).filter(i=>i!==last);
- const fresh=pool.filter(i=>!bookPlayed(i,cfg));
+ const pool=list.filter(i=>i!==last),fresh=pool.filter(i=>!bookPlayed(i,cfg));
  openBook(shuffle(fresh.length?fresh:pool)[0])
 }
 function bookQuestions(c){
+ if(c.bookMode==='listen'){
+  const b=storyCatalog[c.book];
+  if(!b?.edition||b.size!==c.listenSize)return [];
+  return b.edition[1].map((_,ask)=>({m:3,audioBook:c.book,listenSize:b.size,ask,skill:'listen'}))
+ }
+ if(storyBank(c)&&!shelfList(c).includes(c.book))return [];
  const book=books[c.book]?c.book:0,b=books[book],scenes=bookScenes(book,bookLength(c));
  if(c.bookMode==='open'){
   const n=openCount(c);
   return b.quizzes[n][1].map((row,ask)=>({m:3,scene:row[3],openCount:n,ask,skill:'listen'}))
  }
- if(c.bookMode==='listen')return b.audio[c.listenSize][1].map((_,ask)=>({m:3,scene:b.first,listenSize:c.listenSize,ask,skill:'listen'}));
  if(bookHasOrder(c))return [{m:3,scene:b.first,order:scenes}];
  return scenes.map(scene=>({m:3,scene,freeStory:c.bookMode==='free'}))
 }
@@ -3085,6 +3239,8 @@ function scrambled(list,previous){
 }
 // Keep all story details off the child's screen until the parent opens a dialog.
 function audioEdition(q){
+ if(q.audioBook!=null)return storyCatalog[q.audioBook].edition;
+ // Pre-split listening rounds can still be resumed with their original narration and answers.
  const book=books[bookOf(q.scene)];
  return q.openCount?book.quizzes[q.openCount]:book.audio[q.listenSize]
 }
@@ -3193,11 +3349,11 @@ function freePage(q){
 }
 function bookFilm(r){
  const {book,bookMode}=r.config;
- if(r.config.m!==3||r.config.recorded||!['read','free','open','listen'].includes(bookMode)||!books[book])return '';
+ if(r.config.m!==3||r.config.recorded||!['read','free','open','listen'].includes(bookMode)||!storyCatalog[book])return '';
  const quizSize=bookMode==='listen'?3:bookMode==='open'?openCount(r.config):0;
  if(quizSize&&(r.qs.length!==quizSize||!r.qs.every(q=>['solo','help','repeat'].includes(q.outcome))))return '';
- return `<section class="bookFilm"><h2>${bookMode==='listen'?'三題都答對了！':bookMode==='open'?quizSize+' 題都答對了！':'故事說完囉！'}${books[book].title}</h2>
- <video id="bookMovie" src="story-film/${String(book).padStart(2,'0')}.mp4" muted playsinline controls preload="auto" aria-label="${books[book].title}，五秒故事短片"></video>
+ return `<section class="bookFilm"><h2>${bookMode==='listen'?'三題都答對了！':bookMode==='open'?quizSize+' 題都答對了！':'故事說完囉！'}${storyCatalog[book].title}</h2>
+ <video id="bookMovie" src="story-film/${String(book).padStart(2,'0')}.mp4" muted playsinline controls preload="auto" aria-label="${storyCatalog[book].title}，五秒故事短片"></video>
  <div class="row">${btn('bookMoviePlay',I('play')+'播放短片','secondary')}<small>5 秒 · 無聲故事</small></div></section>`
 }
 function playBookFilm(auto=false){
@@ -3219,7 +3375,7 @@ function prepareStory(q){
  if(isBookQuiz(q)){
   const [tag,prompt,key]=audioEdition(q)[1][q.ask];
   q.answer=[key];q.cues=[prompt];
-  q.recordLabel=books[bookOf(q.scene)].title+' · 第 '+(q.ask+1)+' 題（'+tag+'）';
+  q.recordLabel=storyCatalog[storyNumber(q)].title+' · 第 '+(q.ask+1)+' 題（'+tag+'）';
   return
  }
  const t=tales[q.scene];
@@ -3351,10 +3507,16 @@ function anotherOrder(q){
 }
 function bookAgain(r){
  if(r.config.m!==3)return '';
+ const progress=storyProgress(r.config);
+ if(isBookQuiz(r.qs[0]))return btn('bookChoose',progress?.full?'查看本輪成果':'換個故事','primary');
  const i=bookOf(r.qs.at(-1).scene);
- if(isBookQuiz(r.qs[0]))return btn('bookChoose','換個故事','primary');
- const alternate=r.qs.at(-1).order?'read':'sort';
- return btn('bookChoose','換個故事','secondary')+btn('bookSwitch',alternate==='read'?'一張張說故事':'挑戰排排看','primary',i+'|'+alternate)
+ const alternate=r.qs.at(-1).order?(classicOrder.includes(i)?'read':'free'):'sort';
+ return btn('bookChoose','換個故事','secondary')+btn('bookSwitch',alternate==='sort'?'挑戰排排看':alternate==='free'?'看圖自由說':'一張張說故事','primary',i+'|'+alternate)
+}
+function againButton(r){
+ if(r.retry)return btn('review','複習背包','primary');
+ if(r.config.m===3&&storyBank(r.config))return storyProgress(r.config).full?'':btn('randomBook','幫我挑下一個','primary');
+ return btn('again','再玩一回合','primary')
 }
 
 const closedTitle='看圖選答案（閉鎖式）';
@@ -4771,7 +4933,7 @@ function story(q){
 if(isBookQuiz(q))return storyListening(q);
 if(q.freeStory)return freePage(q);
 const s=tales[q.scene];
-return `<div class="storyLayout">${storyArt(q.scene)}<section>${family.label(q)}<h1 id="questionTitle">看圖說說看</h1><p>你看到了什麼？</p><button id="storyPause" type="button" class="subtle" data-a="pauseStory" hidden>先不播放</button>
+return `<div class="storyLayout">${storyArt(q.scene)}<section>${family.label(q)}<h1 id="questionTitle">看圖說說看</h1><p>先看圖，再聽問題。</p><button id="storyPause" type="button" class="subtle" data-a="pauseStory" hidden>先不播放</button>
 ${s.slice(1,3).map((x,j)=>!q.parts||q.parts.includes(j+1)?btn('prompt',I('sound')+x,'prompt',j+1):'').join('')}
 ${!q.parts||q.parts.includes(3)?btn('example',I('book')+'聽示範句','subtle'):''}
 ${q.model?`<p class="model">${s[3]}</p>`:''}
@@ -4832,7 +4994,10 @@ if(q.listenSize)k+=':'+q.listenSize;
 if(q.openCount)k+=':quiz:'+q.openCount;
 if(q.ordered)k+=':ordered';
 if(q.m===6&&/南瓜|煮一煮/.test(name))k+=':'+name;
-const x={session:r.id,skill:skillOf(q),detail:detailText(q)||undefined,ordered:q.ordered||undefined,directExtra:q.directExtra||undefined,planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:bookOf(q.scene),orderSize:q.order?.length,listenSize:q.listenSize,openCount:q.openCount,ask:q.ask,freeStory:q.freeStory||undefined}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+const x={session:r.id,skill:skillOf(q),detail:detailText(q)||undefined,ordered:q.ordered||undefined,directExtra:q.directExtra||undefined,planId:r.config.planId||q.planId,...(q.topic==='find3'?{trainMode:q.trainMode==='closed'?'closed':'open'}:fourTask(q)?{trainMode:q.trainMode||'closed'}:q.m===2?{trainMode:q.trainMode||'closed',trainCat:q.trainCat||'全部'}:{}),...(q.m===3?{scene:q.scene,book:storyNumber(q),orderSize:q.order?.length,listenSize:q.listenSize,openCount:q.openCount,ask:q.ask,freeStory:q.freeStory||undefined}:{}),idx:q.idx,topic:q.topic,item:q.item,week:q.week,oral:q.oral,n:q.n,soundPlace:q.soundPlace,threeVoice:q.threeVoice,date:day(),time:Date.now(),name,k,m:q.m===6?4:q.m,lv:q.lv,type:q.order?modeType(q)+(q.hints?' · 提示後排好':q.tries?' · 再試後排好':' · 自己排好'):modeType(q),outcome:q.outcome,plays:q.plays,slow:q.slow,tries:q.tries,hints:q.hints,expression:q.expression,naming:q.naming,clear:q.clear,note:q.note||'',pair:q.pair,side:q.side,seq:q.m===2?q.answer:null,variant:q.variant||0,reader:q.heardBy?.join('、')||q.currentReader||''};
+if(q.m===3&&r.config.storyRound&&r.i===r.qs.length-1){
+ x.storyBank=storyBank(r.config);x.storyRound=r.config.storyRound
+}
 if(withPrize)rewards.earn(x);
 const bonus=withPrize&&q.topic!=='find3'&&bonusKind(r,q);
 childMic.clear();db.log.push(x);sync.newLog(x);
@@ -4857,7 +5022,7 @@ ${rewards.link()}
 <p>${esc(r.title)} · ${list.length} 題${scoredItem(list[0])?'，首次答對 '+n+' 題':'，故事說完囉！'}</p>
 ${skillCards(list)}
 ${reviewN?'<p>需要再練的題目已放進複習背包。</p>':''}
-<div class="row">${btn('home','回首頁','secondary')}${!next.directExtra&&[0,2].includes(next.m)&&next.cat&&next.cat!=='全部'&&!next.recorded&&!r.retry?btn('mixNext','接著混合練習','primary'):''}${bookAgain(r)}${!r.retry?btn('again','再玩一回合','primary'):btn('review','複習背包','primary')}</div>
+<div class="row">${btn('home','回首頁','secondary')}${!next.directExtra&&[0,2].includes(next.m)&&next.cat&&next.cat!=='全部'&&!next.recorded&&!r.retry?btn('mixNext','接著混合練習','primary'):''}${bookAgain(r)}${againButton(r)}</div>
 ${logRows(list)}<div class="row">${btn('journal',I('book')+'雅文課後練習紀錄','secondary')}${btn('copyRound','複製本回合紀錄','subtle',r.id)}</div></main>`);
 cfg=next;playBookFilm(true);
 }
@@ -5117,7 +5282,7 @@ case 'bookLength':cfg.length=+v;return bookShelf();
 case 'openBook':return openBook(+v);
 case 'nextOrder':return anotherOrder(q);
 case 'randomBook':return pickBook();
-case 'bookChoose':cfg={...cfg,m:3,bookMode:cfg.bookMode||'read',length:cfg.length||3};return bookShelf();
+case 'bookChoose':cfg={m:3,bookMode:cfg.bookMode||'read',length:cfg.length||4,openCount:cfg.openCount,listenSize:cfg.listenSize};return bookShelf();
 case 'bookSwitch':{const [book,mode]=v.split('|');cfg={m:3,bookMode:mode,length:cfg.length||3};return openBook(+book)}
 case 'sceneFocus':if(cfg.series)cfg.series='context';cfg.topic='context';cfg.focus=+v;cfg.n=1;cfg.sets=1;return setup(4,true);
 case 'askWord':return askWord(q,+v);
@@ -5141,7 +5306,7 @@ return popup('先認識這些圖卡',`<p>選一張圖試聽。這題會記為使
 case 'pick':return pick(b,v);
 case 'quick':return newRun({m:0,count:5,level:'0',cat:'全部',quick:true});
 case 'go':return newRun(practiceConfig(cfg));
-case 'again':return newRun(cfg);
+case 'again':return cfg.m===3&&storyBank(cfg)?pickBook():newRun(cfg);
 case 'mixNext':return newRun({...cfg,cat:'全部',focusWord:''});
 case 'startRecordedTrain':return newRun({...cfg,trainMode:v});
 case 'listen':if(leadIn)return pausePreview();
@@ -5225,7 +5390,8 @@ const lessonId=(q,legacy=false)=>{
  if(!legacy&&q.topic==='unit'&&units[q.idx]?.unit==='艘')id.push('sao1');
  return 'week:'+JSON.stringify(id)
 };
-const storyId=(i,j)=>'story:'+(i<4&&j<4?'':'b'+i+'-'+j+':')+tales[i][j];
+// Keep the original clip slot for the strawberry card's more specific prompt.
+const storyId=(i,j)=>i===46&&j===1?'story:b46-1:小貓拿著什麼？':'story:'+(i<4&&j<4?'':'b'+i+'-'+j+':')+tales[i][j];
 let library,ids=new Set(),ready=false,failed=false;
 let pane=null,session=null,sequence=0,active=null,media=null,preview=null,previewBuffer=false;
 let prepared=new Map();
