@@ -1232,6 +1232,16 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 .story.paper5{background-image:url(book5.webp)}
 .story.paper6{background-image:url(book6.webp)}
 .story.paper7{background-image:url(book7.webp);background-size:400% 400%}
+.story.paper8{background-image:url(book8.webp);background-size:300% 400%}
+.story.paper9{background-image:url(book9.webp);background-size:300% 400%}
+.story.paper10{background-image:url(book10.webp);background-size:300% 400%}
+.story.paper11{background-image:url(book11.webp);background-size:300% 400%}
+.story.paper12{background-image:url(book12.webp);background-size:300% 400%}
+.story.paper13{background-image:url(book13.webp);background-size:300% 400%}
+.story.paper14{background-image:url(book14.webp);background-size:300% 400%}
+.story.paper15{background-image:url(book15.webp);background-size:300% 400%}
+.story.paper16{background-image:url(book16.webp);background-size:300% 400%}
+.story.paper17{background-image:url(book17.webp);background-size:300% 400%}
 .storyParts{display:flex;justify-content:center;gap:8px;margin:0 auto 12px;width:min(100%,520px)}
 .storyParts button{flex:1;background:#fff;border:2px solid #d8c7ed;color:#61387f;border-radius:20px;padding:10px 6px;font-size:1.15rem;box-shadow:0 3px #79539326}
 .storyParts button.on{background:#734192;color:white;border-color:#734192;box-shadow:0 3px #502870}
