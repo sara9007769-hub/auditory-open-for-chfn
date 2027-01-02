@@ -1221,3 +1221,9 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
  .voiceNote{font-size:.92rem}
  .childVoice small{font-size:.79rem}
 }
+
+#helpVoice{margin:8px auto;width:100%;padding:8px}
+#helpVoice .voiceKey{width:auto;min-height:44px;padding:8px 10px;font-size:.96rem}
+#helpVoice .voiceActions{gap:6px}
+.wideStudy .cta:has(#helpVoice){display:block;position:sticky;bottom:0;z-index:4;background:white;padding:4px}
+@media(max-height:520px){.wideStudy .cta:has(#helpVoice){position:static}}

@@ -1322,6 +1322,19 @@
     .tag-ok { background: #D1FAE5; color: #065F46; }
     .tag-ast { background: #FEF3C7; color: #92400E; }
     .tag-res { background: #FFE4E6; color: #9F1239; }
+  
+    #childZone{overflow-y:auto;overscroll-behavior:contain}
+    #childZone>.child-stage{flex:1 0 auto}
+    #childZone>.child-bottom{flex:none;flex-wrap:wrap;justify-content:center}
+    #myAnswer{position:relative;z-index:12;flex:none;margin:5px auto;text-align:center;width:min(100%,420px);font-size:13px;font-weight:800;color:#243550}
+    #myAnswer .voiceActions{display:flex;justify-content:center;gap:8px}
+    #myAnswer button{min-height:44px;flex:1;border-radius:18px;border:2px solid #2b354f;background:#08747a;color:white;padding:5px;font-size:15px;font-weight:900;box-shadow:0 3px #2b354f;margin-bottom:6px}
+    #myAnswer .voiceStop,#myAnswer .voiceRecord{background:#b33249}
+    #myAnswer button:disabled{background:#e1e8ed;color:#4b5866;box-shadow:none}
+    #myAnswer small{display:block;font-size:12px}
+    #myAnswer:empty{display:none}
+    @media(max-height:760px){#childZone>.child-stage{zoom:.83}}
+    @media(max-height:635px){#childZone>.child-stage{zoom:.72}}
   </style>
 </head>
 <body>
@@ -1533,6 +1546,7 @@
       </div>
 
       <!-- 孩子區唯一重聽按鈕＋再說一次 -->
+      <section id="myAnswer" aria-label="我的錄音"></section>
       <div class="child-bottom">
         <button id="childRetryMicBtn" class="btn-child-pill hidden">🎤 再說一次</button>
         <button id="childReplayBtn" class="btn-child-pill hidden">🔊 再聽一次</button>
@@ -2422,6 +2436,7 @@
     }
 
     function beginMicCountdownAndListen(fromUserTap = false) {
+      myAnswer.interrupt();
       if (!currentQ || revealed || inRescue || !state.settings.micEnabled || !SpeechRec) return;
       stopMic();
       micManualStop = false;
@@ -2545,7 +2560,202 @@
       startRecInstance();
     }
 
+
+    const myAnswer=(()=>{
+      const $=s=>document.querySelector(s),box=$('#myAnswer');
+      const I=name=>name==='mic'?'🎙️ ':'🔊 ';
+      const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;');
+      const btn=(_,label,cls,v)=>`<button type="button" class="${cls}" data-voice="${v}">${label}</button>`;
+      const ready=()=>!!currentQ&&hasStarted&&!isSpeaking;
+      function stop(){
+        cancelSpeech();
+        if(!inRescue&&!revealed&&state.settings.micEnabled&&SpeechRec){
+          $('#micPromptPill').textContent='想用語音判題，請再點大麥克風。';
+          $('#liveTranscript').textContent='現在由大人確認答案';
+          updateMicRing(10)
+        }
+      }
+// Audio for this one question stays outside the lesson, storage, logs and sync.
+function makeRecorder({id,actionName,current,canRecord,step,labels,available,privacy,}){
+ const maxSeconds=120,clips=new Map();
+ let owner=null,job=null,player=null,notice='',noticeSlot=-1;
+ function supported(){
+  return !!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder)
+ }
+ function time(ms){
+  const n=Math.min(maxSeconds,Math.floor(ms/1000));
+  return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+ }
+ function panel(q=current()){
+  if(!q||(!canRecord(q)&&!(q===owner&&clips.size)))return '';
+  return '<section id="'+id+'" class="childVoice" aria-label="我的聲音">'+body(q)+'</section>'
+ }
+ function control(v,label,cls=''){
+  return btn(actionName,label,'voiceKey '+cls,v)
+ }
+ function body(q){
+  const live=job?.start,slot=step(q);
+  const mine=q===owner?clips:new Map();
+  const previous=mine.get(slot);
+  const allow=canRecord(q);
+  let actions='',msg=owner===q&&slot===noticeSlot?notice:'';
+  if(job){
+   if(job.finishing){
+    msg='正在準備回放…'
+   }else if(live){
+    actions=control('stop','<i aria-hidden="true"></i>停止錄音 <span id="mySeconds">'+time(Date.now()-live)+'</span>','voiceStop')+control('cancel','取消','voiceCancel');
+    msg='正在錄音，說完再按一次。'
+   }else{
+    actions=control('cancel','取消','voiceCancel');msg='等待麥克風，請允許使用。'
+   }
+  }else{
+   if(allow&&supported()){
+    actions=control('record',I('mic')+(previous?'再錄一次':'錄下我的聲音'),'voiceRecord')
+   }else if(allow)msg='目前無法錄音。可以直接說，或用 Safari、Chrome 開啟並允許麥克風。';
+   const names=labels(q);
+   const buttons=[...mine.keys()].sort((a,b)=>a-b).map(i=>{
+    const here=player&&player.slot===i,label=here?'停止回放':names?.[i]?'回放 · '+names[i]:'回放我的聲音';
+    return control('play'+i,I('sound')+label,here?'voicePlaying':'voicePlay')
+   });
+   if(allow&&supported()&&!previous&&!names&&!mine.size)actions+='<button type="button" class="voiceKey voicePlay" disabled>'+I('sound')+'回放我的聲音</button>';
+   actions+=buttons.join('');
+   if(player)msg='正在回放你的聲音。';
+   else if(!msg&&previous)msg='錄好了！按喇叭聽聽看。';
+   else if(!msg&&allow)msg='錄音供回放，請大人判題。每段最多 2 分鐘。'
+  }
+  return '<div class="voiceActions">'+actions+'</div>'+
+   '<div class="voiceNote" role="status">'+esc(msg)+'</div>'+
+   (supported()||mine.size?'<small>'+privacy+'</small>':'')
+ }
+ function update(){render()}
+ function silence(){
+  if(!player)return;
+  const p=player;player=null;
+  p.audio.onended=p.audio.onerror=null;
+  try{p.audio.pause();p.audio.removeAttribute('src');p.audio.load()}catch{}
+  URL.revokeObjectURL(p.url)
+ }
+ function release(stream){
+  if(stream)for(const t of stream.getTracks()){t.onended=null;try{t.stop()}catch{}}
+ }
+ function end(j,text){
+  if(!j||job!==j)return;
+  job=null;clearInterval(j.timer);clearTimeout(j.limit);
+  if(j.rec){
+   j.rec.onstop=j.rec.ondataavailable=j.rec.onerror=null;
+   if(j.rec.state!=='inactive')try{j.rec.stop()}catch{}
+  }
+  release(j.stream);notice=text;update()
+ }
+ function interrupt(){
+  if(!player&&!job)return;
+  silence();
+  if(job)end(job,'錄音已中斷，可以再錄一次。');
+  else{notice='';update()}
+ }
+ function clear(){interrupt();owner=null;notice='';clips.clear()}
+ function finish(j){
+  if(!j?.rec||j!==job||j.finishing)return;
+  j.finishing=true;j.length=Date.now()-j.start;
+  clearInterval(j.timer);clearTimeout(j.limit);
+  j.limit=setTimeout(()=>end(j,'錄音沒有完成，請再試一次。'),6000);
+  try{j.rec.stop();release(j.stream);j.stream=null;update()}
+  catch{end(j,'無法完成錄音，請再試一次。')}
+ }
+ async function capture(q){
+  if(job||!canRecord(q)||!supported())return;
+  stop();
+  if(owner!==q){clear();owner=q}
+  notice='';
+  noticeSlot=step(q);
+  const j=job={slot:noticeSlot,data:[]};
+  update();
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+   if(j!==job||owner!==q||q!==current()||document.hidden||!available()||!canRecord(q)){
+    release(stream);end(j,'已取消錄音。');return
+   }
+   j.stream=stream;
+   const Recorder=window.MediaRecorder;
+   const type=['audio/mp4','audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm'].find(t=>Recorder.isTypeSupported?.(t));
+   try{j.rec=type?new Recorder(stream,{mimeType:type}):new Recorder(stream)}
+   catch{j.rec=new Recorder(stream)}
+   const r=j.rec;
+   r.ondataavailable=e=>{if(job===j&&e.data?.size)j.data.push(e.data)};
+   r.onerror=()=>end(j,'錄音中斷了，請再錄一次。');
+   for(const t of stream.getTracks())t.onended=()=>end(j,'麥克風已關閉，請再錄一次。');
+   r.onstop=()=>{
+    if(job!==j)return;
+    if(!j.finishing||j.length<250||!j.data.length)return end(j,'沒有錄到完整的聲音，請再錄一次。');
+    const blob=new Blob(j.data,{type:j.data[0].type||r.mimeType||type||'audio/mp4'});
+    clips.set(j.slot,blob);
+    end(j,'錄好了！按喇叭聽聽看。')
+   };
+   r.start();j.start=Date.now();
+   j.timer=setInterval(()=>{
+    const counter=$('#mySeconds');
+    if(j===job&&counter)counter.textContent=time(Date.now()-j.start)
+   },250);
+   j.limit=setTimeout(()=>finish(j),maxSeconds*1000);
+   update()
+  }catch(e){
+   const denied=['NotAllowedError','SecurityError'].includes(e.name);
+   end(j,denied?'尚未允許麥克風。請在網站設定允許後重試，也可以直接說。':'無法開啟麥克風，請檢查麥克風或稍後再試。')
+  }
+ }
+ function listen(q,slot){
+  if(q!==owner||job||!clips.has(slot))return;
+  const again=player?.slot===slot;
+  stop();notice='';noticeSlot=step(q);
+  if(again){update();return}
+  const error='這次無法回放，請再試一次。';
+  try{
+   const audio=new Audio();
+   const p=player={audio,slot,url:URL.createObjectURL(clips.get(slot))};
+   const done=text=>{
+    if(p!==player)return;
+    silence();notice=text;update();
+    
+   };
+   audio.playsInline=true;audio.onended=()=>done('聽完了！還想再聽，可以再按一次。');
+   audio.onerror=()=>done(error);audio.src=p.url;
+   audio.play()?.catch(()=>done(error));update()
+  }catch{silence();notice=error;update()}
+ }
+ function action(q,v){
+  if(!q||document.hidden)return;
+  if(!available())return;
+  if(v==='record')return capture(q);
+  if(v==='cancel')return end(job,'已取消錄音。');
+  if(v==='stop')return finish(job);
+  if(/^play[0-9]$/.test(v))return listen(q,+v.slice(-1))
+ }
+ return {action,panel,interrupt,clear,busy:()=>!!job}
+}
+
+      const mic=makeRecorder({
+        id:'answerVoice',current:()=>currentQ,available:ready,canRecord:()=>ready()&&!revealed&&!inRescue,
+        step:()=>0,labels:()=>null,privacy:'錄音只留在這一題，換題或回車站就清除。'
+      });
+      function render(){box.innerHTML=ready()?mic.panel(currentQ):''}
+      function clear(){mic.clear();box.innerHTML=''}
+      box.addEventListener('click',e=>{
+        const b=e.target.closest('[data-voice]');
+        if(b)mic.action(currentQ,b.dataset.voice)
+      });
+      document.addEventListener('click',e=>{
+        if(!mic.busy()||box.contains(e.target)||e.target.closest('#backHomeBtn'))return;
+        if(e.target.closest('button,#micTogglePill,#revealCard')){
+          e.preventDefault();e.stopImmediatePropagation();showToast('請先停止或取消錄音。')
+        }
+      },true);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)mic.interrupt()});
+      window.addEventListener('pagehide',clear);
+      window.addEventListener('pageshow',()=>{if(!$('#playScreen').classList.contains('hidden'))render()});
+      return {render,clear,interrupt:mic.interrupt}
+    })();
     function cancelSpeech() {
+      myAnswer.interrupt();
       playToken++;
       clearTimeout(fallbackTimer);
       isSpeaking = false;
@@ -2754,6 +2964,7 @@
     }
 
     function loadQuestion(idx) {
+      myAnswer.clear();
       cancelSpeech();
       currentQ = roundQueue[idx];
       hasStarted = false;
@@ -2786,6 +2997,7 @@
     }
 
     function updateHud() {
+      myAnswer.render();
       const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
       document.getElementById('hudIndex').textContent = roundIndex + 1;
       document.getElementById('hudTotal').textContent = roundQueue.length;
@@ -2817,6 +3029,7 @@
       cancelSpeech();
       revealed = true;
       inRescue = false;
+      myAnswer.render();
 
       const p = state.progress[currentQ.id] || { streak: 0, inRetrain: false };
       if (fromAutoMic) {
@@ -2991,6 +3204,7 @@
     }
 
     function showSummary() {
+      myAnswer.clear();
       cancelSpeech();
       const modeName = activeMode === 'mixed' ? '全部混和' : (activeMode === 'retry' ? '重練專區' : (CAT_MAP[activeMode]?.name || ''));
       const indCount = roundResults.filter(r => r.ind).length;
@@ -3116,6 +3330,7 @@
       document.getElementById('closeHistoryBtn').addEventListener('click', () => document.getElementById('historyModal').classList.add('hidden'));
 
       document.getElementById('backHomeBtn').addEventListener('click', () => {
+      myAnswer.clear();
         cancelSpeech();
         document.getElementById('playScreen').classList.add('hidden');
         document.getElementById('homeScreen').classList.remove('hidden');
@@ -3195,6 +3410,7 @@
       document.getElementById('sumCloseBtn').addEventListener('click', () => document.getElementById('summaryModal').classList.add('hidden'));
 
       const openVoice = () => {
+      myAnswer.interrupt();
         stopMic();
         loadVoices();
         const isSecure = window.isSecureContext || location.hostname === 'localhost';

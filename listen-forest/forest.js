@@ -717,7 +717,7 @@ function wordGuide(topic){
   ${btn('focusThis','練這張','subtle',t.id)}
  </section>`).join('');
  popup(topics[topic],`<p class="intro">${scene?'先說事情，再說感覺和表情。不同的感受也可以。':topic==='texture'?'看圖片，試著形容觸感。有尖刺的物品只看圖。':'可以有不同的想法，試著用「因為」說明原因。'}</p>
- <div class="atlas wordGuide">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+ <div class="atlas wordGuide">${list}</div><div class="cta">${dialogMic.panel()}${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 function wordPrompts(q){
  const scene=q.topic==='context',t=wordAt(q);
@@ -726,7 +726,7 @@ function wordPrompts(q){
 function describeWord(q){
  if(!isNewWord(q.topic)){
   const tip={shop:'說出這個地方的名字。',sort:'說出它的名字，再說在哪裡看得到。',unit:'試著說「一＿＿＋物品名稱」。',feeling:'看看眉毛、眼睛和嘴巴，說說他的心情。'};
-  return `<div class="promptObject talkPicture">${pic(q.object?.art||q.art)}<div class="talkSide"><h3>${esc(q.cues.join(''))}</h3><p class="hint">${tip[q.topic]}</p></div></div>`+talkButtons()
+  return `<div class="promptObject talkPicture">${pic(q.object?.art||q.art)}<div class="talkSide"><h3>${esc(q.cues.join(''))}</h3><p class="hint">${tip[q.topic]}</p></div></div>`+answerVoice(q)+talkButtons()
  }
  const prompts=wordPrompts(q),scene=q.topic==='context',t=wordAt(q);
  const hint=scene?'看看他的眉毛、眼睛和嘴巴。':q.topic==='difficulty'?'我覺得＿＿，因為＿＿。':t.spiky?'只看圖片，不用摸。':'摸起來＿＿的。';
@@ -737,7 +737,7 @@ function describeWord(q){
    <p class="hint">${hint}</p>
    ${scene?btn('sketch',I('cards')+'畫一畫，再說一說','secondary','',!q.plays?'disabled':''):''}
   </div></div>
-  ${talkButtons()}`
+  ${answerVoice(q)}${talkButtons()}`
 }
 function talkButtons(){
  return '<div class="row talkJudge">'+btn('right','自己說出','primary')+btn('assistRight','提示後說出','secondary')+btn('wrong','再試一次','secondary')+'</div>'
@@ -759,7 +759,7 @@ function sketch(q){
  <div class="inkTray">${pens.map((color,i)=>`<button type="button" style="--inkColor:${color}" aria-label="${['深綠','紅','橘','黃','綠','藍','紫'][i]}色筆" aria-pressed="${i===0}"></button>`).join('')}
  <button type="button" class="secondary undoInk">${I('redo')}上一步</button></div>
  <p class="hint">畫作只留在這一題，離開題目或重新整理就會消失。</p>
- ${btn('close','畫好了，回去說說看','primary')}`,'sketchPad');
+ ${dialogMic.panel()}${btn('close','畫好了，回去說說看','primary')}`,'sketchPad');
  const canvas=modal.querySelector('canvas'),ctx=canvas.getContext('2d'),undo=modal.querySelector('.undoInk');
  const buttons=[...modal.querySelectorAll('.inkTray [aria-pressed]')];
  let color=pens[0],drawing=null;
@@ -983,7 +983,7 @@ function unitSetup(c){
 function unitGuide(){
  const visible=deckFor(cfg,'unit',units);
  const cards=unitNames.map((u,i)=>!visible.some(t=>t.unit===u)?'':`<section class="unitBlock"><h3>一${u}${u==='艘'?'（ㄙㄠ）':''}</h3><div>${visible.filter(t=>t.unit===u).map(t=>`<div>${btn('hearModel',pic(t.art)+'<b>'+t.name+'</b>'+I('sound'),'unitWord',t.name)}${btn('unitFocus','練這張','subtle',t.idx)}</div>`).join('')}</div></section>`);
- popup('量詞圖卡',`<p>點圖片聽一聽，再跟著說。</p><h3>串、件、顆、雙</h3>${cards.slice(0,4).join('')}<h3>生活量詞</h3><div class="moreUnits">${cards.slice(4).join('')}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+ popup('量詞圖卡',`<p>點圖片聽一聽，再跟著說。</p><h3>串、件、顆、雙</h3>${cards.slice(0,4).join('')}<h3>生活量詞</h3><div class="moreUnits">${cards.slice(4).join('')}</div><div class="cta">${dialogMic.panel()}${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 // Keep the complete original animal deck in its original order. The index is
 // shared by family recordings, practice history and unfinished rounds.
@@ -1196,8 +1196,8 @@ function clarifyButton(q){
 }
 function askRepeat(){
  const q=qnow();if(!q?.plays||q.outcome||speaking||voiceWait||leadIn)return toast('請先聽完題目。');
- popup('再聽一次原題',`<p>這次是誰提出的呢？選好後會重播原題。</p>
- <div class="row">${btn('requestAgain','孩子主動要求','primary','asked')}${btn('requestAgain','大人提醒後要求','secondary','prompted')}</div>`,'askDialog')
+ popup('再聽一次原題',`<p>可以練習說「請再說一次」。選好是誰提出的，就會重播原題。</p>
+ ${dialogMic.panel()}<div class="row">${btn('requestAgain','孩子主動要求','primary','asked')}${btn('requestAgain','大人提醒後要求','secondary','prompted')}</div>`,'askDialog')
 }
 function requestAgain(q,v){
  if(!q?.plays||q.outcome||!modal.classList.contains('askDialog')||!modal.open||!['asked','prompted'].includes(v))return;
@@ -1453,7 +1453,7 @@ function winterSpeaking(q){
  const sky=q.topic==='weather';
  const text=`<div class="talkSide"><h3>${esc(q.cues[0])}</h3><p class="hint">${sky?'先說說看，再畫出你看到的天氣。':linesInPark[q.idx].ref<0?'試著說「在＿＿和＿＿中間」。':'靠近溜滑梯的是隊伍前面。'}</p>${sky?btn('sketch',I('cards')+'畫一畫，再說一說','secondary','',q.plays?'':'disabled'):''}</div>`;
  const h=sky?`<div class="promptObject talkPicture">${pic(q.art)}${text}</div>`:lineScene(q)+text;
- return h+(q.topic==='queue'?'<div id="queueVoice">'+childMic.panel(q)+'</div>':'')+talkButtons()
+ return h+answerVoice(q)+talkButtons()
 }
 function tileArt(id){
  const color=Math.floor(id/3),form=id%3;
@@ -1587,7 +1587,7 @@ function sentenceGuide(){
   </section>`
  }).join('');
  popup('句型圖卡',`<p class="intro">點圖聽完整例句。也可以只聽前半句，試著自己接下去。</p>
-${speechStatus} <div class="atlas sentenceCards">${list}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+${speechStatus} <div class="atlas sentenceCards">${list}</div><div class="cta">${dialogMic.panel()}${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 const groupsForPlan=plan=>listenTopics.filter(g=>!plan||plan.listening?.includes(g.key));
 const listeningGroups=c=>groupsForPlan(planFor(c));
@@ -1870,7 +1870,7 @@ spokenCard(q)
 function weekLead(q){
 if(speakingWord(q))return '';
 if(q.m===5)return `<p class="sentenceStart">${sentence(stems[q.idx])}</p>`;
-if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出名稱，再選地點。</b></div>`;
+if(q.topic==='sort')return `<div class="promptObject">${pic(q.object.art)}<b>先說出名稱，再選地點。</b></div>${answerVoice(q)}`;
 return ''
 }
 function weekResult(q){
@@ -1902,7 +1902,7 @@ ${emotion?`<div class="scenePair">${pic(expressions.find(e=>e.id===t.id).art)}${
 ${btn('focusThis','練習這一張','subtle',t.id??shops.indexOf(t))}
 </section>`).join('');
 popup(emotion?'情緒圖卡':'店家、場所和物品',`<p class="intro">點圖聽名稱。${emotion?'想想看，他為什麼有這種感覺？':'說說看，這裡還有什麼？'}</p>
-<div class="atlas">${content}</div><div class="cta">${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
+<div class="atlas">${content}</div><div class="cta">${dialogMic.panel()}${btn('backSetup','回到練習設定','primary')}</div>`,'wideStudy')
 }
 const deviceSuffix='.auditory-open-for-chfn.listen-forest';
 const key='forest.listen.v1'+deviceSuffix,defaults={rate:.82,clearSpeech:true,voice:'',mic:false,labels:true,reader:'system',longTone:true,autoPlay:true,delaySeconds:2};
@@ -2612,14 +2612,14 @@ const refresh=modal.open&&(family.inStudio()||modal.querySelector('#rate'));
 if(!family.confirmLeave())return;
 const continuation=modal.open&&modal.className?.includes('prizeRoom')?rewards.leave():modal.open&&modal.className?.includes('workshopRoom')?workshop.leave():null;
 sync.forgetScreen();
-stop();if(modal.open)modal.close();
+dialogMic.clear();stop();if(modal.open)modal.close();
 if(continuation)return continuation.next();
 if(refresh&&screen==='inner'&&qnow()?.answer){
 if(restart)enterQuestion();else play()
 }
 }
 function popup(title,html,extra=''){
-stop();modal.className=extra;modal.innerHTML=`<div class="modalHead"><h2>${title}</h2>${btn('close',I('x'),'round','','aria-label="關閉"')}</div><div class="inside">${html}</div>`;
+dialogMic.clear();stop();modal.className=extra;modal.innerHTML=`<div class="modalHead"><h2>${title}</h2>${btn('close',I('x'),'round','','aria-label="關閉"')}</div><div class="inside">${html}</div>`;
 if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();close()});
@@ -2772,7 +2772,7 @@ function orderPlay(q){
  <div class="row">${btn('orderTell',I('sound')+'聽完整故事','secondary') }${btn('orderRedo',I('redo')+'再排一次','subtle')}</div>
  ${q.model?'<ol class="bookLines">'+orderText(q)+'</ol>':''}
  ${rewards.forecast()}
- <div class="row">${btn('plusStart','收起圖片再說一次','primary')}${btn('storyDone',I('check')+'我說完了','primary')}${db.run.config.recorded?'':btn('nextOrder',acorn+'收下橡實，換個故事','secondary')}</div></section>`;
+ ${childMic.panel(q)}<div class="row">${btn('plusStart','收起圖片再說一次','primary')}${btn('storyDone',I('check')+'我說完了','primary')}${db.run.config.recorded?'':btn('nextOrder',acorn+'收下橡實，換個故事','secondary')}</div></section>`;
  const advice=q.clue?'看看有星星的圖。':q.wrong!=null?'想一想，在這之前還發生了什麼事？':q.selected.length?'排對了！繼續點下一張。':'照故事順序點圖，把圖卡送到下面。';
  return `<section class="orderGame">
  <div class="orderTop"><h1 id="questionTitle">${stepQuestion(q)}</h1>${pause}${btn('orderListen',I('sound')+'聽題目','secondary')}</div>
@@ -3661,37 +3661,22 @@ function queueVoice(fn,caption){
  stop();babble.unlock();waitForVoice(fn,caption)
 }
 // Audio for this one question stays outside the lesson, storage, logs and sync.
-const childMic=(()=>{
+function makeRecorder({id,actionName,current,canRecord,step,labels,available,privacy,review=false}){
  const maxSeconds=120,clips=new Map();
  let owner=null,job=null,player=null,notice='',noticeSlot=-1;
  function supported(){
   return !!(window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.MediaRecorder)
  }
- const playbackLabels={
-  4:['命名','換情境','自己說'],
-  6:['口答','完整複述'],
-  7:['心情和原因','需要','辦法']
- };
- function step(q){
-  if(q.m===6)return q.stage===4?1:0;
-  return q.plus?.index??0
- }
- function canRecord(q){
-  if(q?.m===5||q?.topic==='queue')return !!(q.oral&&q.plays&&!q.picture&&!q.outcome);
-  if(q?.m===6)return !q.outcome&&[3,4].includes(q.stage)&&validPairing(q);
-  const z=q?.plus;
-  return z?.active&&([3,4,7].includes(z.game)||z.game===0&&['peek','describe'].includes(z.phase))
- }
  function time(ms){
   const n=Math.min(maxSeconds,Math.floor(ms/1000));
   return Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
  }
- function panel(q){
+ function panel(q=current()){
   if(!q||(!canRecord(q)&&!(q===owner&&clips.size)))return '';
-  return '<section id="childVoice" class="childVoice" aria-label="我的聲音">'+body(q)+'</section>'
+  return '<section id="'+id+'" class="childVoice" aria-label="我的聲音">'+body(q)+'</section>'
  }
  function control(v,label,cls=''){
-  return btn('childMic',label,'voiceKey '+cls,v)
+  return btn(actionName,label,'voiceKey '+cls,v)
  }
  function body(q){
   const live=job?.start,slot=step(q);
@@ -3712,12 +3697,12 @@ const childMic=(()=>{
    if(allow&&supported()){
     actions=control('record',I('mic')+(previous?'再錄一次':'錄下我的聲音'),'voiceRecord')
    }else if(allow)msg='目前無法錄音。可以直接說，或用 Safari、Chrome 開啟並允許麥克風。';
-   const labels=playbackLabels[gameOf(q)];
+   const names=labels(q);
    const buttons=[...mine.keys()].sort((a,b)=>a-b).map(i=>{
-    const here=player&&player.slot===i,label=here?'停止回放':labels?'回放 · '+labels[i]:'聽聽我的聲音';
+    const here=player&&player.slot===i,label=here?'停止回放':names?.[i]?'回放 · '+names[i]:'聽聽我的聲音';
     return control('play'+i,I('sound')+label,here?'voicePlaying':'voicePlay')
    });
-   if(allow&&supported()&&!previous&&!labels)actions+='<button type="button" class="voiceKey voicePlay" disabled>'+I('sound')+'聽聽我的聲音</button>';
+   if(allow&&supported()&&!previous&&!names&&!mine.size)actions+='<button type="button" class="voiceKey voicePlay" disabled>'+I('sound')+'聽聽我的聲音</button>';
    actions+=buttons.join('');
    if(player)msg='正在回放你的聲音。';
    else if(!msg&&previous)msg='錄好了！按喇叭聽聽看。';
@@ -3725,18 +3710,19 @@ const childMic=(()=>{
   }
   return '<div class="voiceActions">'+actions+'</div>'+
    '<div class="voiceNote" role="status">'+esc(msg)+'</div>'+
-   (supported()||mine.size?'<small>錄音只留在這一題，換題或回首頁就清除。</small>':'')
+   (supported()||mine.size?'<small>'+privacy+'</small>':'')
  }
  function judge(q){
-  if(q!==owner||q.m!==6||!clips.has(step(q)))return '';
-  const label=player?'停止回放':'回放孩子的'+playbackLabels[6][step(q)];
+  if(q!==owner||![0,6].includes(q.m)||!clips.has(step(q)))return '';
+  const label=player?'停止回放':'回放孩子的'+(q.m===0?'答案':labels(q)[step(q)]);
   return control('judge',I('sound')+label,player?'voicePlaying':'voicePlay')
  }
  function update(){
-  const q=qnow(),box=$('#childVoice');
+  const q=current(),box=$('#'+id);
   if(box&&q&&q===owner)box.innerHTML=body(q)
-  const review=modal.open&&modal.querySelector('#voiceReview');
-  if(review&&q&&q===owner)review.innerHTML=judge(q)
+  if(!review)return;
+  const boxReview=modal.open&&modal.querySelector('#voiceReview');
+  if(boxReview&&q&&q===owner)boxReview.innerHTML=judge(q)
  }
  function silence(){
   if(!player)return;
@@ -3782,7 +3768,7 @@ const childMic=(()=>{
   update();
   try{
    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-   if(j!==job||owner!==q||q!==qnow()||document.hidden||modal.open||!canRecord(q)){
+   if(j!==job||owner!==q||q!==current()||document.hidden||!available()||!canRecord(q)){
     release(stream);end(j,'已取消錄音。');return
    }
    j.stream=stream;
@@ -3825,30 +3811,69 @@ const childMic=(()=>{
    const done=text=>{
     if(p!==player)return;
     silence();notice=text;update();
-    if(text===error&&modal.open)toast(error)
+    if(text===error&&review&&modal.open)toast(error)
    };
    audio.playsInline=true;audio.onended=()=>done('聽完了！還想再聽，可以再按一次。');
    audio.onerror=()=>done(error);audio.src=p.url;
    audio.play()?.catch(()=>done(error));update()
-  }catch{silence();notice=error;update();if(modal.open)toast(error)}
+  }catch{silence();notice=error;update();if(review&&modal.open)toast(error)}
  }
  function action(q,v){
   if(!q||document.hidden)return;
-  if(modal.open){
-   if(v==='judge'&&modal.classList.contains('pairDialog')&&q.m===6&&canRecord(q))return listen(q,step(q));
+  if(!available()){
+   if(review&&v==='judge'&&modal.open&&modal.querySelector('#voiceReview')&&canRecord(q))return listen(q,step(q));
    return
   }
   if(v==='record')return capture(q);
   if(v==='cancel')return end(job,'已取消錄音。');
   if(v==='stop')return finish(job);
-  if(/^play[0-2]$/.test(v))return listen(q,+v.slice(-1))
+  if(/^play[0-9]$/.test(v))return listen(q,+v.slice(-1))
  }
- window.addEventListener?.('pagehide',()=>{clear();const b=$('#childVoice');if(b&&qnow())b.innerHTML=canRecord(qnow())?body(qnow()):''});
+ window.addEventListener?.('pagehide',()=>{clear();const b=$('#'+id);if(b&&current())b.innerHTML=canRecord(current())?body(current()):''});
  return {action,panel,judge,interrupt,clear,busy:()=>!!job}
-})();
+}
+
+function followUpVoice(q){
+ if(!q.outcome||q.directExtra||q.plus?.active)return false;
+ if(q.m===5)return !q.oral&&db.run?.config?.level==='cards';
+ return q.m===4&&(q.topic==='unit'||q.topic==='feeling'||isNewWord(q.topic)||q.object||q.topic==='weather'&&q.oral)
+}
+function recordable(q){
+ const z=q?.plus;
+ if(z?.active)return [3,4,7].includes(z.game)||z.game===0&&['peek','describe'].includes(z.phase);
+ if(q.outcome)return !!followUpVoice(q);
+ if(q.m===5||q.topic==='queue')return !!(q.oral&&q.plays&&!q.picture);
+ if(q.m===6)return [3,4].includes(q.stage)&&validPairing(q);
+ if(q.m===0)return !!(q.plays&&asksOral(q));
+ if(q.m===3)return !q.order||!!q.solved;
+ return !!(q.m===4&&q.plays&&(speakingWord(q)||q.topic==='sort'))
+}
+const childMic=makeRecorder({
+ id:'childVoice',actionName:'childMic',current:qnow,available:()=>!modal.open,
+ privacy:'錄音只留在這一題，換題或回首頁就清除。',review:true,canRecord:recordable,
+ step(q){
+  if(q.plus?.active)return q.plus.index;
+  if(q.m===6)return q.stage===4?1:0;
+  if(followUpVoice(q))return 4;
+  return q.m===5||q.topic==='queue'?0:3
+ },
+ labels(q){
+  if(q.m===5||q.topic==='queue')return null;
+  if([0,3].includes(q.m)&&q.directExtra)return null;
+  const extra={0:['出題線索'],3:['收圖重述'],4:['命名','換情境','自己說'],6:['口答','完整複述'],7:['心情和原因','需要','辦法']};
+  return {...extra[gameOf(q)],3:q.m===3?'看圖說故事':q.topic==='sort'&&!q.oral?'物品名稱':'我的回答',4:q.m===5?'完整句子':'再說一次'}
+ }
+});
+const dialogItem={};
+const dialogMic=makeRecorder({
+ id:'helpVoice',actionName:'dialogMic',current:()=>dialogItem,
+ available:()=>modal.open,canRecord:()=>true,step:()=>0,labels:()=>null,
+ privacy:'這段錄音只在這個視窗播放，關閉就清除。'
+});
+function answerVoice(q){return '<div id="queueVoice">'+childMic.panel(q)+'</div>'}
 
 function stop(){
-childMic.interrupt();
+childMic.interrupt();dialogMic.interrupt();
 cancelVoiceWait();
 babble.halt();
 cancelLeadIn();
@@ -4094,7 +4119,7 @@ function unlockPictures(q){
 const task=$('.task.preview');
 if(!task||q.manual||asksOral(q)||waitingForWords(q))return false;
 task.classList.remove('preview');
-if(q.topic==='queue'){
+if(q.m===4){
  const area=task.querySelector('#queueVoice');
  if(area)area.innerHTML=childMic.panel(q)
 }
@@ -4155,12 +4180,12 @@ return rail+`<div class="choices n${q.opts.length}${q.topic==='find3'?' threeGri
 }
 function oralUI(q){
 if(q.m===5)return `<div class="speakingBox"><p>請孩子說出可能的結果，說得通就可以。</p>${childMic.panel(q)}<div class="row">${btn('right','接得合理','primary')}${btn('assistRight','提示後說出','secondary')}${btn('wrong','再試一次','secondary')}</div></div>`;
-return `<div class="speakingBox"><p>說說看，請大人幫忙確認。</p>
-${db.settings.mic&&Rec?btn('mic',I('mic')+'按一下說答案','secondary'):`<span class="hint">不用開麥克風，直接說給大人聽就好。</span>`}
+return `<div class="speakingBox"><p>說說看，請大人幫忙確認。</p>${childMic.panel(q)}
+${db.settings.mic&&Rec?btn('mic',I('mic')+'按一下說答案（語音辨識）','secondary'):`<span class="hint">也可以不錄音，直接說給大人聽。</span>`}
 <div id="heard" role="status"></div><div class="row">${btn('judge','家長確認答案','primary')}</div></div>`;
 }
 function judge(){
-let q=qnow();popup('家長確認',`<div class="answerRow">${pic(q.art)}<h2>${esc(q.word)}</h2></div><p>孩子說的是這個物品嗎？先確認意思，稍後再記錄發音。</p><div class="row">${btn('right','意思答對了','primary')}${btn('assistRight','提示後答對','secondary')}${btn('wrong','再試一次','secondary')}${btn('reveal','加入複習','secondary')}</div>`)
+let q=qnow();popup('家長確認',`<div class="answerRow">${pic(q.art)}<h2>${esc(q.word)}</h2></div><p>孩子說的是這個物品嗎？先確認意思，稍後再記錄發音。</p><div id="voiceReview">${childMic.judge(q)}</div><div class="row">${btn('right','意思答對了','primary')}${btn('assistRight','提示後答對','secondary')}${btn('wrong','再試一次','secondary')}${btn('reveal','加入複習','secondary')}</div>`)
 }
 function mic(){
 if(!db.settings.mic||!Rec)return;
@@ -4235,7 +4260,7 @@ return `<div class="storyLayout">${storyArt(q.scene)}<section>${family.label(q)}
 ${s.slice(1,3).map((x,j)=>!q.parts||q.parts.includes(j+1)?btn('prompt',I('sound')+x,'prompt',j+1):'').join('')}
 ${!q.parts||q.parts.includes(3)?btn('example',I('book')+'聽示範句','subtle'):''}
 ${q.model?`<p class="model">${s[3]}</p>`:''}
-<div class="row">${btn('storyDone','記錄這次表達','primary')}</div></section></div>`
+${childMic.panel(q)}<div class="row">${btn('storyDone','記錄這次表達','primary')}</div></section></div>`
 }
 const statusNames={solo:'第一次答對',repeat:'重聽後答對',help:'提示或再試後答對',learn:'一起練習',story:'看圖表達'};
 function praise(){
@@ -4257,7 +4282,7 @@ let m=q.m,s=m===3;
 const past=pastScene(q);
 let ans=winterDeck(q)?winterAnswer(q):past?`<p>${esc(q.answer[0])}</p>`:m===6?sceneResult(scenes[q.idx]):s?(q.order?timeline(q,true):storyArt(q.scene,'small')):`<div class="results">${q.answer.map((n,i)=>`<div>${pic(m===2?q.opts.find(([name])=>name===n)?.[1]||findWord(n)?.art||'🎁':q.art)}<b>${esc(n)}</b>${m===1?`<span class="toneLabel">${esc(readings[n])}</span>`:''}</div>`).join('')}</div>`;
 return `<section class="feedback">${q.outcome==='learn'?'':rewards.applause()}<h1>${s?storyReward(q):m===5&&q.oral?(q.outcome==='learn'?'一起練習接句吧！':'說得好！'):speakingWord(q)?(q.outcome==='learn'?'一起說說看！':'說得好！'):q.outcome==='learn'?'一起記住它！':'答對了，真棒！'}</h1>
-${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}
+${m===5&&q.oral?'<p>這是一個例子，你也可以說出別的結果。</p>':''}${ans}${weekResult(q)}${m===5&&followUpVoice(q)?'<p>換你把整句話說一次。</p>':''}
 ${detailText(q)?'<p class="extraResult">'+esc(detailText(q))+'</p>':''}
 ${childMic.panel(q)}${extraLink(q)}
 <div class="row"><b class="chip">${skillTitle(q)} · ${resultText(q)}</b>${past?'':btn('sample',I('sound')+(q.order?'聽完整故事':m===6?'只聽原句':q.topic==='find3'?(q.soundPlace==='mixed'?'再聽合音':'再聽指令'):s||m>=4?'聽示範句':'聽答案'),'subtle')}</div>
@@ -4387,7 +4412,7 @@ if(!modal.open)resumeAfterSettings=!!leadIn;
 popup(I('gear')+'練習設定',`${playbackControls(s)}<div class="row">${sync.badge('secondary syncButton')}</div>${family.menu()}${voicePanel(s)}
 ${field('圖卡下方顯示文字',chooser('labels',[[1,'顯示'],[0,'隱藏']],+s.labels))}
 ${field('聽聽猜猜開放式使用語音辨識',Rec?chooser('mic',[[0,'關閉'],[1,'允許按鍵收音']],+s.mic):'<p>目前瀏覽器沒有支援語音辨識，仍可由家長確認答案。</p>')}
-<p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。語音辨識的作答不會存成錄音或文字，由家長確認答案。親子遊戲中的「錄下我的聲音」是獨立功能，只暫留本題，換題或回首頁就清除，不會上傳或同步。${localPrivacy}</p>
+<p class="hint">預設關閉。啟用後仍須按下「按一下說答案」才會收音。瀏覽器可能將聲音送至語音服務處理。語音辨識的作答不會存成錄音或文字，由家長確認答案。「錄下我的聲音」是獨立功能，只暫留本題，換題或回首頁就清除，不會上傳或同步。${localPrivacy}</p>
 <details><summary>玩法、紀錄與隱私</summary>
 <p>建議使用 Safari 或 Chrome 開啟遊戲。在安靜的地方試聽，調整到舒服的音量。裝置無法朗讀時會自動使用內建真人單音。自訂題目若含有未收錄的字，請改用爸媽錄音或家長代讀。答題不限時間，每完成一題可收一顆橡實。點首頁的橡實查看兩條進度。收下第 10、25、40、55 顆時各看一部隨機短片，之後每增加 20 顆再看一部。第 20、50 顆時各玩一局，之後每增加 50 顆再玩一局。達標時限當次使用，跳過、離開或重新整理就會結束。橡實總數會隨練習紀錄同步。</p>
 <p>點首頁的橡實就能翻閱徽章冊。集到 10、25、50、75、100 顆時各拿一枚徽章，之後每 50 顆再拿一枚。每冊有 25 枚，集滿後就能收集新配色的下一冊。翻閱徽章冊不會消耗橡實，也不會重開短片或遊戲。</p>
@@ -4506,7 +4531,8 @@ document.addEventListener('click',e=>{
 const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;
 const a=b.dataset.a,v=b.dataset.v,q=qnow();
 if(a==='childMic')return childMic.action(q,v);
-if(childMic.busy()&&['plusAct','pairJudge','askAgain','listen','clarify','slow','right','assistRight','wrong','reveal','picture','parent'].includes(a))return toast('請先停止或取消錄音，再繼續遊戲。');
+if(a==='dialogMic')return dialogMic.action(dialogItem,v);
+if((childMic.busy()||dialogMic.busy())&&!['home','close','backSetup'].includes(a))return toast('請先停止或取消錄音，再繼續遊戲。');
 if(e.isTrusted&&/^(?:listen|slow|test|testThree|testDry|hearModel|compareSentences|sample|go|again|next)$/.test(a))unavailableVoice=null;
 if(e.isTrusted&&a==='requestAgain'&&q?.topic==='find3')babble.primePlayer();
 if(e.isTrusted&&(/^(?:testThree|testDry|levelRef|interview)$/.test(a)||q?.topic==='find3'&&/^(?:listen|slow|next|resume|sample)$/.test(a)))babble.primePlayer();
