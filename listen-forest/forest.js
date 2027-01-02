@@ -3118,7 +3118,7 @@ function hearBook(q,part,chain=false){
    if(q!==qnow()||screen!=='inner'||modal.open||document.hidden)return;
    if(!ok){q.manual=true;save();return play()}
    heardBook(q,text,'系統',chain)
-  },{continuous:text&&!!q.openCount})
+  },{continuous:text})
   if(cancel&&speaking){
    cancel.hidden=false;
    status.textContent=text?'仔細聽故事…':'仔細聽問題…'
@@ -4419,7 +4419,7 @@ const showSource=(index,line,source)=>{
  readingsUsed[index]=(lines.length>1?patternName(pattern)+'　':'')+source;
  report.textContent=readingsUsed.join('\n')
 };
-// Keep utterances short on mobile. Open stories continue on speech end without a new countdown.
+// Keep utterances short on mobile. Both story modes continue without a countdown between sentences.
 lines=lines.flatMap(line=>String(line).match(/[^。！？!?]+[。！？!?]*/gu)||[line]);
 speaking=true;document.body.classList.add('talking');
 const next=()=>{
@@ -4878,7 +4878,7 @@ return `<div class="field">
 <select id="delaySeconds">${options}</select>
 </div>
 <p class="hint" id="manualHelp" ${s.autoPlay?'hidden':''}>準備好再按「聽題目」或故事提問，按下後開始倒數。</p>
-<p class="hint">有圖卡時，等圖片顯示後才開始倒數。重聽、提示、試聽、爸媽錄音和答對鼓勵都會先停頓。「看圖說故事」的開放式會連續念完整篇故事，句子之間不倒數。</p>
+<p class="hint">有圖卡時，等圖片顯示後才開始倒數。重聽、提示、試聽、爸媽錄音和答對鼓勵都會先停頓。「開放式」和「聽故事問答」都會連續念完整篇故事，句子之間不倒數。</p>
 </div>`
 }
 function systemVoiceOptions(){
