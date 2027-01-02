@@ -1285,9 +1285,8 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 .answerDialog .bookJudge .hint{font-size:.92rem}
 .bookShelf .bookTabs{width:min(100%,815px)}
 @media(max-width:760px){
- .bookShelf .bookTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
- .bookShelf .bookTabs button{grid-column:span 2;flex-direction:row;font-size:clamp(.86rem,3.55vw,1rem);padding:7px 2px;min-height:44px}
- .bookShelf .bookTabs button:nth-child(n+4){grid-column:span 3}
+ .bookShelf .bookTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .bookShelf .bookTabs button{flex-direction:row;font-size:clamp(.86rem,3.55vw,1rem);padding:7px 2px;min-height:44px}
  .bookShelf .bookTabs .ic{width:18px;height:18px}
  .answerDialog .row button{flex:1 0 auto}
 }
