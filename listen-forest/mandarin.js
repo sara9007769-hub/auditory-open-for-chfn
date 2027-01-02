@@ -7,7 +7,7 @@ const {dict,audio}={"dict":{"一":"yi1","丁":"ding1","七":"qi1","三":"san1","
 // or blocked Mandarin synthesis. No text or family data is sent to a speech API.
 const extensionSounds={剛:'gang1',次:'ci4',話:'hua4',句:'ju4',今:'jin1',孩:'hai2',隊:'dui4',速:'su4',削:'xiao1',再:'zai4',數:'shu4',量:'liang4',索:'suo3'};
 // Reuse recorded syllables for the new picture books and listening questions.
-const storySounds={鴨:'ya1',再:'zai4',候:'hou4',蔬:'shu1',備:'bei4',午:'wu3',剛:'gang1',沙:'sha1',旗:'qi2',瓶:'ping2',輕:'qing1',壓:'ya1',聞:'wen2',平:'ping2',媽:'ma1',抬:'tai2',謝:'xie4',結:'jie2'};
+const storySounds={林:'lin2',揮:'hui1',金:'jin1',鴨:'ya1',再:'zai4',候:'hou4',蔬:'shu1',備:'bei4',午:'wu3',剛:'gang1',沙:'sha1',旗:'qi2',瓶:'ping2',輕:'qing1',壓:'ya1',聞:'wen2',平:'ping2',媽:'ma1',抬:'tai2',謝:'xie4',結:'jie2'};
 function plan(text,extension=false){
  const out=[],s=String(text).replace(/[「」『』“”\s]/gu,'');
  for(let i=0;i<s.length;i++){

@@ -1271,3 +1271,33 @@ dialog.checkoutRoom{--light:#ffedaa;background:#fffcf1;--shopWidth:min(86vw,650p
 }
 .storyListening #stopBook[hidden]{display:none}
 .storyListening #stopBook{min-height:44px;margin:-4px auto 4px}
+
+/* Only the answer dialog contains an illustration in the open listening game. */
+.answerDialog{width:min(94vw,530px)}
+.answerDialog .inside{padding:12px clamp(12px,3vw,24px) 20px}
+.answerScene{width:min(78vw,320px,38svh);aspect-ratio:1;position:relative;overflow:hidden;margin:9px auto 15px;background:var(--light);border-radius:22px;box-shadow:0 0 0 3px #fff,0 0 0 5px #e9dcf6,0 5px 10px #582e741f}
+.answerScene>div{position:absolute;aspect-ratio:1}
+.answerScene .story{width:100%;border-radius:0}
+.answerDialog .bookJudge h3{line-height:1.4;color:#5a3677}
+.answerDialog .bookJudge b{font-size:1.2rem;color:#17483e}
+.answerDialog .row{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.answerDialog .row button{min-height:46px;padding:9px 13px}
+.answerDialog .bookJudge .hint{font-size:.92rem}
+.bookShelf .bookTabs{width:min(100%,815px)}
+@media(max-width:760px){
+ .bookShelf .bookTabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+ .bookShelf .bookTabs button{grid-column:span 2;flex-direction:row;font-size:clamp(.86rem,3.55vw,1rem);padding:7px 2px;min-height:44px}
+ .bookShelf .bookTabs button:nth-child(n+4){grid-column:span 3}
+ .bookShelf .bookTabs .ic{width:18px;height:18px}
+ .answerDialog .row button{flex:1 0 auto}
+}
+@media(max-width:365px){
+ .bookShelf .bookTabs button .ic{display:none}
+}
+@media(max-height:495px) and (min-width:580px){
+ .answerDialog{width:min(93vw,720px)}
+ .answerDialog .bookJudge{display:grid;grid-template-columns:minmax(0,38%) 1fr;align-items:center;gap:4px 20px}
+ .answerDialog .bookJudge .answerScene{grid-area:1 / 1 / 6 / 2;width:min(100%,55svh)}
+ .answerDialog .bookJudge>*:not(.answerScene){grid-column:2}
+ .answerDialog .bookJudge :is(h3,p,.row){margin:3px 0}
+}
