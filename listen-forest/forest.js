@@ -3333,11 +3333,8 @@ function narrate(q,one=null){
   }
   family.speak(part,[tales[scene][3]],false,ok=>{
    if(!ok)return toast('可以照著圖卡下方的句子，念給孩子聽。');
-   if(index<lines.length){
-    const current=token;
-    waitForVoice(()=>{if(current===token)next()},'聽下一張')
-   }
-  },3)
+   if(index<lines.length)next()
+  },3,{continuous:one===null})
  }
  next()
 }
@@ -4419,7 +4416,7 @@ const showSource=(index,line,source)=>{
  readingsUsed[index]=(lines.length>1?patternName(pattern)+'　':'')+source;
  report.textContent=readingsUsed.join('\n')
 };
-// Keep utterances short on mobile. Both story modes continue without a countdown between sentences.
+// Keep utterances short on mobile. Full stories continue without a countdown between sentences.
 lines=lines.flatMap(line=>String(line).match(/[^。！？!?]+[。！？!?]*/gu)||[line]);
 speaking=true;document.body.classList.add('talking');
 const next=()=>{
@@ -4878,7 +4875,7 @@ return `<div class="field">
 <select id="delaySeconds">${options}</select>
 </div>
 <p class="hint" id="manualHelp" ${s.autoPlay?'hidden':''}>準備好再按「聽題目」或故事提問，按下後開始倒數。</p>
-<p class="hint">有圖卡時，等圖片顯示後才開始倒數。重聽、提示、試聽、爸媽錄音和答對鼓勵都會先停頓。「開放式」和「聽故事問答」都會連續念完整篇故事，句子之間不倒數。</p>
+<p class="hint">有圖卡時，等圖片顯示後才開始倒數。重聽、提示、試聽、爸媽錄音和答對鼓勵都會先停頓。「開放式」、「聽故事問答」和「圖卡排排看」播放完整故事時，只在開頭倒數一次。</p>
 </div>`
 }
 function systemVoiceOptions(){
@@ -5346,12 +5343,12 @@ if(previewBuffer){
 }
 if(preview&&$('#clipPlay'))$('#clipPlay').textContent='播放';
 }
-function speak(q,lines,slow,done,part){
+function speak(q,lines,slow,done,part,{continuous=false}={}){
 stop();
 const p=plan(q,part),mark=part!=='answer';
 function useSystem(){
 if(mark)q.currentReader='系統';
-say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},{contrast:q.m===1});
+say(lines,slow,ok=>{if(ok&&mark)remember(q,'系統');done(ok)},{contrast:q.m===1,continuous});
 
 }
 if(!p)return useSystem();
@@ -5374,7 +5371,7 @@ if(!url)return fail();
 media.onended=()=>{
 if(ticket!==sequence)return;
 clearTimeout(active.timeout);
-if(i<clips.length){waitForVoice(next,'繼續聽');return}
+if(i<clips.length)return continuous?next():waitForVoice(next,'繼續聽');
 halt();speaking=false;document.body.classList.remove('talking');
 if(mark)remember(q,titles[p.person]);
 done(true)
